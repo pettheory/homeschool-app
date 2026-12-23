@@ -22,6 +22,10 @@ describe('eval policy — per-mode AI grading', () => {
   it('reading MAY be graded by AI', () => {
     expect(EvalPolicy.usesAIJudge('reading')).toBe(true);
   });
+  it('nothing a student says goes to the AI judge', () => {
+    expect(EvalPolicy.usesAIJudge('reading', { student: true })).toBe(false);
+    expect(EvalPolicy.usesAIJudge('reading', { student: false })).toBe(true);
+  });
   it('fails closed for unknown / unset modes', () => {
     expect(EvalPolicy.usesAIJudge('mixed')).toBe(false);
     expect(EvalPolicy.usesAIJudge(undefined)).toBe(false);
@@ -37,7 +41,7 @@ describe('eval policy — wiring guardrails', () => {
   const setup = readSrc('../src/screens/setup.jsx');
 
   it('reading gates the LLM judge behind EvalPolicy.usesAIJudge', () => {
-    expect(hud).toMatch(/EvalPolicy\.usesAIJudge\(\s*['"]reading['"]\s*\)/);
+    expect(hud).toMatch(/EvalPolicy\.usesAIJudge\(\s*['"]reading['"],\s*\{ student: !!config\.student \}\)/);
     expect(hud).toContain('Judge.evalReading');
   });
 

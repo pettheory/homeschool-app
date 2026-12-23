@@ -55,7 +55,7 @@ function ReadingScreen({ word, config, hud, onResult }) {
     let v = shape(window.PHON.evalReading(word.word, text, confidence), text);
     // Guardrail: the AI judge may only ever grade READING. window.EvalPolicy is the single
     // source of truth for that rule (see src/lib/eval-policy.js).
-    if (text && window.EvalPolicy.usesAIJudge('reading') && window.Judge.state.available) {
+    if (text && window.EvalPolicy.usesAIJudge('reading', { student: !!config.student }) && window.Judge.state.available) {
       const llm = await window.Judge.evalReading(word.word, text).catch(() => null);
       if (llm) v = window.Judge.moreForgiving(v, shape(llm, text));
     }

@@ -4,7 +4,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 
-const NAMES = { openai: 'OpenAI', gemini: 'Gemini' };
+const NAMES = { gemini: 'Gemini', openai: 'OpenAI' };
 const usd = (n) => (n == null ? 'not known yet' : n < 0.995 ? `${(n * 100).toFixed(n < 0.0995 ? 2 : 1)}¢` : `$${n.toFixed(2)}`);
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const middle = (list) => [...list].sort((a, b) => a - b)[Math.ceil(list.length / 2) - 1];
@@ -30,7 +30,7 @@ function LivePanel({ onCosts }) {
     <section className="ck" aria-label="Talk to Bolt" style={{ height: 'auto', padding: '20px 20px 16px', borderBottom: `5px solid ${CK.ink}` }}>
       <h2 style={{ fontWeight: 800, fontSize: 22, marginBottom: 12 }}>Talk to Bolt</h2>
       <Segmented label="Which AI" size={17} h={44} value={s.provider} onChange={L.choose} disabled={s.status === 'connecting'} options={Object.entries(NAMES).map(([value, label]) => ({ value, label }))} />
-      <p style={{ fontSize: 14, margin: '8px 0 14px', color: CK.soft }}>{info ? (info.ready ? info.model : `No ${NAMES[s.provider]} key in .env`) : ''}</p>
+      <p style={{ fontSize: 14, margin: '8px 0 14px', color: CK.soft }}>{info ? (info.ready ? info.model : `No ${NAMES[s.provider]} key in .env`) : ''}{info && s.provider === 'openai' ? ' · lab testing only' : ''}</p>
       {!grownUp ? (
         <div style={{ fontSize: 15, lineHeight: 1.45 }}>
           <p>For grown-ups testing. Google’s terms don’t allow Gemini in apps for under-18s, and OpenAI asks for a parent’s consent and extra data settings first, so students’ rounds don’t have this.</p>

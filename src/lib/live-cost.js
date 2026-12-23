@@ -5,7 +5,7 @@
 
 // USD. When a price changes, edit it here and bump the revision: every session records it.
 export const RATE_CARD = {
-  revision: '2026-12-23b',
+  revision: '2026-12-23c',
   checked: '2026-12-23',
   models: {
     // Billed by time connected. minSeconds: a WebRTC call is charged 15 s at the start.
@@ -17,6 +17,8 @@ export const RATE_CARD = {
       provider: 'gemini', perMillion: { in: { TEXT: 0.75, AUDIO: 3.00 }, out: { TEXT: 4.50, AUDIO: 12.00 } },
       perMinute: { micAudio: 0.005, voiceAudio: 0.018 }, source: 'https://aistudio.google.com/docs/pricing',
     },
+    // The reading judge. Output includes any thinking.
+    'gemini-3.5-flash-lite': { provider: 'gemini', perMillion: { in: 0.30, cached: 0.03, out: 2.50 }, source: 'https://ai.google.dev/gemini-api/docs/pricing' },
     // Bolt's voice from Google. The price doubles in 2027; `from` holds what applies from a date on.
     'gemini-3.8-flash-lite-tts': { provider: 'gemini', perMillion: { in: 0.50, out: 6.00 }, from: { '2027-01-01': { in: 1.00, out: 12.00 } }, source: 'https://aistudio.google.com/docs/pricing' },
     'gemini-3.8-flash-tts': { provider: 'gemini', perMillion: { in: 0.50, out: 9.00 }, from: { '2027-01-01': { in: 1.00, out: 18.00 } }, source: 'https://aistudio.google.com/docs/pricing' },

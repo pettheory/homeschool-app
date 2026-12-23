@@ -11,7 +11,7 @@ which answers better and which costs less.
 
 ## Outcome
 In a guest round a grown-up can press **Start talking**, speak with Bolt, and watch Bolt light up
-parts of the page and press its buttons. A switch changes between OpenAI and Gemini, even mid-talk.
+parts of the page and press its buttons. It starts on Gemini; a switch changes to OpenAI, even mid-talk.
 **AI costs** compares the two and shows what happened in every conversation.
 
 ## Scope
@@ -31,6 +31,10 @@ parts of the page and press its buttons. A switch changes between OpenAI and Gem
 - A conversation ends after 10 minutes, after 2 minutes of nobody speaking, on leaving the guest
   area, or by saying goodbye. Nothing new starts once the day's estimated AI cost reaches
   `LIVE_DAILY_LIMIT_USD` (default $2).
+
+## Which one is the default
+Gemini, everywhere: Bolt's voice, live talk and the reading judge. OpenAI stays available for lab testing
+only (owner's decision, 2026-12-23), so the switch goes back to Gemini on every visit.
 
 ## Who may use it
 Grown-ups testing, in guest rounds only. Checked 2026-12-23:

@@ -56,8 +56,8 @@ cp .env.example .env   # already done if .env exists
 | Key | Turns on | Used by |
 |-----|----------|---------|
 | `ELEVENLABS_API_KEY` | Bolt's voice, if you choose it over Gemini | `/api/tts` when `BOLT_VOICE=elevenlabs` |
-| `OPENAI_API_KEY` | Reading judge, Talk to Bolt | `/api/judge` (`gpt-5.4-nano`), `/api/live` (`gpt-live-1.2` with `gpt-6-luna`) |
-| `GEMINI_API_KEY` | **Bolt's voice**, Talk to Bolt; reading judge (Google alternative). **Needs billing on its Google project** | `/api/tts` (`gemini-3.8-flash-lite-tts`); `/api/live` (`gemini-4-live`); `/api/judge` when `TEXT_PROCESSING_MODEL=gemini-3.1-flash-lite` |
+| `OPENAI_API_KEY` | *Lab testing only:* the other side of Talk to Bolt, the voice test below, and the reading judge if you choose it | `/api/live` (`gpt-live-1.2` with `gpt-6-luna`), `/api/transcribe`, `/api/judge` when `TEXT_PROCESSING_MODEL=gpt-5.4-nano` |
+| `GEMINI_API_KEY` | **Bolt's voice**, Talk to Bolt, reading judge (guest rounds). **Needs billing on its Google project** | `/api/tts` (`gemini-3.8-flash-lite-tts`); `/api/live` (`gemini-4-live`); `/api/judge` (`gemini-3.5-flash-lite`) |
 | `GOOGLE_STT_API_KEY` | *(optional, unused)* Google Cloud Speech-to-Text | not wired — STT is the browser Web Speech API today |
 
 Model names, Bolt's voice, and the backend port are also set in `.env`
@@ -107,8 +107,8 @@ interface, so any device that can open the app can also see student records.
 
 ### Talk to Bolt, and what AI use costs
 
-*Try it as a guest*, then use the panel on the right. Switch between OpenAI and Gemini at any time,
-even mid-conversation. *Compare costs* shows both side by side, with CSV downloads.
+*Try it as a guest*, then use the panel on the right. It starts on Gemini. For lab testing, switch to
+OpenAI at any time, even mid-conversation. *Compare costs* shows both side by side, with CSV downloads.
 
 Every conversation, spoken line and judge call is logged in `.data/live/` (gitignored, kept 90 days):
 timing, tools and the provider's own usage counts. No audio, and what was said only if you turn that

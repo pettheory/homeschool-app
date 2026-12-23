@@ -13,7 +13,7 @@
  * into spelling without tripping a test.
  *
  *   usesAIJudge(mode) → may a "mode" answer reach the AI reading judge?
- *     'reading'  → true   (conversational coaching; a small slip is harmless)
+ *     'reading'  → true   (conversational coaching; a small slip is harmless), guest rounds only
  *     'spelling' → false  (the guarantee this whole module exists to make provable)
  *     anything else → false  (fail closed: unknown/unset modes never get AI grading)
  */
@@ -23,8 +23,9 @@
   // fails closed to deterministic-only grading.
   const AI_GRADED_MODES = new Set(['reading']);
 
-  function usesAIJudge(mode) {
-    return AI_GRADED_MODES.has(mode);
+  // Nothing a student says goes to an AI company, so students' rounds use the built-in rules alone.
+  function usesAIJudge(mode, { student = false } = {}) {
+    return !student && AI_GRADED_MODES.has(mode);
   }
 
   window.EvalPolicy = { usesAIJudge };

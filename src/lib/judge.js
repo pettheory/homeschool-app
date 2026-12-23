@@ -1,9 +1,10 @@
 /* judge.js — the cheap-LLM judge, wired for real (Engine C's evaluator).
  *
- * When a judge key is configured — OpenAI `gpt-5.4-nano` or Google
- * `gemini-3.1-flash-lite`, selected by TEXT_PROCESSING_MODEL on the server — a
- * child's spoken READING answer is also evaluated by the LLM via /api/judge and
- * reconciled with the local tolerance engine.
+ * When a judge key is configured — Google `gemini-3.5-flash-lite`, or OpenAI
+ * `gpt-5.4-nano` for lab testing, selected by TEXT_PROCESSING_MODEL on the server —
+ * a guest's spoken READING answer is also evaluated by the LLM via /api/judge and
+ * reconciled with the local tolerance engine. Students' answers never leave the
+ * computer this way (see eval-policy.js).
  *
  * The tolerance engine (window.PHON) stays the AUTHORITY and the guaranteed
  * fallback: we take whichever verdict is MORE FORGIVING ("forgive the mic, never

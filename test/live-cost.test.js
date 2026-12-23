@@ -57,3 +57,9 @@ describe('what isn’t known stays unknown', () => {
     for (const m of Object.values(RATE_CARD.models)) expect(m.source).toMatch(/^https:\/\//);
   });
 });
+
+describe('the reading judge', () => {
+  it('is priced on Gemini, thinking included in the output', () => {
+    expect(tokenCost('gemini-3.5-flash-lite', { input_tokens: 1000, output_tokens: 100 })).toBeCloseTo((1000 * 0.30 + 100 * 2.50) / 1e6, 12);
+  });
+});

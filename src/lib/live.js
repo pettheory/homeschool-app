@@ -8,8 +8,6 @@ import { sessionCost } from './live-cost.js';
 
 const QUIET_MS = 120000; // hang up when nobody has spoken for this long
 const OPENERS = { openai: openOpenAI, gemini: openGemini };
-const remember = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
-const recall = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 
 // Did Bolt spell the word out ("F, I, S, H")? Then the player had help, whatever the AI says.
 export function spelledOut(said, word) {
@@ -92,7 +90,7 @@ export function tourPacer({ say, next }) {
 function createLive() {
   const listeners = new Set();
   const state = {
-    provider: recall('liveProvider') === 'gemini' ? 'gemini' : 'openai',
+    provider: 'gemini', // every visit starts here; OpenAI is for lab testing, so it isn't remembered
     keepWords: false, status: 'off', // off | connecting | on
     info: null, seconds: 0, usd: null, waits: [], lines: [], error: '', speaking: false, last: null,
   };
@@ -111,7 +109,6 @@ function createLive() {
   function choose(provider) {
     if (provider === state.provider) return;
     const wasOn = state.status !== 'off';
-    remember('liveProvider', provider);
     if (wasOn) finish('switched');
     set({ provider, last: null, error: '' });
     if (wasOn) start();

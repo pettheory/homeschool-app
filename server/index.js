@@ -21,11 +21,14 @@ app.use('/api/live', live.router);
 // Logging must never break the thing it measures.
 const logCall = (call) => { try { live.store.call(call); } catch (e) { console.error('[live] could not log a call:', e.message); } };
 
+// Gemini judges reading; OpenAI is kept for lab testing (owner's decision, 2026-12-23).
+const judgeModel = () => process.env.TEXT_PROCESSING_MODEL || 'gemini-3.5-flash-lite';
+
 // ── Config: which engine is active + which keys are present (never the keys) ──
 app.get('/api/config', (_req, res) => {
   const { chosen } = voiceSettings();
   res.json({
-    textProcessingModel: process.env.TEXT_PROCESSING_MODEL || 'gpt-5.4-nano',
+    textProcessingModel: judgeModel(),
     voice: chosen, // who speaks for Bolt: { provider, model, voice, ready }
     keys: {
       openai: !!process.env.OPENAI_API_KEY,
@@ -117,7 +120,7 @@ app.use('/api/students', studentRoutes(path.join(process.cwd(), '.data', 'studen
 // so the UI stays engine-agnostic. The tolerance
 // engine remains the authority; an LLM judge is an optional accuracy boost.
 app.post('/api/judge', async (req, res) => {
-  const model = process.env.TEXT_PROCESSING_MODEL || 'gpt-5.4-nano';
+  const model = judgeModel();
   const { messages } = req.body;
   const began = Date.now();
   try {
@@ -138,14 +141,14 @@ app.post('/api/judge', async (req, res) => {
     if (model.startsWith('gemini')) {
       if (!process.env.GEMINI_API_KEY) return res.status(400).json({ error: 'GEMINI_API_KEY not configured' });
       const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: messages.filter((m) => m.role !== 'system').map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
             systemInstruction: { parts: [{ text: messages.find((m) => m.role === 'system')?.content || '' }] },
-            generationConfig: { temperature: 0.1, responseMimeType: 'application/json' },
+            generationConfig: { responseMimeType: 'application/json' }, // Gemini 3.5 and later take no temperature
           }),
         },
       );
