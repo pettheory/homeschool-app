@@ -99,8 +99,11 @@ The app opens on **Who’s playing?**. Each student has their own reading level,
 round settings, and every answer is saved so missed words come back (the schedule is in
 [docs/specs/student-profiles.md](docs/specs/student-profiles.md)). Guest rounds save nothing.
 
-Records live in `.data/students/` on this computer: `profile.json` and `attempts.jsonl` per child.
-The folder is gitignored, so **back it up yourself**. Removing a student moves their folder to
+**Progress → Time and records** shows what a student did each day and how long it took, and saves it as
+a spreadsheet ([docs/specs/learning-records.md](docs/specs/learning-records.md)).
+
+Records live in `.data/students/` on this computer: `profile.json`, `attempts.jsonl` and `time.jsonl` per
+child. The folder is gitignored and nothing copies it, so **back it up yourself**. Removing a student moves their folder to
 `.data/students/_archived/`. Names and history are never sent to a voice or AI provider. The API
 listens on this computer only, but Vite serves the app (and passes `/api` through) on every network
 interface, so any device that can open the app can also see student records.

@@ -44,7 +44,24 @@ describe('student store', () => {
     const { id } = s.create({ name: 'A' });
     s.record(id, { word: 'Cat', skill: 'spelling', outcome: 'correct', name: 'not stored' });
     fs.appendFileSync(path.join(dir, id, 'attempts.jsonl'), '{"word":"do');
-    expect(s.attempts(id)).toEqual([{ at: 123, word: 'cat', skill: 'spelling', outcome: 'correct', misses: 0, hinted: false }]);
+    expect(s.attempts(id)).toEqual([{ at: 123, word: 'cat', skill: 'spelling', outcome: 'correct', misses: 0, hinted: false, level: 1 }]);
+  });
+  it('keeps time beside the answers, and refuses anything odd', () => {
+    const s = studentStore(dir, () => 123);
+    const { id } = s.create({ name: 'A' });
+    expect(s.time(id)).toEqual([]);
+    s.addTime(id, { skill: 'reading', seconds: 30, name: 'not stored' });
+    expect(s.time(id)).toEqual([{ at: 123, skill: 'reading', seconds: 30 }]);
+    for (const bad of [{}, { skill: 'maths', seconds: 30 }, { skill: 'reading', seconds: 0 }, { skill: 'reading', seconds: 1.5 }, { skill: 'reading', seconds: 99999 }, { skill: 'reading', seconds: '30' }]) expect(() => s.addTime(id, bad)).toThrow(BadInput);
+    expect(() => s.addTime('..', { skill: 'reading', seconds: 30 })).toThrow(NotFound);
+  });
+  it('notes the level each answer was given at, whatever the browser says', () => {
+    const s = studentStore(dir);
+    const { id } = s.create({ name: 'A', levels: { reading: 4, spelling: 2 } });
+    s.record(id, { word: 'cat', skill: 'reading', outcome: 'correct', level: 6 });
+    s.update(id, { levels: { reading: 5 } });
+    s.record(id, { word: 'cat', skill: 'reading', outcome: 'correct' });
+    expect(s.attempts(id).map((a) => a.level)).toEqual([4, 5]);
   });
   it('has room for four, and removing one makes room again', () => {
     const s = studentStore(dir);
@@ -58,10 +75,11 @@ describe('student store', () => {
     const s = studentStore(dir);
     const { id } = s.create({ name: 'A' });
     s.record(id, { word: 'cat', skill: 'spelling', outcome: 'correct' });
+    s.addTime(id, { skill: 'spelling', seconds: 30 });
     s.archive(id);
     expect(s.list()).toEqual([]);
     const [kept] = fs.readdirSync(path.join(dir, '_archived'));
-    expect(fs.readdirSync(path.join(dir, '_archived', kept)).sort()).toEqual(['attempts.jsonl', 'profile.json']);
+    expect(fs.readdirSync(path.join(dir, '_archived', kept)).sort()).toEqual(['attempts.jsonl', 'profile.json', 'time.jsonl']);
   });
 });
 
@@ -74,6 +92,8 @@ describe('student routes', () => {
     try {
       const { student } = await (await post(url, { name: 'Ada' })).json();
       expect((await post(`${url}/${student.id}/attempts`, { word: 'cat', skill: 'reading', outcome: 'close' })).status).toBe(200);
+      expect((await post(`${url}/${student.id}/time`, { skill: 'reading', seconds: 30 })).status).toBe(200);
+      expect((await (await fetch(`${url}/${student.id}/time`)).json()).time).toMatchObject([{ skill: 'reading', seconds: 30 }]);
       expect((await post(url, { name: '' })).status).toBe(400);
       expect((await fetch(`${url}/000000000000/attempts`)).status).toBe(404);
       const list = await fetch(url, { headers: { Origin: 'https://evil.example' } });
@@ -93,7 +113,7 @@ describe('privacy guardrails', () => {
     expect(src('server/index.js')).toMatch(/listen\(PORT, '127\.0\.0\.1'/);
   });
   it('no student name is ever spoken, which would send it to the voice provider', () => {
-    for (const f of ['src/App.jsx', 'src/screens/students.jsx', 'src/screens/spelling.jsx', 'src/screens/reading.jsx', 'src/screens/finish.jsx']) {
+    for (const f of ['src/App.jsx', 'src/screens/students.jsx', 'src/screens/spelling.jsx', 'src/screens/reading.jsx', 'src/screens/finish.jsx', 'src/screens/records.jsx']) {
       expect(src(f)).not.toMatch(/(ttsSay|say|speak)\([^)]*student/);
     }
   });

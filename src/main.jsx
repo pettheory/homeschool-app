@@ -14,6 +14,8 @@ import './lib/judge.js'; // reading evaluation: real OpenAI/Gemini judge (with P
 import './lib/eval-policy.js'; // per-mode AI policy: AI may grade reading only, never spelling
 import './lib/capture.js'; // session capture & replay helpers (window.Capture)
 import './lib/students.js'; // student profiles: review schedule, round building, progress
+import './lib/play-time.js'; // how long a student practised
+import './lib/records.js'; // the record of each day: time, words, progress
 import './lib/letter-bank.js'; // letter blocks + source-aware spelling verdicts
 import './lib/page-tools.js'; // what Bolt can do on each page
 import './lib/live.js'; // live conversation (OpenAI or Gemini), guest rounds only
@@ -28,6 +30,7 @@ import './screens/spelling.jsx';
 import './screens/reading.jsx';
 import './screens/finish.jsx';
 import './screens/students.jsx';
+import './screens/records.jsx';
 import './screens/setup.jsx';
 import './screens/cards.jsx';
 import './screens/costs.jsx';

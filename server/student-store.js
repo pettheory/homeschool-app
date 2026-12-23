@@ -1,6 +1,7 @@
 /* student-store.js — student records on disk, one folder per child:
      <dir>/<id>/profile.json     name, age, avatar, levels, settings
      <dir>/<id>/attempts.jsonl   one line per answered word, append-only
+     <dir>/<id>/time.jsonl       one line per stretch of practice, append-only
    Removing a student moves the folder to <dir>/_archived. The directory is gitignored:
    this repo is public and these are children's records. */
 import fs from 'node:fs';
@@ -55,6 +56,13 @@ export function cleanAttempt(input) {
   return { word: a.word.toLowerCase(), skill: a.skill, outcome: a.outcome, misses, hinted: !!a.hinted };
 }
 
+export function cleanTime(input) {
+  const t = input || {};
+  check(ONE_OF.skill.includes(t.skill), 'Unknown skill.');
+  check(isInt(t.seconds, 1, 600), 'Time is saved in stretches of up to ten minutes.');
+  return { skill: t.skill, seconds: t.seconds };
+}
+
 export function studentStore(dir, now = Date.now) {
   // Every path is built here, so a crafted id can never reach outside the directory.
   const folder = (id) => {
@@ -68,6 +76,17 @@ export function studentStore(dir, now = Date.now) {
     fs.renameSync(`${file}.tmp`, file); // never leaves a half-written profile behind
     return profile;
   };
+
+  // A torn last line loses one entry, not the history.
+  const lines = (id, name) => {
+    const file = path.join(folder(id), name);
+    if (!fs.existsSync(file)) return [];
+    return fs.readFileSync(file, 'utf8').split('\n').flatMap((line) => {
+      if (!line.trim()) return [];
+      try { return [JSON.parse(line)]; } catch { return []; }
+    });
+  };
+  const append = (id, name, entry) => { fs.appendFileSync(path.join(folder(id), name), `${JSON.stringify(entry)}\n`); return entry; };
 
   const list = () => (!fs.existsSync(dir) ? [] : fs.readdirSync(dir)
     .filter((d) => ID.test(d) && fs.existsSync(path.join(dir, d, 'profile.json')))
@@ -90,18 +109,12 @@ export function studentStore(dir, now = Date.now) {
       fs.mkdirSync(path.join(dir, '_archived'), { recursive: true });
       fs.renameSync(from, path.join(dir, '_archived', `${id}-${now()}`));
     },
-    attempts(id) {
-      const file = path.join(folder(id), 'attempts.jsonl');
-      if (!fs.existsSync(file)) return [];
-      return fs.readFileSync(file, 'utf8').split('\n').flatMap((line) => {
-        if (!line.trim()) return [];
-        try { return [JSON.parse(line)]; } catch { return []; } // a torn last line loses one answer, not the history
-      });
-    },
+    attempts: (id) => lines(id, 'attempts.jsonl'),
     record(id, input) {
-      const attempt = { at: now(), ...cleanAttempt(input) };
-      fs.appendFileSync(path.join(folder(id), 'attempts.jsonl'), `${JSON.stringify(attempt)}\n`);
-      return attempt;
+      const a = cleanAttempt(input);
+      return append(id, 'attempts.jsonl', { at: now(), ...a, level: read(id).levels[a.skill] }); // the level they were on
     },
+    time: (id) => lines(id, 'time.jsonl'),
+    addTime: (id, input) => append(id, 'time.jsonl', { at: now(), ...cleanTime(input) }),
   };
 }

@@ -52,7 +52,7 @@
   // nothing to gain by replaying it, and a wrong answer never takes stars away.
   const STARS = { first: 3, helped: 1, learned: 5 };
   function score(attempts) {
-    const states = {}, paid = new Set(), won = new Map();
+    const states = {}, paid = new Set(), won = new Map(), learned = [];
     let stars = 0, last = 0;
     for (const a of attempts) {
       const key = `${a.skill} ${a.word}`;
@@ -63,13 +63,13 @@
       if (succeeded(a)) {
         const today = `${key} ${new Date(a.at).toDateString()}`;
         if (!paid.has(today)) last = clean(a) && due ? STARS.first : STARS.helped;
-        if (s.box >= LEARNED_BOX && !s.learned) { s.learned = true; last += STARS.learned; }
+        if (s.box >= LEARNED_BOX && !s.learned) { s.learned = true; last += STARS.learned; learned.push({ word: a.word, skill: a.skill, at: a.at }); }
         paid.add(today);
         won.delete(a.word); won.set(a.word, a.at); // newest last
       }
       stars += last;
     }
-    return { stars, last, words: [...won.keys()] };
+    return { stars, last, words: [...won.keys()], learned };
   }
 
   // Choose `count` words for one skill: due reviews (weakest first, up to 60% so there is
@@ -131,11 +131,12 @@
     };
   }
 
-  async function call(path, method = 'GET', body) {
+  async function call(path, method = 'GET', body, more) {
     const r = await fetch(`/api/students${path}`, {
       method,
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined,
+      ...more,
     });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(data.error || `The server answered ${r.status}`);
@@ -144,7 +145,7 @@
 
   window.Students = {
     AVATARS, SKILLS, LEARNED_BOX, INTERVAL_DAYS, STARS, MAX_STUDENTS: 4,
-    clampLevel, suggestLevels, wordStates, score, pickWords, buildRound, summarize,
+    clampLevel, suggestLevels, clean, wordStates, score, pickWords, buildRound, summarize,
     api: {
       list: () => call('').then((d) => d.students),
       create: (s) => call('', 'POST', s).then((d) => d.student),
@@ -152,6 +153,8 @@
       archive: (id) => call(`/${id}`, 'DELETE'),
       attempts: (id) => call(`/${id}/attempts`).then((d) => d.attempts),
       record: (id, a) => call(`/${id}/attempts`, 'POST', a).then((d) => d.attempt),
+      time: (id) => call(`/${id}/time`).then((d) => d.time),
+      addTime: (id, t) => call(`/${id}/time`, 'POST', t, { keepalive: true }), // still sent if the page is closing
     },
   };
 })();
