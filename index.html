@@ -6,32 +6,35 @@
 <title>Word Lab — Reading &amp; Spelling</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Lexend:wght@400;700;800&display=swap" rel="stylesheet" />
 <style>
-  html, body { margin: 0; padding: 0; height: 100%; background: #0c0820; overflow: hidden; }
+  html, body { margin: 0; padding: 0; height: 100%; background: #fff; overflow: hidden; }
   * { -webkit-font-smoothing: antialiased; }
-  #stage-wrap { position: fixed; inset: 0; display: grid; place-items: center; background:
-    radial-gradient(80% 70% at 50% 0%, #1a0f3a, #0c0820 70%); }
-  #stage { width: 1280px; height: 800px; transform-origin: center; border-radius: 22px; overflow: hidden;
-    box-shadow: 0 30px 120px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.06); position: relative; }
+  #stage-wrap { position: fixed; inset: 0; overflow: hidden; }
+  #stage { width: 1280px; height: 800px; overflow: hidden; left: 50%; top: 50%; position: absolute; }
+  /* The testing panel (guest rounds only) sits beside the page, never on top of it. */
+  #side { display: none; position: fixed; top: 0; right: 0; bottom: 0; width: 300px; box-sizing: border-box; overflow-y: auto; border-left: 7px solid #111; background: #fff; }
+  .testing #side { display: block; }
+  .testing #stage-wrap { right: 300px; }
   #root { width: 100%; height: 100%; }
   #toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 999;
-    background: rgba(20,12,40,.95); color: #fff; font-family: "Nunito", sans-serif; font-size: 14px;
-    padding: 12px 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); opacity: 0;
+    background: #111; color: #fff; font-family: "Lexend", sans-serif; font-size: 16px;
+    padding: 14px 22px; opacity: 0;
     transition: opacity .25s; pointer-events: none; max-width: 80vw; text-align: center; }
 </style>
 </head>
 <body>
 <div id="stage-wrap"><div id="stage"><div id="root"></div></div></div>
+<div id="side"><div id="side-live"></div><div id="side-tests"></div></div>
 <div id="toast"></div>
 
 <!-- stage scaling + real-mic bridge (DOM-bound; defines globals used by the React bundle) -->
 <script>
   (function () {
-    const stage = document.getElementById('stage');
+    const stage = document.getElementById('stage'), wrap = document.getElementById('stage-wrap');
     function fit() {
-      const s = Math.min(window.innerWidth / 1280, window.innerHeight / 800);
-      stage.style.transform = 'scale(' + s + ')';
+      const s = Math.min(wrap.clientWidth / 1280, wrap.clientHeight / 800);
+      stage.style.transform = 'translate(-50%, -50%) scale(' + s + ')'; // stays centred on screens narrower than the stage
     }
     window.addEventListener('resize', fit); fit();
   })();
@@ -66,7 +69,7 @@
   // Interim text still streams to the Mic Console for visibility.
   window.startRealMic = function (cb, isSpelling, capture) {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { toast('Speech recognition needs Chrome. Use the demo chips to preview the flow.'); return null; }
+    if (!SR) { toast('This browser can’t listen. Try Chrome, or tap the letters when spelling.'); return null; }
     if (window.__micCtl) { try { window.__micCtl.stop(); } catch (e) {} } // only one mic at a time
 
     let active = true;   // false once stopped or fatally errored
@@ -160,7 +163,7 @@
     rec.onerror = function (ev) {
       micLog('error', ev.error);
       if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-        active = false; toast('Mic permission blocked. Use the demo chips instead.');
+        active = false; toast('The microphone is blocked. Allow it from the address bar.');
       }
       // no-speech / aborted / network → let onend decide whether to restart
     };
@@ -169,7 +172,7 @@
       if (!isSpelling || !active) { active = false; if (window.__micCtl === ctl) window.__micCtl = null; micLog('stop', 'mic off'); return; }
       // Bail out if the recognizer keeps dying instantly (broken/denied mic) instead of looping forever.
       if (Date.now() - startedAt < 500) {
-        if (++quickFails >= 5) { active = false; toast('Mic keeps dropping — use the demo chips.'); if (window.__micCtl === ctl) window.__micCtl = null; micLog('stop', 'gave up (mic keeps dropping)'); return; }
+        if (++quickFails >= 5) { active = false; toast('The mic keeps dropping. Try again, or tap the letters when spelling.'); if (window.__micCtl === ctl) window.__micCtl = null; micLog('stop', 'gave up (mic keeps dropping)'); return; }
       } else { quickFails = 0; }
       emitted = 0; // fresh session: results index resets, letters keep appending
       micLog('restart', 'recognizer session ended — restarting (mic stays hot)');

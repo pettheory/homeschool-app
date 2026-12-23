@@ -8,18 +8,24 @@ parent/dev configures a session; the child plays mostly hands-free by voice.
   voice/AI engines. ES modules; screens attach to `window` (see `src/main.jsx`).
 - `npm run dev` → Vite on **5173** + Express on **3001** (Vite proxies `/api` → 3001).
 - `npm run build` (compile gate) · `npm test` (vitest unit tests) · `npm run test:voice`
-  (integration harness: ElevenLabs→STT→judge; needs keys + a running dev server).
+  (integration harness: Bolt's voice→STT→judge; needs keys + a running dev server).
 - Use **Chrome**: the mic (Web Speech API) needs a secure context (localhost/HTTPS).
 
 ## Architecture map
 - `src/lib/phonetics.js` — **the tolerance engine** (`window.PHON`): the forgiving verdict
   authority for reading & spelling. Pure logic; covered by `test/phonetics.test.js`.
-- `src/lib/voice.js` — Bolt's voice (`window.VoiceEngine`): ElevenLabs TTS via `/api/tts`,
-  browser-speech fallback, per-browser voice override (the Voice Lab).
+- `src/lib/voice.js` + `server/voice.js` — Bolt's voice (`window.VoiceEngine` → `/api/tts`): Gemini by
+  default, ElevenLabs by choice, the browser's voice when that fails, per-browser pick (the Voice Lab).
 - `src/lib/judge.js` — reading judge (`window.Judge`): OpenAI/Gemini via `/api/judge`,
   reconciled with PHON (more-forgiving wins; **PHON stays the authority + fallback**).
-- `server/index.js` — `/api/config`, `/api/tts`, `/api/judge`, `/api/transcribe`,
-  `/api/realtime/session`. Reads keys from `.env`; **never** sends keys to the browser.
+- `src/lib/page-tools.js` — everything Bolt can do on a page (`window.PageTools`): the one tool list
+  and prompt given to both live AIs. Screens register with `usePage()`; buttons and tools share functions.
+- `src/lib/live.js` + `live-openai.js` / `live-gemini.js` — live conversation (`window.Live`), guest
+  rounds only. `live-cost.js` holds the price list. See `docs/specs/live-helper.md`.
+- `src/lib/students.js` — levels, review schedule, stars. `src/lib/word-art.js` — the drawings.
+- `src/screens/comic-kit.jsx` — the look. See `docs/specs/comic-look.md`.
+- `server/index.js` — `/api/config`, `/api/tts`, `/api/judge`, `/api/transcribe`, `/api/capture`,
+  `/api/students`, `/api/live`. Reads keys from `.env`; **never** sends keys to the browser.
 - Config/keys in `.env` (gitignored; template `.env.example`).
 
 ## Pedagogy & AI usage (non-negotiable)
@@ -28,8 +34,13 @@ parent/dev configures a session; the child plays mostly hands-free by voice.
   sound-alike confirm gate — never by realtime or an LLM. A model that mishears B/P/D and then
   *asserts* right/wrong mis-teaches and can confuse the child; the deterministic engine never
   declares a wrong answer, it asks ("did you mean B or P?").
-- In spelling, AI may only **voice Bolt** (TTS) — never evaluate the child's letters. See
-  `docs/specs/realtime-reading-only.md`.
+- In spelling, AI may **voice Bolt** (TTS) and, in guest rounds, **talk**: explain, hint, press the
+  page's buttons. It never evaluates the child's letters: it passes them on unchanged and relays what
+  `check_answer` returns. See `docs/specs/realtime-reading-only.md` and `live-helper.md`.
+- **Live conversation is off in students' rounds.** Provider terms restrict use by children; don't
+  turn it on without the owner deciding. Student names and history never go to any provider.
+- **Bolt's voice is Gemini in every round** (owner's decision, 2026-12-23), with a grown-up present the
+  whole time. It is sent only the page's own lines, never a name or anything a student said.
 
 ## Conventions
 - Match the surrounding style; keep the `window.*` attach pattern. Don't add deps without need.

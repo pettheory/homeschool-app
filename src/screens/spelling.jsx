@@ -1,346 +1,312 @@
-/* spelling.jsx — Spelling game. Bolt says the word (browser TTS), a picture
-   clue is shown from the start, and letters pop into a row as they're spoken.
-   The tolerant core: if the only mismatches are letters that SOUND alike
-   (B/P/D/E…), we don't fail — we ask the child to tap which they meant.
-   "Start over" and single-letter fixes are always available. Exports SpellingScreen. */
+/* spelling.jsx — the spelling game. Bolt says the word; the clue is a picture and a
+   sentence with the word blanked. Letters come from the mic, the letter blocks, the
+   keyboard or a live conversation, and all land in the same boxes, each remembering its
+   source (see src/lib/letter-bank.js).
+   The tolerant core: when SPOKEN letters only differ by ones that sound alike (B/P/D/E…)
+   we don't fail, we ask which was meant. Grading is always the deterministic tolerance
+   engine (PHON.evalSpelling, through LetterBank.grade). Exports SpellingScreen. */
 import React from 'react';
 
-function deriveTileStates(target, tiles) {
-  // returns { states:[...per tile], hasMissing, ops }
-  const res = window.PHON.evalSpelling(target, tiles);
-  const states = tiles.map(() => 'normal');
-  let hi = 0; let hasMissing = false;
-  for (const op of res.ops) {
-    if (op.type === 'match') { states[hi] = 'normal'; hi++; }
-    else if (op.type === 'sub') { states[hi] = window.PHON.confusable(op.target, op.heard) ? 'suspect' : 'wrong'; hi++; }
-    else if (op.type === 'ins') { states[hi] = 'wrong'; hi++; }
-    else if (op.type === 'del') { hasMissing = true; }
-  }
-  return { states, hasMissing, verdict: res.verdict, ops: res.ops };
-}
-
-// ── Mic Console — live debug stream of what the mic actually heard ──────────
-// Subscribes to the 'miclog' events emitted by startRealMic (index.html): interim
-// text (unstable, faint), final text + parsed letters (cyan), emitted letters (lime),
-// restarts (gold), errors (pink). This is the ground truth for "why did/didn't that
-// letter appear?". Parent/dev-facing; toggled with the 🐞 button.
-function MicConsole() {
-  const A = window.ARC;
-  const [events, setEvents] = React.useState(() => (window.__micEvents || []).slice(-40));
-  const boxRef = React.useRef(null);
-  React.useEffect(() => {
-    const on = (e) => setEvents((prev) => [...prev.slice(-80), e.detail]);
-    window.addEventListener('miclog', on);
-    return () => window.removeEventListener('miclog', on);
-  }, []);
-  React.useEffect(() => { const b = boxRef.current; if (b) b.scrollTop = b.scrollHeight; }, [events]);
-  const colors = { interim: A.faint, final: A.cyan, emit: A.lime, restart: A.gold, error: A.pink, stop: A.pink, capture: A.purple };
+// ── Letter block: tap it, or drag it onto the boxes ─────────────────────────
+function LetterBlock({ letter, used, onPick, w, h }) {
+  const { CK } = window;
+  const [drag, setDrag] = React.useState(null); // {x, y} offset in stage pixels
+  const start = React.useRef(null);
+  const dragged = React.useRef(false);
+  const down = (e) => {
+    if (used) return;
+    dragged.current = false;
+    const el = e.currentTarget;
+    start.current = { x: e.clientX, y: e.clientY, scale: el.getBoundingClientRect().width / el.offsetWidth || 1 };
+    el.setPointerCapture(e.pointerId);
+  };
+  const move = (e) => {
+    const s = start.current;
+    if (!s) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!dragged.current && Math.hypot(dx, dy) < 8) return; // a wobbly tap is still a tap
+    dragged.current = true;
+    setDrag({ x: dx / s.scale, y: dy / s.scale });
+  };
+  const up = (e) => {
+    const s = start.current;
+    start.current = null; setDrag(null);
+    if (!s || !dragged.current) return;
+    const r = document.querySelector('[data-part="boxes"]').getBoundingClientRect(), pad = 30;
+    if (e.clientX > r.left - pad && e.clientX < r.right + pad && e.clientY > r.top - pad && e.clientY < r.bottom + pad) onPick();
+  };
   return (
-    <div style={{ position: 'absolute', top: 118, right: 20, width: 330, maxHeight: '52%', zIndex: 45, display: 'flex', flexDirection: 'column', background: 'rgba(10,6,24,.92)', border: `2px solid ${A.cardBorder}`, borderRadius: 14, boxShadow: '0 10px 34px rgba(0,0,0,.45)' }}>
-      <div style={{ fontFamily: A.ui, fontWeight: 800, fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', color: A.faint, padding: '8px 12px 4px' }}>
-        🐞 Mic console — heard vs emitted
-      </div>
-      <div ref={boxRef} style={{ overflowY: 'auto', padding: '2px 12px 10px', fontFamily: 'ui-monospace, monospace', fontSize: 11, lineHeight: 1.5 }}>
-        {events.length === 0 && <div style={{ color: A.faint }}>No mic events yet — click “🎤 Use mic” and speak.</div>}
-        {events.map((e, i) => (
-          <div key={i} style={{ color: colors[e.kind] || '#fff', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-            <span style={{ opacity: .55 }}>{new Date(e.t).toLocaleTimeString([], { hour12: false })} </span>
-            <b>{e.kind}</b> {e.detail}
-          </div>
-        ))}
-      </div>
-    </div>
+    <button type="button" className="ck-btn" data-tool="add_letters" disabled={used} aria-label={`Letter ${letter.toLowerCase()}`}
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { start.current = null; setDrag(null); }}
+      onClick={() => { if (dragged.current) { dragged.current = false; return; } onPick(); }}
+      style={{ width: w, height: h, padding: 0, background: CK.paper, font: `700 ${Math.round(h * .58)}px/1 ${CK.letters}`, touchAction: 'none', cursor: used ? 'default' : 'grab', opacity: used ? .2 : 1,
+        ...(drag ? { transform: `translate(${drag.x}px, ${drag.y}px) scale(1.1)`, transition: 'none', zIndex: 30, position: 'relative' } : {}) }}>{letter.toLowerCase()}</button>
   );
 }
 
+const ASK = 'What word did I say?';
+
 function SpellingScreen({ word, config, hud, onResult }) {
-  const A = window.ARC;
+  const { CK, Btn, LinkBtn, Icon, Part, Scene, LetterBank: Bank } = window;
   const target = word.word.toUpperCase();
-  const [phase, setPhase] = React.useState('intro'); // intro|spell|think|confirm|result|fix
-  const [tiles, setTiles] = React.useState([]);
-  const [verdict, setVerdict] = React.useState(null);
-  const [tileStates, setTileStates] = React.useState([]);
-  const [suspects, setSuspects] = React.useState([]);     // [{i, target, heard, options, chosen}]
-  const [fixIndex, setFixIndex] = React.useState(null);
-  const [revealed, setRevealed] = React.useState(false);
-  const [demoOpen, setDemoOpen] = React.useState(true);
-  const [latency, setLatency] = React.useState(null);
+  const [phase, setPhase] = React.useState('spell'); // spell | confirm | won
+  const [entries, setEntries] = React.useState([]); // see LetterBank; null is a gap
+  const [bank] = React.useState(() => Bank.buildBank(word.word)); // App remounts per word
+  const [marks, setMarks] = React.useState([]); // per box after a check: normal | wrong | suspect
+  const [suspects, setSuspects] = React.useState([]); // [{ i, target, heard, options }] still to ask about
+  const [says, setSays] = React.useState(ASK);
+  const [missed, setMissed] = React.useState(false);
+  const [shown, setShown] = React.useState(false);
+  const [win, setWin] = React.useState(0);
   const [micOn, setMicOn] = React.useState(false);
   const [micDebug, setMicDebug] = React.useState(false);
+  const live = window.useLiveOn();
   const timers = React.useRef([]);
-  const tilesRef = React.useRef([]);
-  tilesRef.current = tiles;
+  const misses = React.useRef(0);
+  const hinted = React.useRef(false);
+  const gated = React.useRef(false); // the sound-alike question was needed
+  const micSession = React.useRef(0);
+  // Refs are the source of truth so back-to-back letters and "done" never see a stale row.
+  const entriesRef = React.useRef([]), phaseRef = React.useRef('spell');
+  const go = (p) => { phaseRef.current = p; setPhase(p); };
+  const update = (next) => { entriesRef.current = next; setEntries(next); setMarks([]); };
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
-  const after = (fn, ms) => { const t = setTimeout(fn, ms); timers.current.push(t); return t; };
+  const tell = (text, spoken = text) => { setSays(text); window.ttsSay(spoken); };
 
   // Spelling-bee style prompt: ONE utterance with <break> markup so nothing gets
   // cancelled mid-play (each ttsSay cancels the previous clip), the word is repeated,
   // and pacing comes from pauses — not from an extreme speed value, which degrades
-  // ElevenLabs quality near the 0.7 floor. voice.js adapts the markup for v3/browser.
-  const sayWordSlowly = (intro) => {
+  // ElevenLabs quality near the 0.7 floor. server/voice.js puts the markup in each model's words.
+  const sayWord = (intro) => {
     const w = word.word;
-    const syl = word.syllables && word.syllables.length > 1 ? ` <break time="0.6s" /> ${word.syllables.join(' — ')}.` : '';
-    const text = `${intro ? 'Spell the word… <break time="0.6s" /> ' : ''}${w}.${syl} <break time="0.8s" /> ${w}.`;
-    window.ttsSay && window.ttsSay(text, { speed: 0.9 });
+    const syl = word.syllables.length > 1 ? ` <break time="0.6s" /> ${word.syllables.join(' — ')}.` : '';
+    // "night" and "knight" sound the same, so for those the sentence is part of the question.
+    const sentence = word.saySentence ? ` <break time="0.6s" /> ${word.sentence}` : '';
+    window.ttsSay(`${intro ? 'Spell the word… <break time="0.6s" /> ' : ''}${w}.${syl}${sentence} <break time="0.8s" /> ${w}.`, { speed: 0.9 });
   };
+  React.useEffect(() => { sayWord(true); return () => { stopMic(); clearTimers(); }; }, []);
 
-  React.useEffect(() => {
-    setPhase('intro'); setTiles([]); setVerdict(null); setTileStates([]); setSuspects([]); setFixIndex(null); setRevealed(false);
-    sayWordSlowly(true);
-    after(() => setPhase('spell'), 2400);
-    return () => { try { window.__micCtl && window.__micCtl.stop(); } catch (e) {} clearTimers(); };
-  }, [word.word]);
+  // ── Letters. Every source ends up here. ────────────────────────────────────
+  const addLetter = (L, source, block) => {
+    if (phaseRef.current !== 'spell') return; // a late mic result, or a key pressed too early
+    if (entriesRef.current.filter(Boolean).length >= target.length + 3) return;
+    update(Bank.push(bank, entriesRef.current, L, source, block));
+    setSays(ASK);
+  };
+  const takeBack = (i) => { if (phaseRef.current === 'spell') { update(Bank.remove(entriesRef.current, i)); setSays(ASK); } };
+  const startOver = () => { clearTimers(); micSession.current++; if (micOn) startMic(); update([]); setSuspects([]); go('spell'); setSays(ASK); };
 
-  const voiceState = phase === 'intro' ? 'speak' : phase === 'spell' || phase === 'fix' ? 'listen' : phase === 'think' ? 'think' : 'idle';
-
-  // live letter input -------------------------------------------------------
-  const pushLetter = (L) => setTiles((t) => [...t, L.toUpperCase()]);
-  const undoLetter = () => setTiles((t) => t.slice(0, -1));
-  // Real mic: stays continuously hot (see window.startRealMic in index.html), feeding
-  // letters via pushLetter. startRealMic auto-stops any prior session, so restarting
-  // (e.g. on "start over") gives a fresh transcript so letters don't double up.
-  // When the Mic Console is armed (🐞 open), pass a capture context so startRealMic
-  // also records this session's audio for later replay. OFF otherwise (child's voice).
-  const startMic = () => {
-    const cap = { armed: micDebug, word: word.word, getTiles: () => tilesRef.current };
-    const ctl = window.startRealMic && window.startRealMic((L) => pushLetter(L), true, cap);
+  // Real mic: stays continuously hot (see window.startRealMic in index.html). Each start is
+  // its own session, so words still in the recognizer when a child starts over are dropped.
+  // With the mic console open, startRealMic also records this session's audio for replay.
+  const handlers = React.useRef({});
+  function startMic() {
+    const session = ++micSession.current;
+    const cap = { armed: micDebug, word: word.word, getTiles: () => entriesRef.current.filter(Boolean).map((e) => e.letter) };
+    const ctl = window.startRealMic((L) => { if (session === micSession.current) handlers.current.addLetter(L, 'voice'); }, true, cap);
     setMicOn(!!ctl);
-  };
-  const stopMic = () => { try { window.__micCtl && window.__micCtl.stop(); } catch (e) {} setMicOn(false); };
-  const startOver = () => { clearTimers(); setTiles([]); setPhase('spell'); window.ttsSay && window.ttsSay('No problem — from the top!'); if (micOn) startMic(); };
-
-  const scheduleSpell = (letters) => {
-    clearTimers(); setTiles([]); setPhase('spell');
-    // letter timing comes from the chosen engine profile (burst vs stream + jitter)
-    const sched = window.ENGINES.letterSchedule(config.approach, letters.length);
-    const start = 260;
-    sched.forEach(({ index, delay }) => after(() => pushLetter(letters[index]), start + delay));
-    const last = sched.length ? sched[sched.length - 1].delay : 0;
-    after(() => evaluate(letters), start + last + 620);
-  };
-
-  function evaluate(letters) {
-    const seq = letters || tilesRef.current;
-    try { window.__micCtl && window.__micCtl.stop(); } catch (e) {} setMicOn(false); // done listening
-    setPhase('think');
-    const wait = window.ENGINES.evalLatency(config.approach); // engine-specific judge latency
-    setLatency(wait);
-    after(() => {
-      const d = deriveTileStates(target, seq);
-      setTileStates(d.states);
-      if (d.verdict === 'correct') {
-        setVerdict({ kind: 'correct' });
-        setPhase('result'); window.ttsSay && window.ttsSay('Perfect spelling! Amazing!');
-      } else if (d.verdict === 'confirm') {
-        // build suspect gates
-        const sus = [];
-        seq.forEach((h, i) => {
-          if (d.states[i] === 'suspect') {
-            const tgt = target[ /* find aligned target */ alignTargetFor(d.ops, i)];
-            const opts = buildOptions(tgt, h);
-            sus.push({ i, target: tgt, heard: h, options: opts, chosen: null });
-          }
-        });
-        setSuspects(sus);
-        setVerdict({ kind: 'confirm' });
-        setPhase('confirm');
-        window.ttsSay && window.ttsSay('Ooh, some of those letters sound almost the same. Tap the one you meant!');
-      } else {
-        setVerdict({ kind: 'incorrect', hasMissing: d.hasMissing });
-        setPhase('result'); window.ttsSay && window.ttsSay("So close. Let's fix the tricky part.");
-      }
-    }, wait);
+    if (ctl) setSays(config.phoneticCoach ? 'I’m listening. You can say “B for ball” too.' : 'I’m listening.');
   }
+  function stopMic() { if (window.__micCtl) window.__micCtl.stop(); setMicOn(false); }
+  React.useEffect(() => { if (live && micOn) stopMic(); }, [live]); // the conversation has the mic now
+  React.useEffect(() => { // the recognizer can also give up by itself
+    const on = () => { if (!window.__micCtl) setMicOn(false); };
+    window.addEventListener('miclog', on);
+    return () => window.removeEventListener('miclog', on);
+  }, []);
 
-  // map a heard tile index to its aligned target letter
-  function alignTargetFor(ops, heardIdx) {
-    let hi = 0, ti = 0;
-    for (const op of ops) {
-      if (op.type === 'match' || op.type === 'sub') { if (hi === heardIdx) return ti; hi++; ti++; }
-      else if (op.type === 'ins') { if (hi === heardIdx) return ti; hi++; }
-      else if (op.type === 'del') { ti++; }
+  // ── Checking ───────────────────────────────────────────────────────────────
+  function check() {
+    if (phaseRef.current !== 'spell') return { result: 'already finished' };
+    const answer = entriesRef.current;
+    if (answer.filter(Boolean).length < target.length || answer.includes(null)) {
+      const n = target.length;
+      tell(`Not yet. There are ${n} boxes to fill.`);
+      return { result: 'not finished', boxes: n };
     }
-    return Math.min(heardIdx, target.length - 1);
+    stopMic();
+    return settle(Bank.grade(target, answer));
   }
-  function buildOptions(tgt, heard) {
-    const set = new Set([tgt, heard]);
-    const partners = window.PHON.partners(tgt);
-    for (const p of partners) { if (set.size >= 3) break; set.add(p); }
-    return Array.from(set).sort(() => Math.random() - 0.5);
+  function settle(d) {
+    if (d.verdict === 'correct') {
+      const r = { outcome: gated.current ? 'close' : 'correct', misses: misses.current, hinted: hinted.current };
+      const earned = hud.worth({ word: word.word, skill: 'spelling', ...r });
+      go('won'); setWin(earned); setMarks([]);
+      tell(gated.current ? `Yes! You meant ${word.word} all along.` : `Yes! That’s ${word.word}.`);
+      return { result: 'right', stars_earned: earned };
+    }
+    setMarks(d.states);
+    if (d.verdict === 'confirm') {
+      gated.current = true;
+      setSuspects(d.suspects.map((s) => ({ ...s, options: options(s) }))); go('confirm');
+      tell('Some of those letters sound the same. Which one did you mean?');
+      return { result: 'which letter?', ask: d.suspects.map((s) => ({ box: s.i + 1, heard: s.heard.toLowerCase(), could_be: options(s).map((o) => o.toLowerCase()) })) };
+    }
+    misses.current++; setMissed(true); go('spell');
+    const extra = entriesRef.current.length > target.length;
+    tell(extra ? 'Not yet. There’s a letter too many.' : 'Not yet. Tap a red box to change it.', 'Not yet. Have another look at the red boxes.');
+    return { result: 'not yet', boxes_to_change: d.states.flatMap((s, i) => (s === 'wrong' ? [i + 1] : [])) };
+  }
+  function options({ target: t, heard }) {
+    const set = new Set([t, heard]);
+    for (const p of window.PHON.partners(t)) { if (set.size >= 3) break; set.add(p); }
+    return [...set].sort(); // alphabetical, so the order gives nothing away
+  }
+  // Answering is a hand-entered letter, so it is never asked about again.
+  function choose(letter) {
+    const [now, ...rest] = suspects;
+    const next = Bank.replace(bank, entriesRef.current, now.i, letter, 'hand');
+    entriesRef.current = next; setEntries(next);
+    setSuspects(rest);
+    if (rest.length) return { result: 'one more to choose', box: rest[0].i + 1 };
+    return settle(Bank.grade(target, next));
   }
 
-  const chooseSuspect = (susIdx, letter) => {
-    setSuspects((prev) => {
-      const next = prev.map((s, k) => k === susIdx ? { ...s, chosen: letter } : s);
-      // update tile visual
-      setTiles((t) => { const c = t.slice(); c[next[susIdx].i] = letter; return c; });
-      setTileStates((st) => { const c = st.slice(); c[next[susIdx].i] = letter === next[susIdx].target ? 'fixed' : 'wrong'; return c; });
-      // all resolved?
-      if (next.every((s) => s.chosen != null)) {
-        const allRight = next.every((s) => s.chosen === s.target);
-        after(() => {
-          if (allRight) { setVerdict({ kind: 'confirmed' }); setPhase('result'); window.ttsSay && window.ttsSay('Yes! That was it. Great listening!'); }
-          else { setVerdict({ kind: 'incorrect', fromConfirm: true }); setPhase('result'); window.ttsSay && window.ttsSay('Good try — let me show you that one.'); }
-        }, 450);
-      }
-      return next;
-    });
+  // ── Help ───────────────────────────────────────────────────────────────────
+  const hint = () => { hinted.current = true; tell(word.tip); return { hint: word.tip }; };
+  const show = () => {
+    hinted.current = true; setShown(true); stopMic(); update([]); setSuspects([]); go('spell');
+    tell(`It’s spelled ${word.word.split('').join(' ')}. Now you try!`, `${word.word.split('').join(', ')}. Now you try!`);
+    return { spelled: word.word.split('').join(' ') };
   };
+  const finish = (outcome) => onResult({
+    word: word.word, skill: 'spelling', outcome, misses: misses.current, hinted: hinted.current,
+    demo: entriesRef.current.some((e) => e && e.source === 'demo'),
+  });
+  const next = () => finish(gated.current ? 'close' : 'correct');
 
-  // fix a single letter --------------------------------------------------
-  const beginFix = () => {
-    const idx = tileStates.findIndex((s) => s === 'wrong');
-    if (idx < 0) { startOver(); return; }
-    setFixIndex(idx); setPhase('fix'); setVerdict(null);
-    window.ttsSay && window.ttsSay(`Just letter ${idx + 1}. Say it again for me.`);
-  };
-  const injectFix = (L) => {
-    if (fixIndex == null) return;
-    setTiles((t) => { const c = t.slice(); c[fixIndex] = L.toUpperCase(); evaluate(c); return c; });
-    setFixIndex(null);
-  };
+  handlers.current = { addLetter, takeBack, check, next, phase };
+  React.useEffect(() => {
+    const onKey = (e) => {
+      const h = handlers.current, el = document.activeElement;
+      if (e.ctrlKey || e.metaKey || e.altKey || window.PageTools.spot.step >= 0) return;
+      if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
+      if (/^[a-z]$/i.test(e.key)) { if (!e.repeat) h.addLetter(e.key, 'hand'); }
+      else if (e.key === 'Backspace') { e.preventDefault(); h.takeBack(entriesRef.current.length - 1); }
+      else if (e.key === 'Enter' && !(el && el.tagName === 'BUTTON')) { e.preventDefault(); if (h.phase === 'won') h.next(); else h.check(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
-  const finish = (outcome, stars, tricky) => onResult({ word: word.word, outcome, stars, tricky: !!tricky });
+  // ── What Bolt can do here ──────────────────────────────────────────────────
+  const letters = Array.from({ length: Math.max(target.length, entries.length) }, (_, i) => (entries[i] ? entries[i].letter.toLowerCase() : ''));
+  const placed = entries.filter(Boolean).length;
+  const spelling = phase === 'spell', won = phase === 'won';
+  window.usePage({
+    title: 'spelling', word: word.word,
+    parts: [
+      { id: 'clue', about: 'Here’s your clue. The picture and the sentence both go with the word.' },
+      { id: 'hear', about: 'Tap here and I’ll say the word again. Ask as many times as you like.' },
+      { id: 'boxes', about: 'The word goes in these boxes. Tap a box to take a letter back.' },
+      ...(spelling ? [{ id: 'letters', about: 'Pick letters here, or say them out loud. Careful, some don’t belong!' }] : []),
+      { id: 'done', about: won ? 'Tap Next for another word.' : 'Tap Done when it looks right to you. There’s no timer.' },
+      ...window.headerParts(hud, false),
+      ...(spelling && !live ? [{ id: 'mic' }] : []), ...(phase === 'confirm' ? [{ id: 'choices' }] : []),
+    ],
+    state: () => ({
+      word_to_spell: word.word, sentence: word.sentence, boxes: letters.length, letters_in_boxes: letters.map((l) => l || '_').join(' '),
+      bolt_said: says, finished: won, word_number: hud.index + 1, words_in_round: hud.words.length, stars: hud.stars,
+      ...(phase === 'confirm' ? { asking_about_box: suspects[0].i + 1, choices: suspects[0].options.map((o) => o.toLowerCase()) } : {}),
+    }),
+    onSpelledAloud: () => { if (phaseRef.current !== 'won') hinted.current = true; },
+    actions: {
+      hear_word: () => { if (!live) sayWord(false); return { word: word.word, sentence: word.sentence }; },
+      end_round: hud.onExit,
+      ...(won ? { next_word: next } : { give_hint: hint, show_spelling: show, skip_word: () => finish('incorrect') }),
+      ...(spelling ? {
+        add_letters: ({ letters: s }) => {
+          const list = s.toUpperCase().match(/[A-Z]/g) || [];
+          if (!list.length) throw new Error('No letters in that.');
+          list.forEach((l) => addLetter(l, 'voice'));
+        },
+        remove_letter: ({ position }) => {
+          const i = position === 0 ? entriesRef.current.length - 1 : position - 1;
+          if (!entriesRef.current[i]) throw new Error('That box is empty.');
+          takeBack(i);
+        },
+        clear_letters: startOver, check_answer: check,
+      } : {}),
+      ...(phase === 'confirm' ? { choose_letter: ({ letter }) => {
+        const L = letter.trim().toUpperCase();
+        if (!suspects[0].options.includes(L)) throw new Error(`Choose one of: ${suspects[0].options.join(', ').toLowerCase()}.`);
+        return choose(L);
+      } } : {}),
+    },
+  });
 
-  // tile row ----------------------------------------------------------------
-  const slots = Math.max(target.length, tiles.length);
-  const tileRow = (
-    <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-      {Array.from({ length: slots }, (_, i) => {
-        const has = i < tiles.length;
-        const st = phase === 'spell' || phase === 'fix' ? 'normal' : (tileStates[i] || 'normal');
-        const isFixing = phase === 'fix' && i === fixIndex;
-        return <window.Tile key={i} index={i} letter={has && !isFixing ? tiles[i] : ''} state={isFixing ? 'suspect' : (has ? st : 'blank')} />;
-      })}
-    </div>
-  );
+  // ── Draw ───────────────────────────────────────────────────────────────────
+  const n = letters.length, gap = n > 7 ? 6 : 12, box = Math.min(118, Math.floor((580 - gap * (n - 1)) / n));
+  const twoRows = bank.length > 8, usedBlocks = new Set(entries.filter(Boolean).map((e) => e.block));
+  const [before, after] = window.WORDS.blanked(word).split('_____');
 
   return (
-    <window.ArcScreen>
-      <HUD {...hud} voiceState={voiceState} />
-      <div style={{ position: 'absolute', top: 72, left: 26, zIndex: 25 }}>
-        <window.EngineBadge approach={config.approach} lastLatency={phase === 'think' ? null : latency} note={phase === 'think' ? 'judging spelling…' : (phase === 'spell' ? undefined : undefined)} />
-      </div>
-
-      <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: '92px 40px 130px' }}>
-        <div style={{ fontFamily: A.ui, fontWeight: 800, fontSize: 15, letterSpacing: 3, textTransform: 'uppercase', color: A.cyan }}>Spell what you hear</div>
-
-        {/* picture clue (shown from the start) + replay */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
-          <window.PictureClue label={word.picture} size={132} />
-          <button className="arc-btn" onClick={() => sayWordSlowly(false)}
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, background: 'rgba(45,226,230,.12)', border: `2px solid ${A.cyan}55`, borderRadius: 18, padding: '16px 18px', color: A.cyan }}>
-            <span style={{ fontSize: 30 }}>🔊</span>
-            <span style={{ fontFamily: A.ui, fontWeight: 800, fontSize: 13 }}>Hear it again</span>
-          </button>
+    <window.ComicPage>
+      <window.RoundHeader title="Spell it" hud={hud} />
+      <window.RoundPanel says={says} mood={won ? 'cheer' : micOn || live ? 'listen' : 'happy'} win={win}
+        left={(
+          <Part id="clue" style={{ position: 'absolute', left: 39, top: 149, width: 580, height: 426 }}>
+            <Scene word={word}>
+              <div style={{ position: 'absolute', left: 18, top: 18, maxWidth: 540, background: CK.yellow, border: `5px solid ${CK.ink}`, padding: '8px 16px', font: `700 25px/1.35 ${CK.letters}` }}>
+                {before}{won ? <b>{word.word}</b> : <span aria-label="blank" style={{ display: 'inline-block', width: 84, borderBottom: `5px solid ${CK.ink}` }}>&nbsp;</span>}{after}
+              </div>
+            </Scene>
+          </Part>
+        )}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+          <Part id="hear"><Btn bg={CK.blue} tool="hear_word" h={62} size={21} pad={20} onClick={() => sayWord(false)}><Icon name="hear" />{missed && !won ? 'Hear it' : 'Hear it again'}</Btn></Part>
+          {missed && !won && <LinkBtn tool="give_hint" onClick={hint}>Hint</LinkBtn>}
+          {missed && !won && (shown ? <LinkBtn tool="skip_word" onClick={() => finish('incorrect')}>Skip it</LinkBtn> : <LinkBtn tool="show_spelling" onClick={show}>Show me</LinkBtn>)}
         </div>
+      </window.RoundPanel>
 
-        {tileRow}
+      <Part id="boxes" style={{ position: 'absolute', left: 640, top: 384, width: 588, height: 178, display: 'flex', alignItems: 'center', justifyContent: 'center', gap }}>
+        {letters.map((l, i) => {
+          const mark = marks[i], asking = phase === 'confirm' && suspects[0].i === i;
+          return (
+            <button type="button" key={i} data-tool="remove_letter" disabled={!l || !spelling} onClick={() => takeBack(i)} aria-label={l ? `Box ${i + 1}: ${l}${mark === 'wrong' ? ', change this one' : ''}. Tap to take it back` : `Box ${i + 1}, empty`}
+              style={{ width: box, height: Math.max(box, 64), padding: 0, border: `6px ${l ? 'solid' : 'dashed'} ${mark === 'wrong' ? CK.red : CK.ink}`, background: won ? '#c9f2d3' : mark === 'wrong' ? '#ffe1df' : asking ? CK.sky : l ? CK.yellow : CK.paper, font: `700 ${Math.round(box * .6)}px/1 ${CK.letters}` }}>{l}</button>
+          );
+        })}
+      </Part>
 
-        {/* phonetic coaching nudge */}
-        {config.phoneticCoach && (phase === 'spell' || phase === 'fix') && (
-          <div style={{ fontFamily: A.ui, fontSize: 13.5, color: A.faint, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 16 }}>💡</span> Tip: say <b style={{ color: A.gold }}>“B for ball”</b> for letters that sound alike — it helps me hear you.
-          </div>
-        )}
-
-        {/* spell controls (child-facing, hands optional) */}
-        {(phase === 'spell') && (
-          <div style={{ display: 'flex', gap: 10, marginTop: 4, alignItems: 'center' }}>
-            {micOn ? (
-              <button className="arc-btn" onClick={stopMic} title="Stop the microphone"
-                style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(255,61,154,.16)', border: `2px solid ${A.pink}66`, color: A.pink, borderRadius: 30, padding: '8px 15px', fontSize: 13.5, fontWeight: 800 }}>
-                <span style={{ width: 9, height: 9, borderRadius: '50%', background: A.pink, animation: 'arcGlowPulse 1.2s ease-in-out infinite' }} /> Listening… tap to stop
-              </button>
-            ) : (
-              <button className="arc-btn" onClick={startMic} title="Start the microphone — it stays on while you spell"
-                style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(45,226,230,.12)', border: `2px solid ${A.cyan}55`, color: A.cyan, borderRadius: 30, padding: '8px 15px', fontSize: 13.5, fontWeight: 800 }}>
-                🎤 Use mic
-              </button>
-            )}
-            <window.NeonButton color={A.pink} variant="outline" size="sm" onClick={startOver}>↺ Start over</window.NeonButton>
-            <window.NeonButton color={A.gold} variant="outline" size="sm" onClick={undoLetter}>⌫ Undo letter</window.NeonButton>
-            <window.NeonButton color={A.lime} size="sm" onClick={() => evaluate()} disabled={!tiles.length}>✓ I’m done</window.NeonButton>
-            <button className="arc-btn" onClick={() => setMicDebug(!micDebug)} title="Live mic debug stream — what the recognizer heard vs which letters were emitted"
-              style={{ background: micDebug ? 'rgba(255,210,63,.16)' : 'rgba(255,255,255,.05)', border: `2px solid ${micDebug ? A.gold + '66' : A.cardBorder}`, color: micDebug ? A.gold : A.faint, borderRadius: 30, padding: '8px 13px', fontSize: 13 }}>🐞</button>
-          </div>
-        )}
-      </div>
-
-      {/* live mic debug stream (parent/dev) */}
-      {micDebug && <MicConsole />}
-
-      {/* confirm gate */}
-      {phase === 'confirm' && (
-        <div style={{ position: 'absolute', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(8,5,20,.55)', backdropFilter: 'blur(6px)', animation: 'arcSlideUp .25s ease both' }}>
-          <div style={{ width: 'min(680px,86%)', background: `radial-gradient(120% 120% at 50% 0%, ${A.bg2}, ${A.bg0})`, border: `3px solid ${A.gold}`, borderRadius: 28, padding: '30px 38px', textAlign: 'center', boxShadow: `0 0 60px ${A.gold}55` }}>
-            <div style={{ display: 'flex', justifyContent: 'center' }}><window.Bolt size={84} mood="listen" /></div>
-            <div style={{ fontFamily: A.display, fontWeight: 600, fontSize: 32, color: A.gold, textShadow: `0 0 20px ${A.gold}66` }}>Almost! These sound alike</div>
-            <div style={{ fontFamily: A.ui, fontSize: 15.5, color: A.sub, marginTop: 8, lineHeight: 1.45 }}>The mic can’t always tell these letters apart. Tap the one you <i>meant</i> — you’re probably right!</div>
-            <div style={{ display: 'flex', gap: 26, justifyContent: 'center', flexWrap: 'wrap', marginTop: 22 }}>
-              {suspects.map((s, k) => (
-                <div key={k} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-                  <div style={{ fontFamily: A.ui, fontSize: 12, color: A.faint }}>letter {s.i + 1} — I heard “{s.heard}”</div>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    {s.options.map((o) => {
-                      const chosen = s.chosen === o;
-                      const isAnswerShown = s.chosen != null;
-                      const right = o === s.target;
-                      return (
-                        <button key={o} className="arc-btn" disabled={isAnswerShown} onClick={() => chooseSuspect(k, o)}
-                          style={{ width: 60, height: 70, borderRadius: 14, fontFamily: A.display, fontWeight: 600, fontSize: 36, textTransform: 'uppercase',
-                            background: isAnswerShown ? (right ? 'rgba(182,255,61,.2)' : (chosen ? 'rgba(255,61,154,.2)' : 'rgba(255,255,255,.05)')) : 'rgba(255,255,255,.08)',
-                            border: `3px solid ${isAnswerShown ? (right ? A.lime : (chosen ? A.pink : 'rgba(255,255,255,.12)')) : A.gold + '99'}`,
-                            color: isAnswerShown ? (right ? A.lime : (chosen ? A.pink : A.faint)) : '#fff' }}>{o}</button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+      {phase === 'confirm' ? (
+        <Part id="choices" style={{ ...window.ROUND_ROW, left: 32, width: 930, display: 'flex', alignItems: 'center', gap: 22 }}>
+          <span style={{ fontWeight: 700, fontSize: 24 }}>Box {suspects[0].i + 1}: which letter did you mean?</span>
+          {suspects[0].options.map((o) => <Btn key={o} tool="choose_letter" h={88} pad={0} aria-label={`I meant ${o.toLowerCase()}`} onClick={() => choose(o)} style={{ width: 88, font: `700 52px/1 ${CK.letters}` }}>{o.toLowerCase()}</Btn>)}
+        </Part>
+      ) : !won && (
+        <div style={{ ...window.ROUND_ROW, left: 32, width: 940, display: 'flex', alignItems: 'center', gap: 26 }}>
+          {!live && <Part id="mic"><Btn h={84} pad={18} size={20} bg={micOn ? CK.red : CK.paper} fg={micOn ? '#fff' : CK.ink} aria-pressed={micOn} onClick={micOn ? stopMic : startMic}><Icon name="mic" />{micOn ? 'Stop' : 'Say it'}</Btn></Part>}
+          <Part id="letters" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 14px', maxWidth: 760, padding: 4 }}>
+            {bank.map((b) => <LetterBlock key={b.id} letter={b.letter} used={usedBlocks.has(b.id)} w={twoRows ? 70 : 76} h={twoRows ? 62 : 84} onPick={() => addLetter(b.letter, 'hand', b.id)} />)}
+          </Part>
         </div>
       )}
+      <Part id="done" style={{ ...window.ROUND_ROW, left: 994, width: 248, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+        {won ? <Btn bg={CK.red} fg="#fff" h={92} size={28} tool="next_word" autoFocus onClick={next}>Next</Btn>
+          : <Btn bg={CK.red} fg="#fff" h={92} size={28} tool="check_answer" disabled={!spelling || !placed} onClick={check}>Done</Btn>}
+        {spelling && placed > 1 && <LinkBtn tool="clear_letters" size={18} style={{ marginTop: 6, marginBottom: -14 }} onClick={startOver}>Start over</LinkBtn>}
+      </Part>
 
-      {/* result overlays */}
-      {phase === 'result' && verdict && (verdict.kind === 'correct' || verdict.kind === 'confirmed') && (
-        <>
-          <window.Confetti run count={verdict.kind === 'correct' ? 85 : 55} />
-          <window.FeedbackOverlay tone="good" mood="cheer"
-            title={verdict.kind === 'correct' ? 'Perfect spelling! ⭐' : 'Sorted — that was it!'}
-            message={verdict.kind === 'correct' ? `“${word.word}” — every letter spot on.` : `You meant “${word.word}” all along. The mic just got confused, not you.`}
-            actions={<window.NeonButton color={A.lime} size="lg" onClick={() => finish(verdict.kind === 'correct' ? 'correct' : 'close', verdict.kind === 'correct' ? 2 : 1, false)}>Next word →</window.NeonButton>} />
-        </>
+      {!config.student && (
+        <window.SideTests mic={{ open: micDebug, set: setMicDebug }} buttons={won || phase === 'confirm' ? [] : [
+          ['Spells it right', () => standIn(target)],
+          ['Sound-alike slip', () => standIn(window.PHON.makeConfusableSpelling(target))],
+          ['A real mistake', () => standIn(window.PHON.makeWrongSpelling(target))],
+          ['One more letter', () => addLetter(target[placed] || 'A', 'demo')],
+        ]} />
       )}
-      {phase === 'result' && verdict && verdict.kind === 'incorrect' && (
-        <window.FeedbackOverlay tone="oops" mood="oops" title="Not yet — let’s fix it"
-          readback={tiles.join('')}
-          message={revealed ? `The word was “${word.word}”. Spelling’s tricky — this one’s worth another go next time.` : 'Only a letter or two off. Want to fix just that bit, or hear it again?'}
-          actions={revealed ? (
-            <window.NeonButton color={A.cyan} size="lg" onClick={() => finish('incorrect', 0, true)}>Next word →</window.NeonButton>
-          ) : (<>
-            <window.NeonButton color={A.gold} onClick={beginFix}>🔧 Fix the tricky letter</window.NeonButton>
-            <window.NeonButton color={A.cyan} variant="outline" onClick={() => { sayWordSlowly(false); startOver(); }}>🔊 Hear it & retry</window.NeonButton>
-            <window.NeonButton color={A.pink} variant="outline" onClick={() => { setRevealed(true); setTileStates(target.split('').map(() => 'fixed')); setTiles(target.split('')); }}>Show me the word</window.NeonButton>
-          </>)} />
-      )}
-
-      {/* demo controls — context aware */}
-      <window.DemoBar title="Stand-in for the child’s voice" open={demoOpen} setOpen={setDemoOpen}>
-        {phase === 'fix' ? (<>
-          <window.DemoChip color={A.lime} onClick={() => injectFix(target[fixIndex])}>✓ Says the right letter ({target[fixIndex]})</window.DemoChip>
-          <window.DemoChip color={A.pink} onClick={() => injectFix(window.PHON.partners(target[fixIndex])[0] || 'X')}>✗ Says a wrong letter</window.DemoChip>
-        </>) : (<>
-          <window.DemoChip color={A.lime} onClick={() => scheduleSpell(target.split(''))}>Spells it correctly</window.DemoChip>
-          <window.DemoChip color={A.gold} onClick={() => scheduleSpell(window.PHON.makeConfusableSpelling(target))}>~ Sound-alike letter slip</window.DemoChip>
-          <window.DemoChip color={A.pink} onClick={() => scheduleSpell(window.PHON.makeWrongSpelling(target))}>✗ A real spelling mistake</window.DemoChip>
-          <window.DemoChip color={A.cyan} onClick={() => pushLetter(target[tiles.length] || 'A')}>＋ One letter at a time</window.DemoChip>
-          <window.DemoChip color={A.purple} onClick={startOver}>Says “start over”</window.DemoChip>
-          <window.DemoChip color={A.cyan} onClick={startMic}>🎤 Use real mic</window.DemoChip>
-        </>)}
-      </window.DemoBar>
-    </window.ArcScreen>
+    </window.ComicPage>
   );
+
+  // Stand-in for a spoken answer: letters arrive one by one, then it is checked.
+  function standIn(word_) {
+    startOver();
+    const list = Array.isArray(word_) ? word_ : word_.split('');
+    list.forEach((l, i) => timers.current.push(setTimeout(() => handlers.current.addLetter(l, 'demo'), 150 + i * 130)));
+    timers.current.push(setTimeout(() => handlers.current.check(), 500 + list.length * 130));
+  }
 }
 
-Object.assign(window, { SpellingScreen, deriveTileStates });
+Object.assign(window, { SpellingScreen });

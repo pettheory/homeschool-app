@@ -1,6 +1,6 @@
 /* main.jsx — entry point.
    The validated prototype loads plain-JS logic + JSX components that attach to
-   `window` (window.PHON, window.ARC, window.Bolt, window.SetupScreen, …). We
+   `window` (window.PHON, window.CK, window.Bolt, window.SetupScreen, …). We
    preserve that exact pattern: each module below runs for its side-effects and
    populates those globals, in the same order the prototype's <script> tags did.
    App reads them at render time, after every import has executed. */
@@ -8,18 +8,30 @@
 // 1 · tolerance engine + content + engine profiles (plain JS, load first)
 import './lib/phonetics.js';
 import './lib/words.js';
-import './lib/engine-profiles.js';
-import './lib/voice.js'; // Bolt's voice: real ElevenLabs TTS (with browser fallback)
+import './lib/word-art.js'; // comic drawings for some of the words
+import './lib/voice.js'; // Bolt's voice: Gemini or ElevenLabs, else the browser's
 import './lib/judge.js'; // reading evaluation: real OpenAI/Gemini judge (with PHON fallback)
 import './lib/eval-policy.js'; // per-mode AI policy: AI may grade reading only, never spelling
 import './lib/capture.js'; // session capture & replay helpers (window.Capture)
+import './lib/students.js'; // student profiles: review schedule, round building, progress
+import './lib/letter-bank.js'; // letter blocks + source-aware spelling verdicts
+import './lib/page-tools.js'; // what Bolt can do on each page
+import './lib/live.js'; // live conversation (OpenAI or Gemini), guest rounds only
+import './lib/say.js'; // the one way the page speaks
 
-// 2 · arcade kit + screens (attach components to window)
-import './screens/arcade-kit.jsx';
-import './screens/setup-summary.jsx';
-import './screens/voice-lab.jsx';
-import './screens/hud-reading.jsx';
+// 2 · comic kit + screens (attach components to window)
+import './screens/comic-kit.jsx';
+import './screens/live-panel.jsx';
+import './screens/profile.jsx';
+import './screens/round.jsx';
 import './screens/spelling.jsx';
+import './screens/reading.jsx';
+import './screens/finish.jsx';
+import './screens/students.jsx';
+import './screens/setup.jsx';
+import './screens/cards.jsx';
+import './screens/costs.jsx';
+import './screens/voice-lab.jsx';
 
 // 3 · app shell
 import React from 'react';

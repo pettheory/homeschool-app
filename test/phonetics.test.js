@@ -81,3 +81,11 @@ describe('tolerance engine — evalSpelling', () => {
     expect(PHON.evalSpelling('cat', []).verdict).toBe('incorrect');
   });
 });
+
+describe('reading — homophones the recognizer may spell differently', () => {
+  it.each([['red', 'read'], ['sun', 'son'], ['rain', 'reign'], ['beach', 'beech'], ['weather', 'whether'], ['light', 'lite'], ['too', 'to']])(
+    '"%s" heard as "%s" is correct', (target, heard) => {
+      expect(window.PHON.evalReading(target, heard, 0.9).verdict).toBe('correct');
+      expect(window.PHON.evalReading(heard, target, 0.9).verdict).toBe('correct');
+    });
+});

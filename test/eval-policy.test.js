@@ -32,9 +32,9 @@ describe('eval policy — per-mode AI grading', () => {
 // Source-level guardrails: prove the WIRING matches the policy, so a future edit
 // can't silently route AI into spelling or ungate the reading judge.
 describe('eval policy — wiring guardrails', () => {
-  const hud = readSrc('../src/screens/hud-reading.jsx');
+  const hud = readSrc('../src/screens/reading.jsx');
   const spelling = readSrc('../src/screens/spelling.jsx');
-  const setup = readSrc('../src/screens/setup-summary.jsx');
+  const setup = readSrc('../src/screens/setup.jsx');
 
   it('reading gates the LLM judge behind EvalPolicy.usesAIJudge', () => {
     expect(hud).toMatch(/EvalPolicy\.usesAIJudge\(\s*['"]reading['"]\s*\)/);
@@ -45,12 +45,21 @@ describe('eval policy — wiring guardrails', () => {
     expect(spelling).not.toMatch(/\bJudge\b/);
     expect(spelling).not.toMatch(/evalReading/);
     expect(spelling).not.toMatch(/realtime/i);
-    // spelling's only verdict authority is the deterministic engine
-    expect(spelling).toContain('PHON.evalSpelling');
+    // spelling's only verdict authority is the deterministic engine, via the letter bank
+    expect(spelling).toContain('LetterBank.grade');
+    const bank = readSrc('../src/lib/letter-bank.js');
+    expect(bank).toContain('PHON.evalSpelling');
+    expect(bank).not.toMatch(/\bJudge\b|fetch\(|realtime/i);
   });
 
-  it('setup shows the deterministic-spelling note for spelling/mix modes only', () => {
-    expect(setup).toMatch(/config\.mode === ['"]spelling['"] \|\| config\.mode === ['"]mixed['"]/);
-    expect(setup).toMatch(/deterministic tolerance engine/i);
+  it('the round choices tell grown-ups that spelling is never checked by an AI', () => {
+    expect(setup).toMatch(/Spelling is always checked by the game’s own rules, never by an AI/);
+  });
+
+  it('live conversation is only offered in guest rounds, and ends when they do', () => {
+    const app = readSrc('../src/App.jsx');
+    expect(app).toMatch(/\{testing && <window\.LivePanel/);
+    expect(app).toMatch(/if \(!testing\) window\.Live\.stop\(\)/);
+    expect(app).toMatch(/setTesting\(false\); setStudent\(s\)/);
   });
 });

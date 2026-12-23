@@ -4,6 +4,10 @@
 - **Status:** done   <!-- draft → ready → building → done -->
 - **Owner:** dnichol
 
+> **Updated 2026-12-23:** live conversation now exists ([live-helper.md](live-helper.md)). It may *talk* about
+> spelling and press the page's buttons, but the rule here stands: only the tolerance engine grades a
+> spelled answer. The screens named below are now `reading.jsx` and `setup.jsx`.
+
 ## Problem / why
 Realtime conversational AI is great for **reading** — natural coaching ("let's sound it out"),
 where a small slip is harmless. For **spelling** it's risky: realtime STT mishears similar

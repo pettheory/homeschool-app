@@ -1,7 +1,7 @@
 /* synthetic-speaker.mjs — automated end-to-end test of the READING pipeline using
  * GENERATED speech instead of a human at the mic:
  *
- *     ElevenLabs TTS (the "child" speaks)  →  OpenAI STT (the mic "hears")  →  LLM judge
+ *     Bolt's voice, /api/tts (the "child" speaks)  →  OpenAI STT (the mic "hears")  →  LLM judge
  *
  * For each case we synthesize the child's utterance, transcribe it back to text,
  * judge it, and assert the verdict — so the reading flow is tested with realistic,
@@ -48,10 +48,10 @@ const CASES = [
 async function ttsBytes(text) {
   const r = await fetch(`${BASE}/api/tts`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
   if (!r.ok) throw new Error('tts ' + r.status + ' ' + (await r.text()).slice(0, 140));
-  return Buffer.from(await r.arrayBuffer());
+  return { type: r.headers.get('content-type'), sound: Buffer.from(await r.arrayBuffer()) };
 }
-async function transcribe(buf) {
-  const r = await fetch(`${BASE}/api/transcribe`, { method: 'POST', headers: { 'Content-Type': 'audio/mpeg' }, body: buf });
+async function transcribe({ type, sound }) {
+  const r = await fetch(`${BASE}/api/transcribe`, { method: 'POST', headers: { 'Content-Type': type }, body: sound });
   if (!r.ok) throw new Error('transcribe ' + r.status + ' ' + (await r.text()).slice(0, 140));
   return ((await r.json()).text || '').trim();
 }
