@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { voiceSettings, markup, styleFor, speak, speakOrLocal } from '../server/voice.js';
+import { voiceSettings, markup, styleFor, speak, speakOrLocal, remember } from '../server/voice.js';
 import { tokenCost, charCost } from '../src/lib/live-cost.js';
 
 const KEYS = { GEMINI_API_KEY: 'g-key', ELEVENLABS_API_KEY: 'e-key' };
@@ -128,6 +128,38 @@ describe('the voice on this computer', () => {
   it('gives the first reason when both fail, so the browser’s voice can take over', async () => {
     await expect(speakOrLocal(ask(6), KEYS, two(NO_BILLING, DOWN).fetcher)).rejects.toMatchObject({ status: 403, message: expect.stringMatching(/^Google needs billing/) });
     await expect(speakOrLocal(ask(7), { ...KEYS, LOCAL_VOICE_URL: 'off' }, two(NO_BILLING, OK).fetcher)).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+describe('lines said before', () => {
+  const counted = (fail) => { let n = 0; const say = async (ask) => { n++; if (fail?.()) throw new Error('no'); return { model: ask.model_id, text: ask.text }; }; return { say, made: () => n }; };
+  const line = { text: 'Not yet.', model_id: 'kokoro', voice_id: 'af_heart' };
+  it('are made once, even when asked for twice at the same moment', async () => {
+    const c = counted(), say = remember(c.say);
+    const [a, b] = await Promise.all([say(line, KEYS), say(line, KEYS)]);
+    expect([a.again, b.again, c.made()]).toEqual([undefined, true, 1]);
+  });
+  it('are made again for another voice, speed or word', async () => {
+    const c = counted(), say = remember(c.say);
+    for (const ask of [line, { ...line, voice_id: 'bf_emma' }, { ...line, speed: 0.9 }, { ...line, text: 'Yes!' }, { ...line, model_id: undefined }]) await say(ask, KEYS);
+    expect(c.made()).toBe(5);
+  });
+  it('are not kept when making one failed', async () => {
+    let bad = true; const c = counted(() => bad), say = remember(c.say);
+    await expect(say(line, KEYS)).rejects.toThrow('no'); bad = false;
+    expect((await say(line, KEYS)).again).toBeUndefined();
+  });
+  it('make room for newer ones, the longest unused first', async () => {
+    const c = counted(), say = remember(c.say, 2), one = { ...line, text: '1' }, two = { ...line, text: '2' }, three = { ...line, text: '3' };
+    await say(one, KEYS); await say(two, KEYS); await say(one, KEYS); await say(three, KEYS);
+    expect((await say(one, KEYS)).again).toBe(true);
+    expect((await say(two, KEYS)).again).toBeUndefined();
+  });
+  it('still say why another voice is standing in', async () => {
+    const say = remember(async (ask) => { if (ask.model_id !== 'kokoro') throw Object.assign(new Error('billing'), { status: 403 }); return { model: 'kokoro' }; });
+    const ask = { text: 'Hi!', model_id: 'gemini-test-kept' };
+    await speakOrLocal(ask, KEYS, null, () => 0, say);
+    expect(await speakOrLocal(ask, KEYS, null, () => 1, say)).toMatchObject({ model: 'kokoro', again: true, problem: 'billing' });
   });
 });
 

@@ -46,6 +46,18 @@ function LetterBlock({ letter, used, onPick, w, h }) {
 
 const ASK = 'What word did I say?';
 
+// Spelling-bee style prompt: ONE utterance with <break> markup so nothing gets
+// cancelled mid-play (each ttsSay cancels the previous clip), the word is repeated,
+// and pacing comes from pauses — not from an extreme speed value, which degrades
+// ElevenLabs quality near the 0.7 floor. server/voice.js puts the markup in each model's words.
+function spellLine(word, intro) {
+  const w = word.word;
+  const syl = word.syllables.length > 1 ? ` <break time="0.6s" /> ${word.syllables.join(' — ')}.` : '';
+  // "night" and "knight" sound the same, so for those the sentence is part of the question.
+  const sentence = word.saySentence ? ` <break time="0.6s" /> ${word.sentence}` : '';
+  return [`${intro ? 'Spell the word… <break time="0.6s" /> ' : ''}${w}.${syl}${sentence} <break time="0.8s" /> ${w}.`, { speed: 0.9 }];
+}
+
 function SpellingScreen({ word, config, hud, onResult }) {
   const { CK, Btn, LinkBtn, Icon, Part, Scene, LetterBank: Bank } = window;
   const target = word.word.toUpperCase();
@@ -73,17 +85,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
   const tell = (text, spoken = text) => { setSays(text); window.ttsSay(spoken); };
 
-  // Spelling-bee style prompt: ONE utterance with <break> markup so nothing gets
-  // cancelled mid-play (each ttsSay cancels the previous clip), the word is repeated,
-  // and pacing comes from pauses — not from an extreme speed value, which degrades
-  // ElevenLabs quality near the 0.7 floor. server/voice.js puts the markup in each model's words.
-  const sayWord = (intro) => {
-    const w = word.word;
-    const syl = word.syllables.length > 1 ? ` <break time="0.6s" /> ${word.syllables.join(' — ')}.` : '';
-    // "night" and "knight" sound the same, so for those the sentence is part of the question.
-    const sentence = word.saySentence ? ` <break time="0.6s" /> ${word.sentence}` : '';
-    window.ttsSay(`${intro ? 'Spell the word… <break time="0.6s" /> ' : ''}${w}.${syl}${sentence} <break time="0.8s" /> ${w}.`, { speed: 0.9 });
-  };
+  const sayWord = (intro) => window.ttsSay(...spellLine(word, intro));
   React.useEffect(() => { sayWord(true); return () => { stopMic(); clearTimers(); }; }, []);
 
   // ── Letters. Every source ends up here. ────────────────────────────────────
@@ -309,4 +311,4 @@ function SpellingScreen({ word, config, hud, onResult }) {
   }
 }
 
-Object.assign(window, { SpellingScreen });
+Object.assign(window, { SpellingScreen, spellLine });

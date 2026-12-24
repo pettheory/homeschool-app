@@ -100,8 +100,9 @@ takes over for a minute, then Gemini is tried again. The home page says why. If 
 running either, the browser's own voice speaks.
 
 The local model is any speech server that answers like OpenAI's, at `LOCAL_VOICE_URL`. We use
-[Kokoro](https://github.com/remsky/Kokoro-FastAPI) in Docker on port 8000; lines take about 1.5 to 3 seconds
-on a laptop's processor. To switch to it: *Try it as a guest → Bolt's voice → This computer* for one
+[Kokoro](https://github.com/remsky/Kokoro-FastAPI) in Docker on port 8000; a new line takes about 1 to 4
+seconds on a laptop's processor. Lines already said are kept in memory, and the next spelling word's line is
+made early, so most start at once. To switch to it: *Try it as a guest → Bolt's voice → This computer* for one
 browser, or `BOLT_VOICE=local` in `.env` for all.
 
 ### Student profiles

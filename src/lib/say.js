@@ -9,3 +9,4 @@ window.ttsSay = (text, opts = {}) => {
   if (window.Live && window.Live.on) window.Live.pageSays(text);
   else if (window.__soundOn) window.VoiceEngine.speak(text, opts);
 };
+window.ttsPrepare = (text, opts) => { if (!window.Live?.on) window.VoiceEngine.prepare(text, opts); };
