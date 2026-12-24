@@ -6,7 +6,7 @@ import path from 'node:path';
 const src = (p) => fs.readFileSync(path.join(import.meta.dirname, '..', p), 'utf8');
 const service = JSON.parse(src('service.json'));
 
-// A home server reads service.json to run Word Lab and to back up the children's records.
+// FamilyOS's home server reads service.json to run Word Lab and to back up the children's records.
 // Move the records or the health address without changing it, and backups stop silently.
 describe('service.json', () => {
   it('backs up the folder the student records are really in', () => {
