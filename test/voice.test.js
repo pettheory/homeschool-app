@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { voiceSettings, markup, styleFor, speak } from '../server/voice.js';
-import { tokenCost } from '../src/lib/live-cost.js';
+import { voiceSettings, markup, styleFor, speak, speakOrLocal } from '../server/voice.js';
+import { tokenCost, charCost } from '../src/lib/live-cost.js';
 
 const KEYS = { GEMINI_API_KEY: 'g-key', ELEVENLABS_API_KEY: 'e-key' };
 const WAV = Buffer.from('RIFF----WAVE');
@@ -14,7 +14,10 @@ const fake = (body, ok = true, status = 200) => {
 };
 
 describe('who speaks for Bolt', () => {
-  it('is Gemini unless ElevenLabs is asked for', () => {
+  it('is Gemini unless another is asked for', () => {
+    expect(voiceSettings({ ...KEYS, BOLT_VOICE: 'local' }).chosen).toEqual({ provider: 'local', model: 'kokoro', voice: 'af_heart', ready: true });
+    expect(voiceSettings({ ...KEYS, BOLT_VOICE: 'nonsense' }).chosen.provider).toBe('gemini');
+    expect(voiceSettings({ LOCAL_VOICE_URL: 'off' }).local.ready).toBe(false);
     expect(voiceSettings(KEYS).chosen).toEqual({ provider: 'gemini', model: 'gemini-3.8-flash-lite-tts', voice: 'Puck', ready: true });
     expect(voiceSettings({ ...KEYS, ELEVENLABS_MODEL: 'eleven_v3' }).chosen.provider).toBe('gemini');
     expect(voiceSettings({ ...KEYS, BOLT_VOICE: 'elevenlabs' }).chosen.provider).toBe('elevenlabs');
@@ -30,6 +33,7 @@ describe('pauses and pace', () => {
     expect(markup(line, 'gemini-3.8-flash-lite-tts')).toBe('because. <short pause> be, cause. <long pause> because. <long pause> ');
     expect(markup(line, 'eleven_v3')).toBe('because. [short pause] be, cause. [pause] because. [pause] ');
     expect(markup(line, 'eleven_multilingual_v2')).toBe(line);
+    expect(markup(line, 'kokoro')).toBe('because. [pause:0.6s] be, cause. [pause:0.8s] because. [pause:0.7s] ');
   });
   it('go into Gemini’s direction, not the words it reads', () => {
     expect(styleFor()).not.toMatch(/slow/);
@@ -67,7 +71,68 @@ describe('speaking', () => {
   });
 });
 
+describe('the voice on this computer', () => {
+  // Answers per address, so one voice can fail while another works.
+  const two = (company, local) => {
+    const calls = [];
+    const fetcher = async (url, o) => {
+      const here = url.startsWith('http://127.0.0.1:8000'); calls.push(here ? 'local' : 'company');
+      const a = here ? local : company;
+      if (a instanceof Error) throw a;
+      fetcher.last = { url, body: JSON.parse(o.body) };
+      return { ok: a.status === 200, status: a.status, json: async () => a.body, arrayBuffer: async () => new Uint8Array([1, 2]).buffer };
+    };
+    return { calls, fetcher };
+  };
+  const NO_BILLING = { status: 403, body: { error: { message: 'Set up billing.' } } }, OK = { status: 200, body: spoken };
+  const DOWN = new TypeError('fetch failed');
+  // Each test uses its own model name: a failure is remembered per model.
+  const ask = (n) => ({ text: 'Hi!', model_id: `gemini-test-${n}`, voice_id: 'Puck', speed: 0.9 });
+
+  it('is asked for the line itself, with its own pauses and speed', async () => {
+    const { fetcher } = two(DOWN, OK);
+    const said = await speak({ text: 'Hi! <break time="0.6s" /> Bye.', model_id: 'kokoro', voice_id: 'bf_emma', speed: 0.72 }, KEYS, fetcher);
+    expect(fetcher.last).toEqual({ url: 'http://127.0.0.1:8000/v1/audio/speech', body: { model: 'kokoro', voice: 'bf_emma', input: 'Hi! [pause:0.6s] Bye.', response_format: 'wav', speed: 0.72 } });
+    expect(said).toMatchObject({ type: 'audio/wav', model: 'kokoro' });
+  });
+  it('stays quiet while Gemini works', async () => {
+    const { calls, fetcher } = two(OK, OK);
+    expect((await speakOrLocal(ask(1), KEYS, fetcher)).problem).toBeUndefined();
+    expect(calls).toEqual(['company']);
+  });
+  it('stands in when Gemini fails, in its own voice, and says why', async () => {
+    const { calls, fetcher } = two(NO_BILLING, OK);
+    const said = await speakOrLocal(ask(2), KEYS, fetcher);
+    expect(said).toMatchObject({ model: 'kokoro', voice: 'af_heart', problem: expect.stringMatching(/^Google needs billing/) });
+    expect(fetcher.last.body.speed).toBe(0.9);
+    expect(calls).toEqual(['company', 'local']);
+  });
+  it('doesn’t make every line wait for Gemini to fail, but tries it again a minute later', async () => {
+    let t = 0; const now = () => t, { calls, fetcher } = two(NO_BILLING, OK);
+    await speakOrLocal(ask(3), KEYS, fetcher, now); t = 59000;
+    expect((await speakOrLocal(ask(3), KEYS, fetcher, now)).problem).toMatch(/billing/);
+    expect(calls).toEqual(['company', 'local', 'local']);
+    t = 61000; const back = two(OK, OK);
+    expect((await speakOrLocal(ask(3), KEYS, back.fetcher, now)).problem).toBeUndefined();
+    expect(back.calls).toEqual(['company']);
+  });
+  it('covers a missing key and no internet too', async () => {
+    expect((await speakOrLocal(ask(4), {}, two(OK, OK).fetcher)).problem).toMatch(/no Gemini key/);
+    expect((await speakOrLocal(ask(5), KEYS, two(DOWN, OK).fetcher)).problem).toBe('Google couldn’t be reached.');
+  });
+  it('is never replaced by a company when it was the one chosen', async () => {
+    const { calls, fetcher } = two(OK, DOWN);
+    await expect(speakOrLocal({ text: 'Hi!' }, { ...KEYS, BOLT_VOICE: 'local' }, fetcher)).rejects.toThrow('The voice on this computer couldn’t be reached.');
+    expect(calls).toEqual(['local']);
+  });
+  it('gives the first reason when both fail, so the browser’s voice can take over', async () => {
+    await expect(speakOrLocal(ask(6), KEYS, two(NO_BILLING, DOWN).fetcher)).rejects.toMatchObject({ status: 403, message: expect.stringMatching(/^Google needs billing/) });
+    await expect(speakOrLocal(ask(7), { ...KEYS, LOCAL_VOICE_URL: 'off' }, two(NO_BILLING, OK).fetcher)).rejects.toMatchObject({ status: 403 });
+  });
+});
+
 describe('what it costs', () => {
+  it('is nothing for the voice on this computer', () => { expect(charCost('kokoro', 500)).toBe(0); });
   it('follows Google’s price change at the new year', () => {
     const m = 'gemini-3.8-flash-lite-tts';
     expect(tokenCost(m, spoken.usage, Date.parse('2026-12-23'))).toBeCloseTo((12 * 0.5 + 75 * 6) / 1e6, 12);

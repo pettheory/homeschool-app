@@ -1,5 +1,5 @@
 /* voice-lab.jsx — "Bolt's voice", for a grown-up: play one line in several voices from
-   Gemini or ElevenLabs, see how long each takes, and pick one for this browser. */
+   Gemini, this computer or ElevenLabs, see how long each takes, and pick one for this browser. */
 import React from 'react';
 
 const MAKERS = {
@@ -8,6 +8,12 @@ const MAKERS = {
     models: [{ value: 'gemini-3.8-flash-lite-tts', label: 'Flash Lite' }, { value: 'gemini-3.8-flash-tts', label: 'Flash' }],
     // Google's own one-word descriptions.
     voices: [['Puck', 'Upbeat'], ['Leda', 'Youthful'], ['Achird', 'Friendly'], ['Sulafat', 'Warm'], ['Laomedeia', 'Upbeat'], ['Zephyr', 'Bright']].map(([name, blurb]) => ({ id: name, name, blurb })),
+  },
+  // Kokoro, a small voice model. It needs no key, and nothing it says leaves the computer.
+  local: {
+    name: 'This computer',
+    models: [{ value: 'kokoro', label: 'Kokoro' }],
+    voices: [['af_heart', 'Heart', 'American woman'], ['af_bella', 'Bella', 'American woman'], ['bf_emma', 'Emma', 'British woman'], ['am_puck', 'Puck', 'American man'], ['am_michael', 'Michael', 'American man'], ['am_fenrir', 'Fenrir', 'American man']].map(([id, name, blurb]) => ({ id, name, blurb })),
   },
   elevenlabs: {
     name: 'ElevenLabs',
@@ -76,7 +82,7 @@ function VoiceLabScreen({ onBack }) {
   return (
     <window.ComicPage style={{ padding: '26px 38px' }}>
       <PageHead title="Bolt’s voice" sub="Same line, every voice. Your pick is saved in this browser."><Btn h={56} size={19} pad={20} onClick={onBack}>Back</Btn></PageHead>
-      <div style={{ marginTop: 10 }}><Notice>{!hasKey ? `There is no ${name} key in .env.` : failed && `${name} didn’t work. ${failed.err}`}</Notice></div>
+      <div style={{ marginTop: 10 }}><Notice>{!hasKey ? (maker === 'local' ? 'The voice on this computer is turned off in .env.' : `There is no ${name} key in .env.`) : failed && `That didn’t work. ${failed.err}`}</Notice></div>
       <div style={{ display: 'flex', gap: 18, alignItems: 'flex-end', margin: '10px 0 14px' }}>
         <Field label="Line to say" style={{ flex: 1, marginBottom: 0 }}><input value={text} maxLength={300} onChange={(e) => setText(e.target.value)} aria-label="Line to say" style={{ width: '100%', height: 54, fontFamily: CK.head, fontSize: 18, border: `5px solid ${CK.ink}`, padding: '0 14px' }} /></Field>
         <Btn bg={CK.yellow} h={54} size={18} pad={18} onClick={playAll} disabled={!hasKey || busy}>{busy ? 'Playing…' : 'Play all'}</Btn>
