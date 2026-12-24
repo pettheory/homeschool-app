@@ -15,7 +15,8 @@ parent/dev configures a session; the child plays mostly hands-free by voice.
 - `src/lib/phonetics.js` — **the tolerance engine** (`window.PHON`): the forgiving verdict
   authority for reading & spelling. Pure logic; covered by `test/phonetics.test.js`.
 - `src/lib/voice.js` + `server/voice.js` — Bolt's voice (`window.VoiceEngine` → `/api/tts`): Gemini by
-  default, ElevenLabs by choice, the browser's voice when that fails, per-browser pick (the Voice Lab).
+  default; Kokoro on this computer when that fails or by choice; then the browser's voice. Per-browser pick
+  (the Voice Lab). Never falls back from one company to another.
 - `src/lib/judge.js` — reading judge (`window.Judge`), guest rounds only: Gemini via `/api/judge`,
   reconciled with PHON (more-forgiving wins; **PHON stays the authority + fallback**).
 - `src/lib/page-tools.js` — everything Bolt can do on a page (`window.PageTools`): the one tool list

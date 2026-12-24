@@ -8,7 +8,7 @@ import path from 'node:path';
 import { writeCapture, listCaptures } from './capture-store.js';
 import { studentRoutes } from './student-routes.js';
 import { liveRoutes } from './live-routes.js';
-import { speak, voiceSettings } from './voice.js';
+import { speak, speakOrLocal, voiceSettings } from './voice.js';
 
 dotenv.config();
 
@@ -29,7 +29,7 @@ app.get('/api/health', (_req, res) => res.json({ ok: true, time: new Date().toIS
 
 // ── Config: which engine is active + which keys are present (never the keys) ──
 app.get('/api/config', (_req, res) => {
-  const { chosen } = voiceSettings();
+  const { chosen, local } = voiceSettings();
   res.json({
     textProcessingModel: judgeModel(),
     voice: chosen, // who speaks for Bolt: { provider, model, voice, ready }
@@ -37,21 +37,25 @@ app.get('/api/config', (_req, res) => {
       openai: !!process.env.OPENAI_API_KEY,
       gemini: !!process.env.GEMINI_API_KEY,
       elevenlabs: !!process.env.ELEVENLABS_API_KEY,
+      local: local.ready, // needs no key
       googleStt: !!process.env.GOOGLE_STT_API_KEY,
     },
   });
 });
 
 // ── Bolt's voice (server/voice.js) ───────────────────────────────────────────
-// Body: { text, speed?, model_id?, voice_id? }. Without a model, the one chosen in .env speaks.
+// Body: { text, speed?, model_id?, voice_id?, stand_in? }. Without a model, the one chosen in .env
+// speaks. With stand_in, the voice on this computer takes over if that one fails, and
+// X-Voice-Problem says why; the Voice Lab leaves it out, so it hears what it asked for.
 app.post('/api/tts', async (req, res) => {
   const began = Date.now(), text = String(req.body?.text || '').slice(0, 1000);
   if (!text) return res.status(400).json({ error: 'There was nothing to say.' });
   try {
-    const said = await speak({ ...req.body, text });
+    const said = await (req.body.stand_in ? speakOrLocal : speak)({ ...req.body, text });
     const ms = Date.now() - began;
     // What was really spoken, by which model, so that is never a guess.
-    console.log(`[tts] model=${said.model} voice=${said.voice} ${ms}ms text="${said.text.slice(0, 60)}"`);
+    console.log(`[tts] model=${said.model} voice=${said.voice} ${ms}ms text="${said.text.slice(0, 60)}"${said.problem ? ` (standing in: ${said.problem})` : ''}`);
+    if (said.problem) res.set('X-Voice-Problem', encodeURIComponent(said.problem));
     logCall({ service: 'voice', model: said.model, ok: true, ms, ...(said.chars == null ? { usage: said.usage } : { chars: said.chars }) });
     res.set('Content-Type', said.type).send(said.audio);
   } catch (e) {

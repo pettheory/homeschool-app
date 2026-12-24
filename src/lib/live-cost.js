@@ -22,6 +22,8 @@ export const RATE_CARD = {
     // Bolt's voice from Google. The price doubles in 2027; `from` holds what applies from a date on.
     'gemini-3.8-flash-lite-tts': { provider: 'gemini', perMillion: { in: 0.50, out: 6.00 }, from: { '2027-01-01': { in: 1.00, out: 12.00 } }, source: 'https://aistudio.google.com/docs/pricing' },
     'gemini-3.8-flash-tts': { provider: 'gemini', perMillion: { in: 0.50, out: 9.00 }, from: { '2027-01-01': { in: 1.00, out: 18.00 } }, source: 'https://aistudio.google.com/docs/pricing' },
+    // Free: it runs on this computer.
+    kokoro: { provider: 'local', perThousandChars: 0, source: 'https://github.com/remsky/Kokoro-FastAPI' },
     eleven_v3: { provider: 'elevenlabs', perThousandChars: 0.08, source: 'https://elevenlabs.io/pricing/api' },
     eleven_multilingual_v2: { provider: 'elevenlabs', perThousandChars: 0.08, source: 'https://elevenlabs.io/pricing/api' },
   },

@@ -37,7 +37,7 @@ npm run dev        # Vite (5173) + Express (3001) together
 ```
 
 Open **http://localhost:5173** in Chrome. `localhost` is a secure context, so the
-mic works. No API keys are needed: the browser's own voice speaks and the built-in rules check.
+mic works. No API keys are needed: a voice on this computer speaks and the built-in rules check.
 
 Frontend only (no server): `npm run dev:client` (Bolt uses the browser voice; the
 `/api` engines are unavailable without the server).
@@ -62,7 +62,7 @@ cp .env.example .env   # already done if .env exists
 
 Model names, Bolt's voice, and the backend port are also set in `.env`
 (`TEXT_PROCESSING_MODEL`, `OPENAI_LIVE_*`, `GEMINI_LIVE_*`, `BOLT_VOICE`, `GEMINI_TTS_*`, `ELEVENLABS_*`,
-`SERVER_PORT`). After editing `.env`, **restart `npm run dev`** — the Express server
+`LOCAL_VOICE*`, `SERVER_PORT`). After editing `.env`, **restart `npm run dev`** — the Express server
 reads it at boot. The active config is visible at `http://localhost:3001/api/config`.
 
 ---
@@ -92,6 +92,17 @@ Each row shows what was spoken, what STT heard, and the verdict — so you can s
 where speech→text→judge drifts. Edit the `CASES` array to add words/utterances.
 (The live game still hears the child via the browser Web Speech API; this harness
 uses a server STT so it can run headless, validating the judge + speech realism.)
+
+### Bolt's voice
+
+Gemini speaks by default. If it can't (no billing, no internet, too slow), a voice model on this computer
+takes over for a minute, then Gemini is tried again. The home page says why. If the local model isn't
+running either, the browser's own voice speaks.
+
+The local model is any speech server that answers like OpenAI's, at `LOCAL_VOICE_URL`. We use
+[Kokoro](https://github.com/remsky/Kokoro-FastAPI) in Docker on port 8000; lines take about 1.5 to 3 seconds
+on a laptop's processor. To switch to it: *Try it as a guest → Bolt's voice → This computer* for one
+browser, or `BOLT_VOICE=local` in `.env` for all.
 
 ### Student profiles
 

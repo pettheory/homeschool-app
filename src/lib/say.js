@@ -3,7 +3,7 @@
 import React from 'react';
 
 window.__soundOn = window.__soundOn !== false;
-// Why Bolt is using the browser's voice, for screens a grown-up reads; null when he isn't.
+// Why Bolt is using a stand-in voice, for screens a grown-up reads; null when he isn't.
 window.useVoiceProblem = () => React.useSyncExternalStore(window.VoiceEngine.subscribe, () => window.VoiceEngine.state.problem);
 window.ttsSay = (text, opts = {}) => {
   if (window.Live && window.Live.on) window.Live.pageSays(text);

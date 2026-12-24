@@ -1,13 +1,13 @@
 /* voice.js — Bolt's voice in the browser (window.VoiceEngine). Lines go to /api/tts, which
-   speaks them with Gemini or ElevenLabs (server/voice.js). If that can't be done, the
-   browser's own voice says the line, so a round never goes quiet, and `state.problem` says
-   why. Loaded before the screens; they speak through window.ttsSay (say.js). */
+   speaks them with Gemini, or with the voice model on this computer when Gemini can't or a
+   grown-up picked it (server/voice.js). If neither answers, the browser's own voice says the
+   line, so a round never goes quiet. `state.problem` says why Bolt isn't using his own. Loaded before the screens; they speak through window.ttsSay (say.js). */
 (function () {
   const PICK = 'boltVoice';
   const state = {
     config: null,    // /api/config, once loaded
     pick: null,      // { provider, model, voice, name } chosen on the Bolt's voice page
-    problem: null,   // why the last line used the browser's voice; null when it didn't
+    problem: null,   // why the last line used a stand-in voice; null when it didn't
   };
   const listeners = new Set();
   const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
@@ -53,10 +53,11 @@
 
   async function serverSay(text, { speed }, mine) {
     const p = state.pick;
-    const r = await fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, speed, ...(p && { model_id: p.model, voice_id: p.voice }) }) });
+    const r = await fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, speed, stand_in: true, ...(p && { model_id: p.model, voice_id: p.voice }) }) });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `The server answered ${r.status}.`);
-    const sound = await r.blob();
+    const why = r.headers.get('X-Voice-Problem'), sound = await r.blob();
     if (mine !== turn) return;
+    setProblem(why ? decodeURIComponent(why) : null);
     const url = URL.createObjectURL(sound), audio = new Audio(url);
     playing = audio;
     audio.onended = audio.onerror = () => { URL.revokeObjectURL(url); if (playing === audio) playing = null; };
@@ -72,7 +73,6 @@
     try {
       if (!state.config) throw new Error('Bolt’s voice server isn’t running.');
       await serverSay(text, opts, mine);
-      if (mine === turn) setProblem(null);
     } catch (e) {
       console.warn('[voice] using the browser’s voice:', e.message);
       setProblem(e.message);
