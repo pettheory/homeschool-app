@@ -7,7 +7,7 @@ const { useState, useEffect, useRef } = React;
 const shuffled = (list) => list.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 
 export default function App() {
-  const [screen, setScreen] = useState('who'); // who | edit | progress | setup | cards | voicelab | costs | play | summary
+  const [screen, setScreen] = useState('who'); // who | edit | progress | records | setup | cards | voicelab | costs | play | summary
   const [students, setStudents] = useState(null); // null = not loaded yet
   const [error, setError] = useState('');
   const [testing, setTesting] = useState(false); // guest area: shows the testing panel
@@ -23,6 +23,7 @@ export default function App() {
   const [results, setResults] = useState([]);
   const [unsaved, setUnsaved] = useState([]); // [{ id, attempt }] the server didn't take
   const saving = useRef([]);
+  const lateTime = useRef([]); // practice time the server didn't take, sent again with the next
   const S = window.Students;
 
   const loadStudents = async () => {
@@ -46,7 +47,14 @@ export default function App() {
   function save(id, attempt) {
     saving.current.push(S.api.record(id, attempt).catch(() => setUnsaved((u) => [...u, { id, attempt }])));
   }
+  function saveTime(id, skill, seconds) {
+    for (const t of [...lateTime.current.splice(0), ...(id ? [{ id, skill, seconds }] : [])]) {
+      saving.current.push(S.api.addTime(t.id, { skill: t.skill, seconds: t.seconds }).catch(() => { lateTime.current.push(t); }));
+    }
+  }
+  window.usePlayTime(screen === 'play' && student && queue[index] ? { id: student.id, skill: queue[index].mode, step: index } : null, saveTime);
   async function finishSaving() {
+    saveTime(); // anything still waiting
     const retry = unsaved;
     setUnsaved([]);
     retry.forEach((u) => save(u.id, u.attempt));
@@ -107,7 +115,8 @@ export default function App() {
         onAdd={() => show('edit')()} onEdit={show('edit')} onProgress={show('progress')} onGuest={goSetup} onCards={() => setScreen('cards')} />;
     }
     if (screen === 'edit') return <window.StudentForm student={subject} onSaved={goHome} onArchived={goHome} onCancel={goHome} />;
-    if (screen === 'progress') return <window.ProgressScreen student={subject} onChanged={setSubject} onPlay={playAs} onBack={goHome} />;
+    if (screen === 'progress') return <window.ProgressScreen student={subject} onChanged={setSubject} onPlay={playAs} onRecords={() => setScreen('records')} onBack={goHome} />;
+    if (screen === 'records') return <window.RecordsScreen student={subject} onBack={() => setScreen('progress')} />;
     if (screen === 'setup') return <window.SetupScreen config={guest} setConfig={setGuest} onStart={playGuest} onOpen={setScreen} onBack={goHome} />;
     if (screen === 'cards') return <window.CardsScreen onBack={testing ? goSetup : goHome} onRound={testing ? goSetup : null} />;
     if (screen === 'voicelab') return <window.VoiceLabScreen onBack={goSetup} />;

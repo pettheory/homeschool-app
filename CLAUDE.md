@@ -22,6 +22,8 @@ parent/dev configures a session; the child plays mostly hands-free by voice.
   and prompt given to both live AIs. Screens register with `usePage()`; buttons and tools share functions.
 - `src/lib/live.js` + `live-openai.js` / `live-gemini.js` — live conversation (`window.Live`), guest
   rounds only. `live-cost.js` holds the price list. See `docs/specs/live-helper.md`.
+- `src/lib/play-time.js` + `records.js` — practice time and each student's day-by-day record. See
+  `docs/specs/learning-records.md`.
 - `src/lib/students.js` — levels, review schedule, stars. `src/lib/word-art.js` — the drawings.
 - `src/screens/comic-kit.jsx` — the look. See `docs/specs/comic-look.md`.
 - `server/index.js` — `/api/config`, `/api/tts`, `/api/judge`, `/api/transcribe`, `/api/capture`,

@@ -147,7 +147,7 @@ function SkillProgress({ skill, sum, busy, onLevelUp }) {
   );
 }
 
-function ProgressScreen({ student, onChanged, onPlay, onBack }) {
+function ProgressScreen({ student, onChanged, onPlay, onRecords, onBack }) {
   const S = window.Students, { CK, Btn, Notice, Stars, WordPanel } = window;
   const [attempts, setAttempts] = React.useState(null);
   const [error, setError] = React.useState('');
@@ -167,7 +167,7 @@ function ProgressScreen({ student, onChanged, onPlay, onBack }) {
         <span style={{ fontSize: 68, lineHeight: 1 }}>{student.avatar}</span>
         <h1 style={{ fontWeight: 800, fontSize: 38 }}>{student.name}</h1>
         {score && <Stars n={score.stars} size={36} />}
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 16 }}><Btn bg={CK.red} fg="#fff" h={56} size={20} pad={22} onClick={() => onPlay(student)}>Play a round</Btn><Btn h={56} size={19} pad={20} onClick={onBack}>Back</Btn></div>
+        <div style={{ marginLeft: 'auto', display: 'flex', gap: 16 }}><Btn bg={CK.red} fg="#fff" h={56} size={20} pad={22} onClick={() => onPlay(student)}>Play a round</Btn><Btn bg={CK.yellow} h={56} size={19} pad={20} onClick={onRecords}>Time and records</Btn><Btn h={56} size={19} pad={20} onClick={onBack}>Back</Btn></div>
       </div>
       <div style={{ marginTop: 14 }}><Notice>{error}</Notice></div>
       {attempts && (
