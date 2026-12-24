@@ -104,6 +104,13 @@ export default function App() {
     else setIndex((i) => i + 1);
   }
 
+  // Bolt's line for the next word is made while this one is played. (A reading word's line is
+  // always the same, so it's kept from the first time.)
+  useEffect(() => {
+    const next = screen === 'play' && queue[index + 1];
+    if (next?.mode === 'spelling') window.ttsPrepare(...window.spellLine(next.data, true));
+  }, [screen, round, index]);
+
   const goHome = () => { setSubject(null); setTesting(false); setStudent(null); setScreen('who'); finishSaving().then(loadStudents); };
   const goSetup = () => { setStudent(null); setTesting(true); setScreen('setup'); };
   const show = (name) => (s) => { setSubject(s || null); setScreen(name); };

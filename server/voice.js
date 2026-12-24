@@ -35,13 +35,13 @@ const friendly = (reason) => (/billing|free tier/i.test(reason) ? 'Google needs 
 // doesn't wait for it to fail again.
 const REST = 60000;
 const failed = new Map(); // model → { until, message }
-export async function speakOrLocal(ask, env = process.env, fetcher = fetch, now = Date.now) {
+export async function speakOrLocal(ask, env = process.env, fetcher = fetch, now = Date.now, say = speak) {
   const { chosen, local } = voiceSettings(env), model = ask.model_id || chosen.model;
-  if (model === local.model || !local.ready) return speak(ask, env, fetcher);
+  if (model === local.model || !local.ready) return say(ask, env, fetcher);
   let last = failed.get(model);
   if (!last || now() >= last.until) {
     try {
-      const said = await speak(ask, env, fetcher, 8000);
+      const said = await say(ask, env, fetcher, 8000);
       failed.delete(model);
       return said;
     } catch (e) {
@@ -50,11 +50,26 @@ export async function speakOrLocal(ask, env = process.env, fetcher = fetch, now 
     }
   }
   try {
-    return { ...await speak({ ...ask, model_id: local.model, voice_id: local.voice }, env, fetcher), problem: last.message };
+    return { ...await say({ ...ask, model_id: local.model, voice_id: local.voice }, env, fetcher), problem: last.message };
   } catch (e) {
     console.error('[tts] the local voice failed too:', e.message);
     throw Object.assign(new Error(last.message), { status: last.status });
   }
+}
+
+// Keeps the last lines spoken, in memory only, so one that comes round again starts at once and
+// isn't paid for twice (`again` marks those). A line still being made is shared, not made twice.
+export function remember(say, keep = 200) {
+  const lines = new Map(); // oldest first
+  return async (ask, env, ...rest) => {
+    const key = JSON.stringify([ask.model_id || voiceSettings(env).chosen.model, ask.voice_id, ask.speed, ask.voice_settings, ask.text]);
+    const had = lines.get(key);
+    if (had) { lines.delete(key); lines.set(key, had); return { ...await had, again: true }; }
+    const made = say(ask, env, ...rest);
+    lines.set(key, made);
+    if (lines.size > keep) lines.delete(lines.keys().next().value);
+    try { return await made; } catch (e) { lines.delete(key); throw e; }
+  };
 }
 
 // One voice, no stand-in. → { audio, type, model, voice, text, usage } or throws an Error with a `status`.

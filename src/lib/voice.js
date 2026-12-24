@@ -51,9 +51,13 @@
     } catch (e) {}
   }
 
-  async function serverSay(text, { speed }, mine) {
+  let asked = Promise.resolve(); // the newest line on its way
+  const ask = (text, { speed }, more) => {
     const p = state.pick;
-    const r = await fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, speed, stand_in: true, ...(p && { model_id: p.model, voice_id: p.voice }) }) });
+    return fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, speed, stand_in: true, ...(p && { model_id: p.model, voice_id: p.voice }), ...more }) });
+  };
+  async function serverSay(text, opts, mine) {
+    const r = await (asked = ask(text, opts));
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `The server answered ${r.status}.`);
     const why = r.headers.get('X-Voice-Problem'), sound = await r.blob();
     if (mine !== turn) return;
@@ -80,5 +84,14 @@
     }
   }
 
-  window.VoiceEngine = { speak, cancel, unlock, subscribe, setVoice, current, ready, state };
+  // Has the server make a line early, so it starts at once when its turn comes. The line being
+  // said now goes first: on this computer, two at a time slows both.
+  async function prepare(text, opts = {}) {
+    if (!text || window.__soundOn === false) return;
+    await ready;
+    await asked.catch(() => {});
+    if (state.config) await ask(text, opts, { prepare: true }).catch(() => {}); // it will be asked for again anyway
+  }
+
+  window.VoiceEngine = { speak, prepare, cancel, unlock, subscribe, setVoice, current, ready, state };
 })();

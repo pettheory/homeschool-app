@@ -9,7 +9,7 @@
 import './lib/phonetics.js';
 import './lib/words.js';
 import './lib/word-art.js'; // comic drawings for some of the words
-import './lib/voice.js'; // Bolt's voice: Gemini or ElevenLabs, else the browser's
+import './lib/voice.js'; // Bolt's voice: Gemini, or this computer's
 import './lib/judge.js'; // reading evaluation: real OpenAI/Gemini judge (with PHON fallback)
 import './lib/eval-policy.js'; // per-mode AI policy: AI may grade reading only, never spelling
 import './lib/capture.js'; // session capture & replay helpers (window.Capture)

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { writeCapture, listCaptures } from './capture-store.js';
 import { studentRoutes } from './student-routes.js';
 import { liveRoutes } from './live-routes.js';
-import { speak, speakOrLocal, voiceSettings } from './voice.js';
+import { speak, speakOrLocal, remember, voiceSettings } from './voice.js';
 
 dotenv.config();
 
@@ -46,17 +46,21 @@ app.get('/api/config', (_req, res) => {
 // ── Bolt's voice (server/voice.js) ───────────────────────────────────────────
 // Body: { text, speed?, model_id?, voice_id?, stand_in? }. Without a model, the one chosen in .env
 // speaks. With stand_in, the voice on this computer takes over if that one fails, and
-// X-Voice-Problem says why; the Voice Lab leaves it out, so it hears what it asked for.
+// X-Voice-Problem says why; the Voice Lab leaves it out, so it hears what it asked for, made fresh.
+// With prepare, the line is made and kept for when it's needed, and no sound comes back.
+const sayKept = remember(speak);
 app.post('/api/tts', async (req, res) => {
   const began = Date.now(), text = String(req.body?.text || '').slice(0, 1000);
   if (!text) return res.status(400).json({ error: 'There was nothing to say.' });
   try {
-    const said = await (req.body.stand_in ? speakOrLocal : speak)({ ...req.body, text });
+    const ask = { ...req.body, text };
+    const said = await (req.body.stand_in ? speakOrLocal(ask, process.env, fetch, Date.now, sayKept) : speak(ask));
     const ms = Date.now() - began;
     // What was really spoken, by which model, so that is never a guess.
-    console.log(`[tts] model=${said.model} voice=${said.voice} ${ms}ms text="${said.text.slice(0, 60)}"${said.problem ? ` (standing in: ${said.problem})` : ''}`);
+    console.log(`[tts] model=${said.model} voice=${said.voice} ${ms}ms text="${said.text.slice(0, 60)}"${said.again ? ' (kept)' : req.body.prepare ? ' (ahead of time)' : ''}${said.problem ? ` (standing in: ${said.problem})` : ''}`);
     if (said.problem) res.set('X-Voice-Problem', encodeURIComponent(said.problem));
-    logCall({ service: 'voice', model: said.model, ok: true, ms, ...(said.chars == null ? { usage: said.usage } : { chars: said.chars }) });
+    if (!said.again) logCall({ service: 'voice', model: said.model, ok: true, ms, ...(said.chars == null ? { usage: said.usage } : { chars: said.chars }) });
+    if (req.body.prepare) return res.status(204).end();
     res.set('Content-Type', said.type).send(said.audio);
   } catch (e) {
     console.error('[tts] failed:', e.message);
