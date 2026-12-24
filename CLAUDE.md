@@ -29,7 +29,8 @@ parent/dev configures a session; the child plays mostly hands-free by voice.
 - `src/screens/comic-kit.jsx` — the look. See `docs/specs/comic-look.md`.
 - `server/index.js` — `/api/config`, `/api/tts`, `/api/judge`, `/api/transcribe`, `/api/capture`,
   `/api/students`, `/api/live`. Reads keys from `.env`; **never** sends keys to the browser.
-- `service.json` — how a home server runs Word Lab and which folders it backs up. Keep it true.
+- `service.json` — the FamilyOS integration: how its home server runs Word Lab and which folders it backs
+  up. Keep it true.
 - Config/keys in `.env` (gitignored; template `.env.example`).
 
 ## Pedagogy & AI usage (non-negotiable)
@@ -49,6 +50,10 @@ parent/dev configures a session; the child plays mostly hands-free by voice.
 ## Conventions
 - Match the surrounding style; keep the `window.*` attach pattern. Don't add deps without need.
 - Secrets only in `.env`. Never commit keys.
+- **This repo is public, on purpose** (owner's decision, 2026-12-24). Features belong here, the FamilyOS
+  integration included. Never publish, in files, commits or PRs: keys, a child's name or records, recordings,
+  a home's addresses, device names or folder paths, or code from a private repo without the owner's yes.
+  Read the whole diff before pushing.
 - Verify before finishing: `npm run build` + `npm test`; for previewable UI, run the dev server.
 
 ## Autonomous loops (spec → build → review)

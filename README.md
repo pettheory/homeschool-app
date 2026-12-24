@@ -114,11 +114,26 @@ round settings, and every answer is saved so missed words come back (the schedul
 a spreadsheet ([docs/specs/learning-records.md](docs/specs/learning-records.md)).
 
 Records live in `.data/students/` on this computer: `profile.json`, `attempts.jsonl` and `time.jsonl` per
-child. The folder is gitignored. `service.json` lists it for a home server's nightly backup; until one is
+child. The folder is gitignored. FamilyOS can back it up (below); until that is
 running, **back it up yourself**. Removing a student moves their folder to
 `.data/students/_archived/`. Names and history are never sent to a voice or AI provider. The API
 listens on this computer only, but Vite serves the app (and passes `/api` through) on every network
 interface, so any device that can open the app can also see student records.
+
+### Works with FamilyOS
+
+FamilyOS is a family hub, a separate project. Word Lab runs fine without it. With it:
+
+- **Backups:** its home server copies the students' records and checks that the copy restores.
+- **One voice server:** both can speak through the same local Kokoro.
+
+`service.json` tells the home server what to copy, how to start Word Lab and how to check it is up
+(`/api/health`). To connect them, add Word Lab to `services` in the home server's `homeserver.json`.
+`"run": false` means back it up, but don't start it:
+
+```json
+{ "root": "<this folder>", "run": false }
+```
 
 ### Talk to Bolt, and what AI use costs
 
