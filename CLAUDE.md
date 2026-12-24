@@ -28,6 +28,7 @@ parent/dev configures a session; the child plays mostly hands-free by voice.
 - `src/screens/comic-kit.jsx` — the look. See `docs/specs/comic-look.md`.
 - `server/index.js` — `/api/config`, `/api/tts`, `/api/judge`, `/api/transcribe`, `/api/capture`,
   `/api/students`, `/api/live`. Reads keys from `.env`; **never** sends keys to the browser.
+- `service.json` — how a home server runs Word Lab and which folders it backs up. Keep it true.
 - Config/keys in `.env` (gitignored; template `.env.example`).
 
 ## Pedagogy & AI usage (non-negotiable)

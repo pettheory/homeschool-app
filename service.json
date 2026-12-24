@@ -1,0 +1,13 @@
+{
+  "name": "word-lab",
+  "start": ["node", "server/index.js"],
+  "cwd": ".",
+  "port": 3001,
+  "health": "/api/health",
+  "after": [],
+  "backup": {
+    "sqlite": [],
+    "folders": [".data/students"],
+    "secrets": []
+  }
+}

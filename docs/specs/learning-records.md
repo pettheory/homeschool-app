@@ -14,8 +14,8 @@ week, month, year, or everything, and saves them as spreadsheets.
 
 ## Scope
 - **In:** time per student and subject; the level each answer was given at; a day-by-day page; two CSV
-  files (day by day, every answer).
-- **Out:** time in guest rounds; editing the record by hand; printing; automatic backups; showing a
+  files (day by day, every answer); `service.json`, so a home server's backup can copy the records.
+- **Out:** time in guest rounds; editing the record by hand; printing; making the backups (the home server's job); showing a
   removed student's record in the app (their folder is kept in `.data/students/_archived/`).
 
 ## Rules
@@ -36,4 +36,5 @@ week, month, year, or everything, and saves them as spreadsheets.
       day rows, totals, ranges; files, including names a spreadsheet would run as a formula.
 - [x] Store and HTTP tests: bad time refused, level stamped by the server, archive keeps the time.
 - [x] In the browser with a made-up student: time adds up, a failed save is sent again, both files.
+- [x] A home server's backup of `service.json`'s folders restores the records byte for byte.
 - [ ] A real child's round with the mic, checked against a clock.

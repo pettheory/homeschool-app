@@ -103,7 +103,8 @@ round settings, and every answer is saved so missed words come back (the schedul
 a spreadsheet ([docs/specs/learning-records.md](docs/specs/learning-records.md)).
 
 Records live in `.data/students/` on this computer: `profile.json`, `attempts.jsonl` and `time.jsonl` per
-child. The folder is gitignored and nothing copies it, so **back it up yourself**. Removing a student moves their folder to
+child. The folder is gitignored. `service.json` lists it for a home server's nightly backup; until one is
+running, **back it up yourself**. Removing a student moves their folder to
 `.data/students/_archived/`. Names and history are never sent to a voice or AI provider. The API
 listens on this computer only, but Vite serves the app (and passes `/api` through) on every network
 interface, so any device that can open the app can also see student records.
