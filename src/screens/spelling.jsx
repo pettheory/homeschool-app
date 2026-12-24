@@ -194,7 +194,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
   // ── What Bolt can do here ──────────────────────────────────────────────────
   const letters = Array.from({ length: Math.max(target.length, entries.length) }, (_, i) => (entries[i] ? entries[i].letter.toLowerCase() : ''));
   const placed = entries.filter(Boolean).length;
-  const spelling = phase === 'spell', won = phase === 'won';
+  const spelling = phase === 'spell', won = phase === 'won', leave = window.counted(hud, won, next);
   window.usePage({
     title: 'spelling', word: word.word,
     parts: [
@@ -214,7 +214,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
     onSpelledAloud: () => { if (phaseRef.current !== 'won') hinted.current = true; },
     actions: {
       hear_word: () => { if (!live) sayWord(false); return { word: word.word, sentence: word.sentence }; },
-      end_round: hud.onExit,
+      end_round: leave.onExit,
       ...(won ? { next_word: next } : { give_hint: hint, show_spelling: show, skip_word: () => finish('incorrect') }),
       ...(spelling ? {
         add_letters: ({ letters: s }) => {
@@ -244,7 +244,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
 
   return (
     <window.ComicPage>
-      <window.RoundHeader title="Spell it" hud={hud} />
+      <window.RoundHeader title="Spell it" hud={leave} />
       <window.RoundPanel says={says} mood={won ? 'cheer' : micOn || live ? 'listen' : 'happy'} win={win}
         left={(
           <Part id="clue" style={{ position: 'absolute', left: 39, top: 149, width: 580, height: 426 }}>

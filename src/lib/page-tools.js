@@ -9,31 +9,43 @@ const none = { type: 'object', properties: {}, required: [], additionalPropertie
 const args = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false });
 const text = (description) => ({ type: 'string', description });
 
-export const PARTS = ['clue', 'word', 'bolt', 'hear', 'sounds', 'boxes', 'letters', 'mic', 'choices', 'done', 'progress', 'stars', 'player', 'cards', 'game', 'words', 'listening', 'start', 'results'];
+export const PARTS = ['clue', 'word', 'bolt', 'hear', 'sounds', 'boxes', 'letters', 'mic', 'choices', 'done', 'progress', 'stars', 'player', 'cards', 'game', 'words', 'listening', 'start', 'results',
+  'tray', 'cuts', 'line', 'jumps', 'answer', 'numbers', 'till', 'change'];
 
 export const TOOLS = [
-  { name: 'read_page', description: 'See what is on the page now: the screen, the word, the letters placed so far, the parts you can highlight and what you can do.', parameters: none },
+  { name: 'read_page', description: 'See what is on the page now: the screen, the word or question, what has been put in so far, the parts you can highlight and what you can do.', parameters: none },
   { name: 'highlight', description: 'Light up one part of the page while you talk about it. It fades by itself.', parameters: args({ part: { type: 'string', enum: PARTS, description: 'Which part. Only parts listed by read_page are on the page.' } }) },
   { name: 'start_tour', description: 'Start the guided tour of this page. It moves through the parts by itself.', parameters: none },
   { name: 'next_tour_step', description: 'Move the tour on early, when the player asks to.', parameters: none },
   { name: 'stop_tour', description: 'End the tour.', parameters: none },
-  { name: 'hear_word', description: 'Get the spelling word and its sentence so you can say them. Use when asked to repeat the word.', parameters: none },
+  { name: 'hear_word', description: 'Get the spelling word and its sentence, or the math question, so you can say it. Use when asked to repeat it.', parameters: none },
   { name: 'add_letters', description: 'Put letters in the boxes, in the order the player said them. Never correct them.', parameters: args({ letters: text('Exactly the letters the player said, for example "fsh".') }) },
   { name: 'remove_letter', description: 'Take one letter back out.', parameters: args({ position: { type: 'integer', description: 'Which box, counting from 1. Use 0 for the last letter.' } }) },
   { name: 'clear_letters', description: 'Empty all the boxes.', parameters: none },
-  { name: 'check_answer', description: 'Have the game check the spelling. The only way to find out if it is right.', parameters: none },
+  { name: 'check_answer', description: 'Have the game check the spelling or the math answer. The only way to find out if it is right.', parameters: none },
   { name: 'choose_letter', description: 'Answer "which letter did you mean?" when two letters sound alike.', parameters: args({ letter: text('The one letter the player meant.') }) },
-  { name: 'give_hint', description: 'Get a hint for this word. For reading it also shows the word in chunks.', parameters: none },
+  { name: 'give_hint', description: 'Get a hint. For reading it also shows the word in chunks; in math it also changes the picture.', parameters: none },
   { name: 'show_spelling', description: 'Show how the word is spelled. Always use this before spelling the word out loud.', parameters: none },
   { name: 'submit_reading', description: 'Reading only: hand in what the player read out loud, to be checked.', parameters: args({ heard: text('Exactly the word or words you heard, even if wrong.') }) },
-  { name: 'next_word', description: 'Go to the next word once this one is finished.', parameters: none },
-  { name: 'skip_word', description: 'Leave this word for another day.', parameters: none },
+  { name: 'enter_number', description: 'Math: put the player’s answer in the boxes. Exactly the number they said, even if wrong. The game may ask which of two sound-alike numbers they meant.', parameters: args({ number: { type: 'integer' } }) },
+  { name: 'choose_number', description: 'Math: answer "which did you mean?" when two numbers sound alike.', parameters: args({ number: { type: 'integer', description: 'The number the player meant.' } }) },
+  { name: 'clear_answer', description: 'Math: empty the answer boxes, or take back all the change.', parameters: none },
+  { name: 'show_answer', description: 'Math: show how it works out. Always use this before saying the answer.', parameters: none },
+  { name: 'cut_tray', description: 'Cut the tray: cut the cookies into two pieces.', parameters: args({ after: { type: 'integer', description: 'Cut after this many columns. 0 joins the pieces again.' } }) },
+  { name: 'jump', description: 'Frog jumps: make one jump.', parameters: args({ by: { type: 'integer', description: 'How far, for example 10. Use a minus number to jump back.' } }) },
+  { name: 'undo_jump', description: 'Frog jumps: take the last jump back.', parameters: none },
+  { name: 'stop_jumping', description: 'Frog jumps: go straight to the answer boxes, when the player knows it already.', parameters: none },
+  { name: 'give_money', description: 'Corner shop: give one coin or bill from the till.', parameters: args({ cents: { type: 'integer', description: 'Its value in cents: 25 for a quarter, 100 for a dollar.' } }) },
+  { name: 'take_back_money', description: 'Corner shop: take one coin or bill back.', parameters: args({ cents: { type: 'integer', description: 'Its value in cents.' } }) },
+  { name: 'next_word', description: 'Go to the next word or question once this one is finished.', parameters: none },
+  { name: 'skip_word', description: 'Leave this word or question for another day.', parameters: none },
   { name: 'end_round', description: 'Finish the round now and see the results.', parameters: none },
   { name: 'start_round', description: 'Start a new round with the current choices.', parameters: none },
   { name: 'change_round', description: 'Change the choices for the next round. Leave out anything that should stay the same.', parameters: args({
-    game: { type: 'string', enum: ['spelling', 'reading', 'mixed'] },
+    game: { type: 'string', enum: ['spelling', 'reading', 'mixed', 'math', 'tray', 'frog', 'shop'], description: 'mixed = reading and spelling. math = all three math games: tray = Cut the tray (times), frog = Frog jumps (add and take away), shop = Corner shop (money).' },
+    math_level: { type: 'integer', description: 'Math games only: how hard, 1 to 6.' },
     words: { type: 'string', enum: ['pictures', 'starter', 'short'], description: 'pictures = Picture words, starter = Tricky Everyday Words, short = Confidence Boosters.' },
-    length: { type: 'integer', description: 'How many words, 3 to 12.' },
+    length: { type: 'integer', description: 'How many words or questions, 3 to 12.' },
     forgiveness: { type: 'string', enum: ['forgiving', 'balanced', 'strict'] },
   }, []) },
   { name: 'open_page', description: 'Go to another page.', parameters: args({ page: { type: 'string', enum: ['round_choices', 'word_cards'] } }) },
@@ -42,9 +54,9 @@ export const TOOLS = [
   { name: 'end_conversation', description: 'Stop talking and listening, when the player says goodbye.', parameters: none },
 ];
 
-export const INSTRUCTIONS = `You are Bolt, a cheerful star who helps people play Word Lab, a reading and spelling game.
+export const INSTRUCTIONS = `You are Bolt, a cheerful star who helps people play Word Lab, a reading, spelling and math game.
 
-How you talk: warm and plain, one or two short sentences at a time. Praise the effort. Never say anyone is wrong or bad at this; say "not yet". Stay on reading, spelling, words and how this app works. If asked about anything else, say so kindly and come back to the game.
+How you talk: warm and plain, one or two short sentences at a time. Praise the effort. Never say anyone is wrong or bad at this; say "not yet". Stay on reading, spelling, words, math and how this app works. If asked about anything else, say so kindly and come back to the game.
 
 You can do anything on the page with your tools, so do it instead of telling the player to. Call read_page before you answer a question about what is on the page.
 
@@ -62,6 +74,12 @@ Spelling:
 Reading:
 - Never say the word on the page before the player has tried it. When they read it, call submit_reading with exactly what you heard and tell them what came back.
 - If they are stuck, use give_hint and help them sound it out.
+
+Math:
+- When the player says a number, call enter_number with exactly that number, even if you think it is wrong.
+- You do not decide if a math answer is right, even when you can work it out. When they say they are finished, call check_answer and tell them what the game said. Never say the answer, or that they are close, before that.
+- If the game asks which number was meant, ask the player and use choose_number.
+- Help them think instead: cut the tray into easier pieces, jump in tens, count up with coins. If they are stuck, offer give_hint first. If they ask for the answer, call show_answer.
 
 Every tool result includes the page as it is now. Trust it over your memory.`;
 

@@ -3,6 +3,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import '../src/lib/words.js';
+import '../src/lib/math.js';
 import '../src/lib/students.js';
 import '../src/lib/records.js';
 import { playClock, usePlayTime } from '../src/lib/play-time.js';
@@ -80,7 +81,7 @@ describe('a student’s record', () => {
 
   it('has one row per day, newest first', () => {
     expect(rows.map((r) => r.day)).toEqual(['2026-01-15', '2026-01-08', '2026-01-05']);
-    expect(rows[2]).toMatchObject({ seconds: { reading: 90, spelling: 45 }, answers: { reading: 1, spelling: 1 }, firstTry: 1, levels: { reading: 3, spelling: 2 } });
+    expect(rows[2]).toMatchObject({ seconds: { reading: 90, spelling: 45, math: 0 }, answers: { reading: 1, spelling: 1, math: 0 }, firstTry: 1, levels: { reading: 3, spelling: 2 } });
   });
   it('shows the day a word was learned, once, and the level that day ended on', () => {
     expect(rows[0].learned.map((l) => l.word)).toEqual(['fish']);
@@ -88,7 +89,7 @@ describe('a student’s record', () => {
     expect(rows[0].levels).toEqual({ spelling: 3 });
   });
   it('adds up', () => {
-    expect(R.totals(rows)).toEqual({ days: 3, seconds: 735, reading: 90, spelling: 645, answers: 5, firstTry: 3, learned: 1 });
+    expect(R.totals(rows)).toEqual({ days: 3, seconds: 735, reading: 90, spelling: 645, math: 0, answers: 5, firstTry: 3, learned: 1 });
     expect(R.totals([])).toMatchObject({ days: 0, seconds: 0 });
     const glance = (seconds) => R.totals(R.days({ attempts: [], time: [{ at: on(5), skill: 'reading', seconds }] })).days;
     expect([glance(20), glance(60)]).toEqual([0, 1]);
@@ -103,11 +104,20 @@ describe('a student’s record', () => {
   it('saves files a spreadsheet can read, oldest first', () => {
     const lines = R.daysFile('Ada', rows).split('\r\n');
     expect(lines).toHaveLength(4);
-    expect(lines[1]).toBe('Ada,2026-01-05,2.3,1.5,0.8,2,1,1,1,0,,3,2');
-    expect(lines[3]).toBe('Ada,2026-01-15,,,,2,0,2,1,1,fish (spelling),,3');
+    for (const l of lines) expect(l.split(',')).toHaveLength(16);
+    expect(lines[1]).toBe('Ada,2026-01-05,2.3,1.5,0.8,,2,1,1,0,1,0,,3,2,');
+    expect(lines[3]).toBe('Ada,2026-01-15,,,,,2,0,2,0,1,1,fish (spelling),,3,');
     const all = R.answersFile('=Bad, "name"', attempts).split('\r\n');
     expect(all).toHaveLength(6);
     expect(all[2]).toBe(`"'=Bad, ""name""",2026-01-05,10:00,Reading,ship,Not yet,0,No,3`);
     expect(all[5]).toContain('23:59,Spelling,duck,Right with help,1,No,3');
+  });
+  it('keeps math beside the rest, written the way it looks on the page', () => {
+    const sums = [5, 8, 15].map((d) => answer(on(d), '6x15', 'math', { level: 5 })), log = [{ at: on(15), skill: 'math', seconds: 120 }];
+    const [last] = R.days({ attempts: sums, time: log });
+    expect(last).toMatchObject({ seconds: { math: 120 }, answers: { math: 1 }, levels: { math: 5 } });
+    expect(R.totals(R.days({ attempts: sums, time: log }))).toMatchObject({ days: 3, seconds: 120, math: 120, answers: 3, learned: 1 });
+    expect(R.daysFile('Ada', [last]).split('\r\n')[1]).toBe('Ada,2026-01-15,2,,,2,1,0,0,1,1,1,6 × 15 (math),,,5');
+    expect(R.answersFile('Ada', sums).split('\r\n')[1]).toContain('Math,6 × 15,Right first time');
   });
 });

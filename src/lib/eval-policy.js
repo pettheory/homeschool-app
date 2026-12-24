@@ -14,6 +14,7 @@
  *
  *   usesAIJudge(mode) → may a "mode" answer reach the AI reading judge?
  *     'reading'  → true   (conversational coaching; a small slip is harmless), guest rounds only
+ *     'math'     → false  (the answer is worked out in src/lib/math.js)
  *     'spelling' → false  (the guarantee this whole module exists to make provable)
  *     anything else → false  (fail closed: unknown/unset modes never get AI grading)
  */

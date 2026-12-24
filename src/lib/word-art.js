@@ -13,6 +13,7 @@
   const eye = (x, y, s = 9) => c(x, y, s) + c(x + s * 0.3, y - s * 0.35, s * 0.33, W);
   const flip = (inner) => `<g transform="translate(200 0) scale(-1 1)">${inner}</g>`;
   const both = (inner) => inner + flip(inner);
+  const both140 = (d) => p(d, K, 4) + `<g transform="translate(140 0) scale(-1 1)">${p(d, K, 4)}</g>`;
 
   // scene: sky | grass | night | room | sea (waves in front) | splash (waves behind)
   const ART = {
@@ -57,8 +58,23 @@
       + p('M108 46 Q82 26 46 52 Q80 62 108 46Z', G) + p('M108 46 Q96 4 54 10 Q78 38 108 46Z', G) + p('M108 46 Q124 2 164 14 Q142 40 108 46Z', G) + p('M108 46 Q142 26 174 60 Q138 66 108 46Z', G) + c(100, 54, 8, N, 5) + c(116, 56, 8, N, 5)],
   };
 
+  // Drawings that aren't words: things in the math games, and what the Star shop sells.
+  // Each has the box to show it in. What Bolt wears is drawn where it sits on him (140×140).
+  const EXTRA = {
+    cookie: ['0 0 200 180', c(100, 90, 74, '#d9964a', 7) + c(74, 66, 11, '#5a2f12') + c(122, 60, 10, '#5a2f12') + c(100, 98, 11, '#5a2f12') + c(66, 112, 9, '#5a2f12') + c(134, 112, 11, '#5a2f12')],
+    kite: ['0 0 200 180', p('M100 4 L150 62 L100 128 L50 62Z', R) + p('M100 4 V128 M50 62 H150', 'none', 5) + p('M100 128 Q120 142 104 154 T112 178', 'none', 5)],
+    hat: ['34 -28 72 76', p('M46 38 L70 -10 L94 38 Q70 47 46 38Z', B, 5) + c(67, 14, 4, Y) + c(77, 26, 4, Y) + c(61, 31, 4, Y) + c(70, -13, 8, Y, 4)],
+    crown: ['36 -10 68 62', p('M44 40 V8 L57 22 L70 0 L83 22 L96 8 V40 Q70 48 44 40Z', Y, 5) + c(57, 33, 3.5, R) + c(70, 35, 3.5, B) + c(83, 33, 3.5, R)],
+    bow: ['44 78 52 44', p('M70 101 L51 90 V112Z M70 101 L89 90 V112Z', R, 5) + c(70, 101, 6, R, 4)],
+    shades: ['32 48 76 38', p('M36 60 H104', 'none', 5) + both140('M43 59 H66 V67 Q65 77 54 77 Q43 77 43 67Z') + '<path d="M50 64 L55 72 M81 64 L86 72" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>'],
+    cape: ['-10 46 160 108', p('M42 54 Q6 94 0 138 Q34 150 70 140 Q106 150 140 138 Q134 94 98 54Z', R, 5)],
+  };
+  const picture = { night: 'moon' };
+
   window.WordArt = {
     words: Object.keys(ART),
+    // Any drawing by name, as [viewBox, svg].
+    pic: (name) => EXTRA[name] || ['0 0 200 180', (ART[picture[name] || name] || ['', ''])[1]],
     has: (word) => Object.prototype.hasOwnProperty.call(ART, word),
     svg: (word) => (ART[word] ? ART[word][1] : ''),
     scene: (word) => (ART[word] ? ART[word][0] : 'sky'),

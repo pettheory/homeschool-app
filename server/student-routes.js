@@ -22,6 +22,8 @@ export function studentRoutes(dir) {
   router.delete('/:id', handle((req) => { store.archive(req.params.id); return { ok: true }; }));
   router.get('/:id/attempts', handle((req) => ({ attempts: store.attempts(req.params.id) })));
   router.post('/:id/attempts', handle((req) => ({ attempt: store.record(req.params.id, req.body) })));
+  router.get('/:id/purchases', handle((req) => ({ purchases: store.purchases(req.params.id) })));
+  router.post('/:id/purchases', handle((req) => store.buy(req.params.id, req.body)));
   router.get('/:id/time', handle((req) => ({ time: store.time(req.params.id) })));
   router.post('/:id/time', handle((req) => ({ time: store.addTime(req.params.id, req.body) })));
   return router;

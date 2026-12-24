@@ -13,7 +13,7 @@ already saved, but not the time spent, and there was no way to see one day or ke
 week, month, year, or everything, and saves them as spreadsheets.
 
 ## Scope
-- **In:** time per student and subject; the level each answer was given at; a day-by-day page; two CSV
+- **In:** time per student and subject (reading, spelling, math); the level each answer was given at; a day-by-day page; two CSV
   files (day by day, every answer); `service.json`, so FamilyOS's home server can back up the records.
 - **Out:** time in guest rounds; editing the record by hand; printing; making the backups (FamilyOS's job); showing a
   removed student's record in the app (their folder is kept in `.data/students/_archived/`).
@@ -24,7 +24,7 @@ week, month, year, or everything, and saves them as spreadsheets.
   until the next sign of life. Sleep and hidden tabs are left out (`src/lib/play-time.js`).
 - Saved every half minute and whenever the round, subject or page changes. A stretch the server didn't
   take is sent again with the next one, as long as the page stays open.
-- The record is append-only: `time.jsonl` beside `attempts.jsonl`. Totals are worked out when the page
+- The record is append-only: `time.jsonl` beside `attempts.jsonl` (and `purchases.jsonl`, for the Star shop). Totals are worked out when the page
   is read (`src/lib/records.js`), never stored, so they can't drift from what happened.
 - The server stamps the time and the student's level, not the browser.
 - No time saved is shown as "–" and left blank in the file. It isn't the same as zero.

@@ -2,22 +2,32 @@
      <dir>/<id>/profile.json     name, age, avatar, levels, settings
      <dir>/<id>/attempts.jsonl   one line per answered word, append-only
      <dir>/<id>/time.jsonl       one line per stretch of practice, append-only
+     <dir>/<id>/purchases.jsonl  one line per thing bought in the Star shop, append-only
    Removing a student moves the folder to <dir>/_archived. The directory is gitignored:
    this repo is public and these are children's records. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { score, spent } from '../src/lib/stars.js';
+import { ITEMS, findItem, putOn } from '../src/lib/shop-items.js';
 
 const ID = /^[a-f0-9]{12}$/;
 const MAX_LEVEL = 6;
 export const MAX_STUDENTS = 4;
 const ONE_OF = {
-  mode: ['reading', 'spelling', 'mixed'],
+  mode: ['all', 'mixed', 'reading', 'spelling', 'math'], // mixed is reading and spelling
   sensitivity: ['forgiving', 'balanced', 'strict'],
-  skill: ['reading', 'spelling'],
+  skill: ['reading', 'spelling', 'math'],
   outcome: ['correct', 'close', 'incorrect'],
 };
-const DEFAULT_SETTINGS = { mode: 'mixed', length: 6, sensitivity: 'forgiving', phoneticCoach: true };
+const DEFAULT_SETTINGS = { mode: 'all', length: 6, sensitivity: 'forgiving', phoneticCoach: true };
+
+const QUESTION = {
+  word: /^[a-z][a-z'-]{0,29}$/i,
+  math: /^(\d{1,2}x\d{1,2}|\d{1,3}[+-]\d{1,3}|\d{1,2}\.\d\d-\d{1,2}\.\d\d)$/, // 6x15, 47+28, 5.00-3.35 (src/lib/math.js)
+};
+// Where math starts for a student made before there was math: the same guess as a new student gets.
+export const startMath = (age) => (age ? Math.max(1, Math.min(MAX_LEVEL - 1, age - 5)) : 2);
 
 export class BadInput extends Error {}
 export class NotFound extends Error {}
@@ -33,23 +43,26 @@ export function cleanProfile(input, base = {}) {
   check(age === null || isInt(age, 3, 18), 'Age should be between 3 and 18, or left blank.');
   const avatar = String(src.avatar ?? base.avatar ?? '🦊');
   check(avatar.length >= 1 && avatar.length <= 8, 'Pick one of the pictures.');
-  const levels = { reading: 1, spelling: 1, ...base.levels, ...src.levels };
-  check(isInt(levels.reading, 1, MAX_LEVEL) && isInt(levels.spelling, 1, MAX_LEVEL), `Levels run from 1 to ${MAX_LEVEL}.`);
+  const levels = { reading: 1, spelling: 1, math: 1, ...base.levels, ...src.levels };
+  check(ONE_OF.skill.every((k) => isInt(levels[k], 1, MAX_LEVEL)), `Levels run from 1 to ${MAX_LEVEL}.`);
   const s = { ...DEFAULT_SETTINGS, ...base.settings, ...src.settings };
   check(ONE_OF.mode.includes(s.mode), 'Unknown mode.');
   check(ONE_OF.sensitivity.includes(s.sensitivity), 'Unknown forgiveness setting.');
-  check(isInt(s.length, 3, 12), 'Rounds are 3 to 12 words long.');
+  check(isInt(s.length, 3, 12), 'Rounds are 3 to 12 questions long.');
+  const wearing = src.wearing ?? base.wearing ?? [];
+  check(Array.isArray(wearing) && wearing.length <= ITEMS.length && wearing.every(findItem), 'That isn’t in the shop.');
   return {
     name, age, avatar,
-    levels: { reading: levels.reading, spelling: levels.spelling },
+    levels: { reading: levels.reading, spelling: levels.spelling, math: levels.math },
     settings: { mode: s.mode, length: s.length, sensitivity: s.sensitivity, phoneticCoach: !!s.phoneticCoach },
+    wearing: wearing.reduce(putOn, []),
   };
 }
 
 export function cleanAttempt(input) {
   const a = input || {};
-  check(/^[a-z][a-z'-]{0,29}$/i.test(String(a.word || '')), 'Unknown word.');
   check(ONE_OF.skill.includes(a.skill), 'Unknown skill.');
+  check(QUESTION[a.skill === 'math' ? 'math' : 'word'].test(String(a.word || '')), 'Unknown word.');
   check(ONE_OF.outcome.includes(a.outcome), 'Unknown outcome.');
   const misses = a.misses ?? 0;
   check(isInt(misses, 0, 99), 'Misses should be a small whole number.');
@@ -69,7 +82,10 @@ export function studentStore(dir, now = Date.now) {
     if (!ID.test(String(id)) || !fs.existsSync(path.join(dir, id, 'profile.json'))) throw new NotFound('That student was not found.');
     return path.join(dir, id);
   };
-  const read = (id) => JSON.parse(fs.readFileSync(path.join(folder(id), 'profile.json'), 'utf8'));
+  const read = (id) => {
+    const p = JSON.parse(fs.readFileSync(path.join(folder(id), 'profile.json'), 'utf8'));
+    return { ...p, levels: { math: startMath(p.age), ...p.levels }, wearing: p.wearing || [] };
+  };
   const write = (profile) => {
     const file = path.join(dir, profile.id, 'profile.json');
     fs.writeFileSync(`${file}.tmp`, JSON.stringify(profile, null, 2));
@@ -92,16 +108,22 @@ export function studentStore(dir, now = Date.now) {
     .filter((d) => ID.test(d) && fs.existsSync(path.join(dir, d, 'profile.json')))
     .map(read).sort((a, b) => a.createdAt - b.createdAt));
 
+  const purchases = (id) => lines(id, 'purchases.jsonl');
+
   return {
     list,
     create(input) {
       check(list().length < MAX_STUDENTS, `Word Lab has room for ${MAX_STUDENTS} students. Remove one to add another; their progress is kept.`);
-      const profile = { id: randomUUID().replace(/-/g, '').slice(0, 12), ...cleanProfile(input), createdAt: now() };
+      const profile = { id: randomUUID().replace(/-/g, '').slice(0, 12), ...cleanProfile({ ...input, wearing: [] }), createdAt: now() };
       fs.mkdirSync(path.join(dir, profile.id), { recursive: true });
       return write(profile);
     },
     update(id, input) {
       const current = read(id);
+      if (input?.wearing) {
+        const mine = purchases(id).map((p) => p.item);
+        check(Array.isArray(input.wearing) && input.wearing.every((w) => mine.includes(w)), 'That isn’t yours yet.');
+      }
       return write({ id: current.id, ...cleanProfile(input, current), createdAt: current.createdAt });
     },
     archive(id) {
@@ -113,6 +135,18 @@ export function studentStore(dir, now = Date.now) {
     record(id, input) {
       const a = cleanAttempt(input);
       return append(id, 'attempts.jsonl', { at: now(), ...a, level: read(id).levels[a.skill] }); // the level they were on
+    },
+    purchases,
+    // The price and the balance are worked out here, never taken from the browser.
+    buy(id, input) {
+      const item = findItem(input?.item), had = purchases(id);
+      check(item, 'That isn’t in the shop.');
+      check(!had.some((p) => p.item === item.id), 'That’s already yours.');
+      const short = item.cost - (score(lines(id, 'attempts.jsonl')).stars - spent(had));
+      check(short <= 0, `That takes ${short} more ${short === 1 ? 'star' : 'stars'}.`);
+      const purchase = append(id, 'purchases.jsonl', { at: now(), item: item.id, cost: item.cost });
+      const current = read(id);
+      return { purchase, student: write({ ...current, wearing: putOn(current.wearing, item.id) }) };
     },
     time: (id) => lines(id, 'time.jsonl'),
     addTime: (id, input) => append(id, 'time.jsonl', { at: now(), ...cleanTime(input) }),

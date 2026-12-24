@@ -10,12 +10,13 @@ remembered. Children of different ages need different words, and a child reads a
 level than they spell. Without a record we can't bring back the words a child missed.
 
 ## Outcome
-The app opens on "Who's playing?". Picking a child starts a round at *their* reading and
-spelling levels, mixing words due for review with new ones. A parent can see what each child
+The app opens on "Who's playing?". Picking a child opens their own page: Bolt in what they've bought,
+their stars, a big button for their usual round, and each game by name. Rounds are at *their* reading,
+spelling and math levels, mixing what's due for review with what's new. A parent can see what each child
 has learned and which words are giving them trouble.
 
 ## Scope
-- **In:** create / edit / archive up to four students; separate reading and spelling levels (1–6);
+- **In:** create / edit / archive up to four students; separate reading, spelling and math levels (1–6);
   leveled words with a picture and a sentence; saved attempts; spaced review; a progress view;
   a guest mode that saves nothing.
 - **Out:** live conversation with an AI ([live-helper.md](live-helper.md)); accounts or passwords; syncing off this computer; parent-authored word lists;
@@ -29,10 +30,15 @@ has learned and which words are giving them trouble.
 - Test-bar answers ("stand-in for the child's voice") are never saved, and the test bar is
   hidden while a student is playing.
 - Spelling must not show its answer: the clue is a picture plus a sentence with the word blanked.
-- Grading is unchanged: PHON for spelling, PHON + optional judge for reading.
+- Grading is unchanged: PHON for spelling, PHON + optional judge for reading. Math: [math-game.md](math-game.md).
+- An answer that was right counts even if the child closes the round before pressing Next.
 
-## How review works (`src/lib/students.js`)
-Each word+skill sits in a box 0–5, due again after 0, 1, 3, 7, 14, 30 days.
+## The usual round
+A grown-up picks it: everything (reading, spelling and math in turn), words, or one subject. New students get
+everything; students made before math keep what they had.
+
+## How review works (`src/lib/stars.js`)
+Each word+skill (or math question) sits in a box 0–5, due again after 0, 1, 3, 7, 14, 30 days.
 - Right first time, no hint: up one box (a brand-new word starts at box 2).
 - Right after a miss or hint: box 1. Not right: box 0.
 - Practising again before a word is due never promotes it, so replaying a round can't fake mastery.
