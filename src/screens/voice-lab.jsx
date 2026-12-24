@@ -1,172 +1,105 @@
-/* voice-lab.jsx — parent/dev "Voice Lab": audition several ElevenLabs voices/models
-   on the SAME phrase, compare how they sound + their latency, and pick the winner
-   (which becomes Bolt's voice instantly via window.VoiceEngine.setVoice — a
-   per-browser override of the .env default, no restart needed). Exports to window. */
+/* voice-lab.jsx — "Bolt's voice", for a grown-up: play one line in several voices from
+   Gemini or ElevenLabs, see how long each takes, and pick one for this browser. */
 import React from 'react';
 
-const LAB_VOICES = [
-  { id: 'cgSgspJ2msm6clMCkdW9', name: 'Jessica', blurb: 'Playful, bright, warm' },
-  { id: 'FGY2WhTYpPnrIDTdsKH5', name: 'Laura', blurb: 'Enthusiast, quirky' },
-  { id: 'Xb7hH8MSUJpSbSDYk0k2', name: 'Alice', blurb: 'Clear educator · UK' },
-  { id: 'JBFqnCBsd6RMkjVDRZzb', name: 'George', blurb: 'Warm storyteller · UK' },
-  { id: 'IKne3meq5aSn9XLyUdCD', name: 'Charlie', blurb: 'Confident, energetic' },
-  { id: 'EXAVITQu4vr4xnSDxMaL', name: 'Sarah', blurb: 'Mature, reassuring' },
-];
-const LAB_MODELS = [
-  { value: 'eleven_v3', label: 'Eleven v3' },
-  { value: 'eleven_multilingual_v2', label: 'Multilingual v2' },
-  { value: 'eleven_turbo_v2_5', label: 'Turbo v2.5' },
-  { value: 'eleven_flash_v2_5', label: 'Flash v2.5' },
-];
-const LAB_SPEEDS = [
-  { value: 1, label: 'Normal' },
-  { value: 0.85, label: 'Slow' },
-  { value: 0.72, label: 'Slower' },
-];
+const MAKERS = {
+  gemini: {
+    name: 'Gemini',
+    models: [{ value: 'gemini-3.8-flash-lite-tts', label: 'Flash Lite' }, { value: 'gemini-3.8-flash-tts', label: 'Flash' }],
+    // Google's own one-word descriptions.
+    voices: [['Puck', 'Upbeat'], ['Leda', 'Youthful'], ['Achird', 'Friendly'], ['Sulafat', 'Warm'], ['Laomedeia', 'Upbeat'], ['Zephyr', 'Bright']].map(([name, blurb]) => ({ id: name, name, blurb })),
+  },
+  elevenlabs: {
+    name: 'ElevenLabs',
+    models: [{ value: 'eleven_v3', label: 'v3' }, { value: 'eleven_multilingual_v2', label: 'Multilingual v2' }, { value: 'eleven_turbo_v2_5', label: 'Turbo v2.5' }, { value: 'eleven_flash_v2_5', label: 'Flash v2.5' }],
+    voices: [
+      { id: 'cgSgspJ2msm6clMCkdW9', name: 'Jessica', blurb: 'Playful, bright, warm' },
+      { id: 'FGY2WhTYpPnrIDTdsKH5', name: 'Laura', blurb: 'Enthusiast, quirky' },
+      { id: 'Xb7hH8MSUJpSbSDYk0k2', name: 'Alice', blurb: 'Clear educator, UK' },
+      { id: 'JBFqnCBsd6RMkjVDRZzb', name: 'George', blurb: 'Warm storyteller, UK' },
+      { id: 'IKne3meq5aSn9XLyUdCD', name: 'Charlie', blurb: 'Confident, energetic' },
+      { id: 'EXAVITQu4vr4xnSDxMaL', name: 'Sarah', blurb: 'Mature, reassuring' },
+    ],
+  },
+};
+const SPEEDS = [{ value: 1, label: 'Normal' }, { value: 0.85, label: 'Slow' }, { value: 0.72, label: 'Slower' }];
 
 function VoiceLabScreen({ onBack }) {
-  const A = window.ARC;
-  const ve = window.VoiceEngine;
-  const cfg = (ve && ve.state.config) || {};
+  const { CK, Btn, Segmented, Field, Notice, PageHead } = window, ve = window.VoiceEngine;
   const [text, setText] = React.useState('Hi! I’m Bolt. Can you read this word for me?');
-  const [model, setModel] = React.useState((ve && ve.state.model) || 'eleven_multilingual_v2');
+  const [now, setNow] = React.useState(ve.current); // who speaks for Bolt at the moment
+  const [maker, setMaker] = React.useState(now?.provider || 'gemini');
+  const [model, setModel] = React.useState(now?.model || MAKERS.gemini.models[0].value);
   const [speed, setSpeed] = React.useState(1);
-  const [results, setResults] = React.useState({}); // voice_id -> { ms, kb, loading, err }
-  const [playingId, setPlayingId] = React.useState(null);
+  const [results, setResults] = React.useState({}); // voice id -> { loading, ms, err }
+  const [playing, setPlaying] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
-  const [current, setCurrent] = React.useState(
-    (ve && ve.state.override && ve.state.override.voice_id) || cfg.ttsVoiceId || 'cgSgspJ2msm6clMCkdW9');
-  const audioRef = React.useRef(null);
-  const available = !!(cfg.keys && cfg.keys.elevenlabs);
+  const audio = React.useRef(null);
+  const { voices, models, name } = MAKERS[maker], hasKey = !!ve.state.config?.keys[maker];
 
-  // a phrase/model/speed change invalidates the cached audio metrics
-  React.useEffect(() => { setResults({}); }, [text, model, speed]);
-  React.useEffect(() => () => { try { audioRef.current && audioRef.current.pause(); } catch (e) {} }, []);
+  const stop = () => { audio.current?.pause(); audio.current = null; setPlaying(null); };
+  React.useEffect(() => { stop(); setResults({}); }, [text, model, speed]);
+  React.useEffect(() => stop, []);
+  const choose = (m) => { setMaker(m); setModel(now?.provider === m ? now.model : MAKERS[m].models[0].value); };
 
-  function stopAudio() {
-    if (audioRef.current) { try { audioRef.current.pause(); } catch (e) {} audioRef.current = null; }
-    setPlayingId(null);
+  // Resolves when the voice has finished, so "Play all" can go one by one.
+  async function play(v) {
+    stop();
+    const note = (r) => setResults((all) => ({ ...all, [v.id]: r })), began = performance.now();
+    note({ loading: true });
+    try {
+      const r = await fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice_id: v.id, model_id: model, speed }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `The server answered ${r.status}.`);
+      const url = URL.createObjectURL(await r.blob()), a = new Audio(url);
+      note({ ms: performance.now() - began });
+      audio.current = a; setPlaying(v.id);
+      await a.play();
+      await new Promise((done) => { a.onended = a.onerror = a.onpause = done; });
+      URL.revokeObjectURL(url);
+      if (audio.current === a) stop();
+      return true;
+    } catch (e) { note({ err: e.message }); setPlaying(null); return false; }
   }
-
-  function play(v) {
-    return new Promise(async (resolve) => {
-      stopAudio();
-      setResults((r) => ({ ...r, [v.id]: { ...(r[v.id] || {}), loading: true, err: null } }));
-      try {
-        const t0 = performance.now();
-        const resp = await fetch('/api/tts', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, voice_id: v.id, model_id: model, ...(speed !== 1 ? { speed } : {}) }),
-        });
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        const buf = await resp.arrayBuffer();
-        const ms = Math.round(performance.now() - t0);
-        const url = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
-        setResults((r) => ({ ...r, [v.id]: { ms, kb: Math.round(buf.byteLength / 1024), loading: false, err: null } }));
-        const audio = new Audio(url);
-        audioRef.current = audio; setPlayingId(v.id);
-        const done = () => { try { URL.revokeObjectURL(url); } catch (e) {} if (audioRef.current === audio) { audioRef.current = null; setPlayingId(null); } resolve(); };
-        audio.onended = done; audio.onerror = done;
-        await audio.play();
-      } catch (e) {
-        setResults((r) => ({ ...r, [v.id]: { loading: false, err: e.message } }));
-        setPlayingId(null); resolve();
-      }
-    });
-  }
-
   async function playAll() {
     setBusy(true);
-    for (const v of LAB_VOICES) { if (!busy) await play(v); }
+    for (const v of voices) if (!await play(v)) break; // the rest would fail the same way
     setBusy(false);
   }
-
-  function useVoice(v) {
-    if (ve && ve.setVoice) ve.setVoice(v.id, model, v.name);
-    setCurrent(v.id);
-    // a quick confirmation in Bolt's new voice
-    if (window.ttsSay) window.ttsSay(`Hi! I’m ${v.name}. Let’s read together!`);
+  function pick(v) {
+    const mine = { provider: maker, model, voice: v.id, name: v.name };
+    ve.setVoice(mine); setNow(mine);
+    window.ttsSay('Hi! I’m Bolt. Let’s read together!');
   }
 
+  window.usePage({ title: 'Bolt’s voice' });
+  const failed = Object.values(results).find((r) => r.err);
   return (
-    <window.ArcScreen>
-      <div style={{ position: 'relative', height: '100%', padding: '30px 56px 0', display: 'flex', flexDirection: 'column' }}>
-        {/* header */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 18 }}>
-          <window.Bolt size={60} mood="idle" />
-          <div>
-            <div style={{ fontFamily: A.display, fontWeight: 600, fontSize: 30, letterSpacing: -.5 }}>Voice Lab</div>
-            <div style={{ fontFamily: A.ui, fontSize: 14, color: A.sub }}>Audition Bolt’s voice — same line, every voice. Pick the one you like.</div>
-          </div>
-          <button className="arc-btn" onClick={onBack}
-            style={{ marginLeft: 'auto', background: 'rgba(255,255,255,.06)', border: `2px solid ${A.cardBorder}`, color: A.sub, borderRadius: 30, padding: '9px 18px', fontFamily: A.ui, fontWeight: 800, fontSize: 14 }}>← Back to setup</button>
-        </div>
-
-        {!available && (
-          <div style={{ background: 'rgba(255,210,63,.1)', border: `2px solid ${A.gold}55`, borderRadius: 14, padding: '12px 18px', marginBottom: 14, fontFamily: A.ui, fontSize: 13.5, color: A.gold }}>
-            No ElevenLabs key detected — add <b>ELEVENLABS_API_KEY</b> to <code>.env</code> and restart to audition voices.
-          </div>
-        )}
-
-        {/* phrase + model controls */}
-        <div style={{ display: 'flex', gap: 16, alignItems: 'flex-end', marginBottom: 16, flexWrap: 'wrap' }}>
-          <div style={{ flex: 1, minWidth: 280 }}>
-            <div style={{ fontFamily: A.ui, fontWeight: 800, fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', color: A.faint, marginBottom: 8 }}>Test phrase</div>
-            <input value={text} onChange={(e) => setText(e.target.value)}
-              style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(255,255,255,.06)', border: `2px solid ${A.cardBorder}`, borderRadius: 12, padding: '11px 14px', color: '#fff', fontFamily: A.ui, fontSize: 15, outline: 'none' }} />
-          </div>
-          <div>
-            <div style={{ fontFamily: A.ui, fontWeight: 800, fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', color: A.faint, marginBottom: 8 }}>Model</div>
-            <window.Segmented options={LAB_MODELS} value={model} onChange={setModel} color={A.purple} />
-          </div>
-          <div>
-            <div style={{ fontFamily: A.ui, fontWeight: 800, fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', color: A.faint, marginBottom: 8 }}>Speed</div>
-            <window.Segmented options={LAB_SPEEDS} value={speed} onChange={setSpeed} color={A.gold} />
-          </div>
-          <button className="arc-btn" onClick={playAll} disabled={!available || busy}
-            style={{ background: busy ? 'rgba(255,255,255,.08)' : A.cyan, color: busy ? A.faint : '#160d33', borderRadius: 30, padding: '12px 20px', fontFamily: A.ui, fontWeight: 800, fontSize: 14.5, opacity: available ? 1 : .5 }}>
-            {busy ? 'Playing…' : '▶ Play all'}
-          </button>
-        </div>
-
-        {/* voice rows */}
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10, paddingRight: 4 }}>
-          {LAB_VOICES.map((v) => {
-            const res = results[v.id] || {};
-            const isCurrent = v.id === current;
-            const isPlaying = playingId === v.id;
-            return (
-              <div key={v.id} style={{ display: 'flex', alignItems: 'center', gap: 14, background: isCurrent ? 'rgba(45,226,230,.10)' : A.card, border: `2px solid ${isCurrent ? A.cyan : A.cardBorder}`, borderRadius: 16, padding: '12px 16px' }}>
-                <button className="arc-btn" onClick={() => play(v)} disabled={!available} title="Play this voice"
-                  style={{ flex: '0 0 auto', width: 46, height: 46, borderRadius: 23, background: isPlaying ? A.cyan : 'rgba(255,255,255,.08)', color: isPlaying ? '#160d33' : '#fff', border: `2px solid ${isPlaying ? A.cyan : A.cardBorder}`, fontSize: 18 }}>
-                  {res.loading ? '…' : isPlaying ? '❚❚' : '▶'}
-                </button>
-                <div style={{ minWidth: 150 }}>
-                  <div style={{ fontFamily: A.ui, fontWeight: 800, fontSize: 16, color: '#fff', display: 'flex', alignItems: 'center', gap: 8 }}>
-                    {v.name}
-                    {isCurrent && <span style={{ fontSize: 11, fontWeight: 800, color: A.cyan, background: 'rgba(45,226,230,.16)', border: `1px solid ${A.cyan}66`, borderRadius: 20, padding: '2px 9px' }}>Bolt’s voice</span>}
-                  </div>
-                  <div style={{ fontFamily: A.ui, fontSize: 12.5, color: A.sub }}>{v.blurb}</div>
-                </div>
-                <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 18 }}>
-                  <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 12.5, color: res.err ? A.pink : A.faint, minWidth: 120, textAlign: 'right' }}>
-                    {res.err ? `error: ${res.err}` : res.ms != null ? `${res.ms} ms · ${res.kb} KB` : '—'}
-                  </div>
-                  <button className="arc-btn" onClick={() => useVoice(v)} disabled={!available || isCurrent}
-                    style={{ background: isCurrent ? 'transparent' : `${A.lime}22`, color: isCurrent ? A.faint : A.lime, border: `2px solid ${isCurrent ? 'rgba(255,255,255,.12)' : A.lime + '66'}`, borderRadius: 30, padding: '9px 16px', fontFamily: A.ui, fontWeight: 800, fontSize: 13.5 }}>
-                    {isCurrent ? 'In use' : 'Use this'}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <div style={{ fontFamily: A.ui, fontSize: 12, color: A.faint, padding: '12px 0 18px' }}>
-          Timing is request→audio latency on the chosen model. Your pick is saved in this browser and used immediately — the <code>.env</code> default still applies elsewhere.
-        </div>
+    <window.ComicPage style={{ padding: '26px 38px' }}>
+      <PageHead title="Bolt’s voice" sub="Same line, every voice. Your pick is saved in this browser."><Btn h={56} size={19} pad={20} onClick={onBack}>Back</Btn></PageHead>
+      <div style={{ marginTop: 10 }}><Notice>{!hasKey ? `There is no ${name} key in .env.` : failed && `${name} didn’t work. ${failed.err}`}</Notice></div>
+      <div style={{ display: 'flex', gap: 18, alignItems: 'flex-end', margin: '10px 0 14px' }}>
+        <Field label="Line to say" style={{ flex: 1, marginBottom: 0 }}><input value={text} maxLength={300} onChange={(e) => setText(e.target.value)} aria-label="Line to say" style={{ width: '100%', height: 54, fontFamily: CK.head, fontSize: 18, border: `5px solid ${CK.ink}`, padding: '0 14px' }} /></Field>
+        <Btn bg={CK.yellow} h={54} size={18} pad={18} onClick={playAll} disabled={!hasKey || busy}>{busy ? 'Playing…' : 'Play all'}</Btn>
       </div>
-    </window.ArcScreen>
+      <div style={{ display: 'flex', gap: 26, marginBottom: 16 }}>
+        <Field label="Made by" style={{ marginBottom: 0 }}><Segmented label="Made by" size={16} h={44} disabled={busy} options={Object.entries(MAKERS).map(([value, m]) => ({ value, label: m.name }))} value={maker} onChange={choose} /></Field>
+        <Field label="Model" style={{ marginBottom: 0 }}><Segmented label="Model" size={16} h={44} disabled={busy} options={models} value={model} onChange={setModel} /></Field>
+        <Field label="Speed" style={{ marginBottom: 0 }}><Segmented label="Speed" size={16} h={44} disabled={busy} options={SPEEDS} value={speed} onChange={setSpeed} /></Field>
+      </div>
+      <div style={{ ...window.COMIC_PANEL, padding: '0 20px' }}>
+        {voices.map((v, i) => {
+          const r = results[v.id] || {}, mine = now?.voice === v.id && now?.model === model;
+          return (
+            <div key={v.id} style={{ display: 'flex', alignItems: 'center', gap: 18, padding: '6px 0', borderTop: i ? `3px solid ${CK.ink}` : 0 }}>
+              <Btn h={44} size={16} pad={14} bg={playing === v.id ? CK.yellow : CK.paper} disabled={!hasKey || busy} aria-label={`Play ${v.name}`} onClick={() => play(v)}>{r.loading ? '…' : 'Play'}</Btn>
+              <div style={{ fontSize: 17 }}><b>{v.name}</b><br /><span style={{ fontSize: 16 }}>{v.blurb}</span></div>
+              <span style={{ marginLeft: 'auto', fontSize: 16 }}>{r.err ? 'Didn’t work' : r.ms != null ? `${(r.ms / 1000).toFixed(1)} s to arrive` : ''}</span>
+              <Btn h={44} size={16} pad={14} disabled={!hasKey || mine} onClick={() => pick(v)}>{mine ? 'Bolt uses this' : 'Use this'}</Btn>
+            </div>
+          );
+        })}
+      </div>
+    </window.ComicPage>
   );
 }
 

@@ -1,0 +1,81 @@
+/* letter-bank.js — the letter blocks for spelling (window.LetterBank).
+   An answer is a list of entries { letter, source, block }, where source is
+   'voice' | 'hand' | 'demo'. A null entry is a gap left by taking a letter back; the
+   next letter fills it. The source matters: the sound-alike confirm gate forgives
+   the MIC, so it only covers letters that came through the mic. A B/P mix-up the child
+   tapped or typed is a real mistake and gets corrected. See docs/specs/letter-blocks-input.md. */
+(function () {
+  function shuffle(list, rng) {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+
+  // Every letter of the word (repeats included) plus 3–5 decoys that sound like them.
+  function buildBank(word, rng = Math.random) {
+    const letters = window.PHON.norm(word).toUpperCase().split('');
+    const inWord = new Set(letters);
+    const pool = [...new Set(letters.flatMap((l) => window.PHON.partners(l)))].filter((l) => !inWord.has(l));
+    const filler = 'RSTLNAEIO'.split('').filter((l) => !inWord.has(l) && !pool.includes(l));
+    const want = Math.max(3, Math.min(5, Math.round(letters.length / 2)));
+    const decoys = [...shuffle(pool, rng), ...shuffle(filler, rng)].slice(0, want);
+    return shuffle([...letters, ...decoys], rng).map((letter, id) => ({ id, letter }));
+  }
+
+  // The first unused block showing this letter, or null. Used blocks are read off the
+  // entries, so undo and start-over give blocks back without separate bookkeeping.
+  function claim(bank, entries, letter) {
+    const used = new Set(entries.map((e) => e && e.block));
+    const b = bank.find((x) => x.letter === letter && !used.has(x.id));
+    return b ? b.id : null;
+  }
+
+  function push(bank, entries, letter, source, block) {
+    const L = String(letter || '').toUpperCase();
+    if (!/^[A-Z]$/.test(L)) return entries;
+    if (block != null && entries.some((e) => e && e.block === block)) return entries;
+    const entry = { letter: L, source, block: block != null ? block : claim(bank, entries, L) };
+    const gap = entries.indexOf(null);
+    return gap < 0 ? [...entries, entry] : entries.map((e, i) => (i === gap ? entry : e));
+  }
+
+  // Take one letter back, leaving a gap so the letters after it stay where they are.
+  function remove(entries, index) {
+    if (!entries[index]) return entries;
+    const next = entries.map((e, i) => (i === index ? null : e));
+    while (next.length && !next[next.length - 1]) next.pop();
+    return next;
+  }
+
+  // Swap the letter at one position. Its old block is free again before the new claim.
+  function replace(bank, entries, index, letter, source, block) {
+    const [entry] = push(bank, [], letter, source, block);
+    const others = entries.filter((_, i) => i !== index);
+    if (!entry || (block != null && others.some((e) => e && e.block === block))) return entries;
+    if (block == null) entry.block = claim(bank, others, entry.letter);
+    return entries.map((e, i) => (i === index ? entry : e));
+  }
+
+  // PHON's verdict, made aware of where each letter came from. Expects no gaps.
+  // suspects: the spoken letters to ask about, each with the letter it may have been.
+  function grade(target, entries) {
+    const res = window.PHON.evalSpelling(target, entries.map((e) => e.letter));
+    const states = entries.map(() => 'normal');
+    const suspects = [];
+    let i = 0, hasMissing = false, handSlip = false;
+    for (const op of res.ops) {
+      if (op.type === 'del') { hasMissing = true; continue; }
+      if (op.type === 'ins') states[i] = 'wrong';
+      else if (op.type === 'sub') {
+        const forgivable = window.PHON.confusable(op.target, op.heard) && entries[i].source !== 'hand';
+        states[i] = forgivable ? 'suspect' : 'wrong';
+        if (forgivable) suspects.push({ i, target: op.target, heard: op.heard }); else handSlip = true;
+      }
+      i++;
+    }
+    const verdict = res.verdict === 'confirm' && handSlip ? 'incorrect' : res.verdict;
+    return { verdict, states, hasMissing, suspects };
+  }
+
+  window.LetterBank = { buildBank, claim, push, remove, replace, grade };
+})();

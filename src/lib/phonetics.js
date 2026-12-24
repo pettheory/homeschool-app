@@ -128,13 +128,17 @@
   }
 
   // Common homophones / reading near-misses we accept outright.
+  // Words that sound the same. The recognizer picks one spelling, so a child who read
+  // "red" perfectly may come back as "read". Add any lesson word that has a sound-alike.
   const HOMOPHONES = [
-    ['knight', 'night'], ['night', 'knight'], ['ate', 'eight'], ['eight', 'ate'],
-    ['their', 'there'], ['there', 'their'], ['to', 'two'], ['two', 'too'],
+    ['knight', 'night'], ['ate', 'eight'], ['their', 'there', 'theyre'], ['to', 'two', 'too'],
     ['flower', 'flour'], ['bee', 'be'], ['sea', 'see'], ['hour', 'our'],
+    ['red', 'read'], ['sun', 'son'], ['rain', 'reign', 'rein'], ['beach', 'beech'],
+    ['weather', 'whether'], ['light', 'lite'], ['mouse', 'mousse'], ['fish', 'phish'],
+    ['favorite', 'favourite'], ['neighbor', 'neighbour'],
   ];
   function homophoneMatch(a, b) {
-    return HOMOPHONES.some(([x, y]) => x === a && y === b);
+    return HOMOPHONES.some((group) => group.includes(a) && group.includes(b));
   }
 
   // ── READING evaluation ─────────────────────────────────────────────────
@@ -189,7 +193,8 @@
   }
   function makeWrongSpelling(target) {
     const t = norm(target).toUpperCase().split('');
-    if (t.length > 3) t.splice(Math.floor(t.length / 2), 1); // drop a middle letter
+    const i = t.findIndex((l, k) => k > 0 && l !== t[k - 1]); // two letters the wrong way round
+    if (i > 0) [t[i - 1], t[i]] = [t[i], t[i - 1]];
     return t;
   }
 
