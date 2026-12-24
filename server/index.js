@@ -24,6 +24,9 @@ const logCall = (call) => { try { live.store.call(call); } catch (e) { console.e
 // Gemini judges reading; OpenAI is kept for lab testing (owner's decision, 2026-12-23).
 const judgeModel = () => process.env.TEXT_PROCESSING_MODEL || 'gemini-3.5-flash-lite';
 
+// For a home server (service.json): is Word Lab up?
+app.get('/api/health', (_req, res) => res.json({ ok: true, time: new Date().toISOString(), service: 'word-lab' }));
+
 // ── Config: which engine is active + which keys are present (never the keys) ──
 app.get('/api/config', (_req, res) => {
   const { chosen } = voiceSettings();
