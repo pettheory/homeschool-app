@@ -4,17 +4,19 @@
 import React from 'react';
 
 const { useState, useEffect, useRef } = React;
+const NOTHING = [];
 const shuffled = (list) => list.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 
 export default function App() {
-  const [screen, setScreen] = useState('who'); // who | edit | progress | records | setup | cards | voicelab | costs | play | summary
+  const [screen, setScreen] = useState('who'); // who | games | shop | edit | progress | records | setup | cards | voicelab | costs | play | summary
   const [students, setStudents] = useState(null); // null = not loaded yet
   const [error, setError] = useState('');
   const [testing, setTesting] = useState(false); // guest area: shows the testing panel
   const [student, setStudent] = useState(null); // who is playing; null = guest
   const [subject, setSubject] = useState(null); // who the edit/progress screen is about
   const [starting, setStarting] = useState(false);
-  const [guest, setGuest] = useState({ mode: 'spelling', listId: 'pictures', phoneticCoach: true, sensitivity: 'forgiving', length: 6 });
+  const [guest, setGuest] = useState({ mode: 'spelling', listId: 'pictures', mathLevel: 3, phoneticCoach: true, sensitivity: 'forgiving', length: 6 });
+  const [mode, setMode] = useState(null); // the student's last pick on their own page; null = their usual round
   const [queue, setQueue] = useState([]);
   const [round, setRound] = useState(0);
   const [index, setIndex] = useState(0);
@@ -30,7 +32,10 @@ export default function App() {
     setError('');
     try {
       const list = await S.api.list();
-      setStudents(await Promise.all(list.map(async (s) => ({ ...s, score: S.score(await S.api.attempts(s.id)) }))));
+      setStudents(await Promise.all(list.map(async (s) => {
+        const [attempts, bought] = await Promise.all([S.api.attempts(s.id), S.api.purchases(s.id)]);
+        return { ...s, score: S.score(attempts), spent: S.spent(bought), own: bought.map((p) => p.item) };
+      })));
     } catch (e) { setError(`Couldn’t load the students. ${e.message}`); }
   };
   useEffect(() => { loadStudents(); }, []);
@@ -70,14 +75,18 @@ export default function App() {
     setQueue(q); setRound((r) => r + 1); setIndex(0); setResults([]); setHistory(attempts); setBefore(S.score(attempts).stars); setScreen('play');
   }
 
-  async function playAs(s) {
+  // A student's own page. Runs inside a click, so Bolt may speak from here on.
+  function openStudent(s) { unlockAudio(); setTesting(false); setStudent(s); setError(''); setScreen('games'); }
+
+  // `pick` is one game; without it, the usual round a grown-up chose.
+  async function playAs(s, pick = null) {
     if (starting) return;
     unlockAudio(); setStarting(true); setError('');
     try {
       await finishSaving(); // the next round depends on the last one's answers
       const attempts = await S.api.attempts(s.id);
-      setTesting(false); setStudent(s);
-      begin(S.buildRound({ student: s, attempts, mode: s.settings.mode, length: s.settings.length, now: Date.now() }), attempts);
+      setTesting(false); setStudent(s); setMode(pick);
+      begin(S.buildRound({ student: s, attempts, mode: pick || s.settings.mode, length: s.settings.length, now: Date.now() }), attempts);
     } catch (e) {
       setError(`Couldn’t start the round. ${e.message}`); setScreen('who');
     }
@@ -86,6 +95,14 @@ export default function App() {
 
   function playGuest() {
     unlockAudio(); setStudent(null);
+    if (window.MATH.GAMES.some((g) => g.id === guest.mode) || guest.mode === 'math') {
+      // Their level first, then the ones next door if a long round needs more.
+      const far = (l) => Math.abs(l.level - guest.mathLevel);
+      const all = [...window.MATH.levels].sort((a, b) => far(a) - far(b)).flatMap((l) => shuffled(l.words)), games = guest.mode === 'math' ? window.MATH.GAMES.map((g) => g.id) : [guest.mode];
+      const each = games.map((id) => all.filter((q) => q.game === id));
+      begin(each[0].flatMap((_, i) => each.map((list) => list[i])).filter(Boolean).slice(0, guest.length).map((data) => ({ data, mode: 'math' })), []);
+      return;
+    }
     begin(shuffled(window.WORDS.list(guest.listId).words).slice(0, guest.length).map((w, i) => ({
       data: w,
       mode: guest.mode === 'mixed' ? (i % 2 === 0 ? 'reading' : 'spelling') : guest.mode,
@@ -109,28 +126,40 @@ export default function App() {
   useEffect(() => {
     const next = screen === 'play' && queue[index + 1];
     if (next?.mode === 'spelling') window.ttsPrepare(...window.spellLine(next.data, true));
+    if (next?.mode === 'math') window.ttsPrepare(window.MATH.aloud(window.MATH.opening(next.data)));
   }, [screen, round, index]);
 
   const goHome = () => { setSubject(null); setTesting(false); setStudent(null); setScreen('who'); finishSaving().then(loadStudents); };
   const goSetup = () => { setStudent(null); setTesting(true); setScreen('setup'); };
   const show = (name) => (s) => { setSubject(s || null); setScreen(name); };
-  const total = S.score(history).stars;
+  const earnedEver = S.score(history).stars, total = earnedEver - (student?.spent || 0); // total: what they have left to spend
+  // Back to the student's page, or on to the shop, with this round's stars counted. The shop
+  // checks the balance on the server, so the answers have to be there first.
+  const leaveRound = (to) => { const score = S.score(history); setStudent((s) => ({ ...s, score })); setError(''); finishSaving().then(() => setScreen(to)); };
+  const own = student?.score ? student.score.stars - student.spent : 0;
+  async function buy(item) {
+    const { purchase, student: saved } = await S.api.buy(student.id, item);
+    setStudent((s) => ({ ...s, ...saved, spent: s.spent + purchase.cost, own: [...s.own, purchase.item] }));
+  }
+  async function wear(wearing) { const saved = await S.api.update(student.id, { wearing }); setStudent((s) => ({ ...s, ...saved })); }
 
   const page = () => {
     if (screen === 'who') {
-      return <window.StudentsScreen students={students} error={error} busy={starting} onRetry={loadStudents} onPlay={playAs}
+      return <window.StudentsScreen students={students} error={error} busy={starting} onRetry={loadStudents} onPlay={openStudent}
         onAdd={() => show('edit')()} onEdit={show('edit')} onProgress={show('progress')} onGuest={goSetup} onCards={() => setScreen('cards')} />;
     }
+    if (screen === 'games') return <window.PlayScreen student={student} stars={own} busy={starting} error={error} onPlay={playAs} onShop={() => setScreen('shop')} onSwitch={goHome} />;
+    if (screen === 'shop') return <window.StarShopScreen student={student} stars={own} onBuy={buy} onWear={wear} onBack={() => setScreen('games')} />;
     if (screen === 'edit') return <window.StudentForm student={subject} onSaved={goHome} onArchived={goHome} onCancel={goHome} />;
-    if (screen === 'progress') return <window.ProgressScreen student={subject} onChanged={setSubject} onPlay={playAs} onRecords={() => setScreen('records')} onBack={goHome} />;
+    if (screen === 'progress') return <window.ProgressScreen student={subject} onChanged={(s) => setSubject((old) => ({ ...old, ...s }))} onPlay={playAs} onRecords={() => setScreen('records')} onBack={goHome} />;
     if (screen === 'records') return <window.RecordsScreen student={subject} onBack={() => setScreen('progress')} />;
     if (screen === 'setup') return <window.SetupScreen config={guest} setConfig={setGuest} onStart={playGuest} onOpen={setScreen} onBack={goHome} />;
     if (screen === 'cards') return <window.CardsScreen onBack={testing ? goSetup : goHome} onRound={testing ? goSetup : null} />;
     if (screen === 'voicelab') return <window.VoiceLabScreen onBack={goSetup} />;
     if (screen === 'costs') return <window.CostsScreen onBack={goSetup} />;
     if (screen === 'summary') {
-      return <window.SummaryScreen results={results} student={student} total={total} earned={total - before} unsaved={unsaved.length} onRetrySave={finishSaving}
-        onReplay={student ? () => playAs(student) : playGuest} onExit={student ? goHome : goSetup} />;
+      return <window.SummaryScreen results={results} student={student} total={total} earned={earnedEver - before} unsaved={unsaved.length} onRetrySave={finishSaving}
+        onReplay={student ? () => playAs(student, mode) : playGuest} onShop={() => leaveRound('shop')} onExit={student ? () => leaveRound('games') : goSetup} />;
     }
     const cur = queue[index];
     if (!cur) return null;
@@ -140,8 +169,8 @@ export default function App() {
       words: queue.map((q, i) => ({ data: q.data, won: results[i] && ['correct', 'close'].includes(results[i].outcome) })),
       worth: (r) => S.score([...history, asAttempt(r)]).last, // stars this answer would earn
     };
-    const Screen = cur.mode === 'spelling' ? window.SpellingScreen : window.ReadingScreen;
+    const Screen = cur.mode === 'math' ? { tray: window.TrayScreen, frog: window.FrogScreen, shop: window.ShopScreen }[cur.data.game] : cur.mode === 'spelling' ? window.SpellingScreen : window.ReadingScreen;
     return <Screen key={`${round}-${index}`} word={cur.data} config={student ? { ...student.settings, student: true } : guest} hud={hud} onResult={handleResult} />;
   };
-  return <>{page()}{testing && <window.LivePanel onCosts={() => setScreen('costs')} />}</>;
+  return <window.Wearing.Provider value={student?.wearing || NOTHING}>{page()}{testing && <window.LivePanel onCosts={() => setScreen('costs')} />}</window.Wearing.Provider>;
 }

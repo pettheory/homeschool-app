@@ -19,6 +19,9 @@ describe('eval policy — per-mode AI grading', () => {
   it('spelling is NEVER graded by AI', () => {
     expect(EvalPolicy.usesAIJudge('spelling')).toBe(false);
   });
+  it('math is NEVER graded by AI', () => {
+    for (const mode of ['math', 'tray', 'frog', 'shop', 'all']) expect(EvalPolicy.usesAIJudge(mode)).toBe(false);
+  });
   it('reading MAY be graded by AI', () => {
     expect(EvalPolicy.usesAIJudge('reading')).toBe(true);
   });
@@ -54,6 +57,12 @@ describe('eval policy — wiring guardrails', () => {
     const bank = readSrc('../src/lib/letter-bank.js');
     expect(bank).toContain('PHON.evalSpelling');
     expect(bank).not.toMatch(/\bJudge\b|fetch\(|realtime/i);
+  });
+
+  it('math has NO LLM judge or realtime evaluation path', () => {
+    for (const f of ['lib/math.js', 'screens/math-kit.jsx', 'screens/math-tray.jsx', 'screens/math-frog.jsx', 'screens/math-shop.jsx']) {
+      expect(readSrc(`../src/${f}`)).not.toMatch(/\bJudge\b|fetch\(|realtime/i);
+    }
   });
 
   it('the round choices tell grown-ups that spelling is never checked by an AI', () => {

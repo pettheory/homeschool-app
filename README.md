@@ -1,7 +1,7 @@
-# Word Lab — Reading & Spelling Assistant
+# Word Lab — Reading, Spelling & Math
 
 A browser-based, voice-driven AI tutor that helps a 9–10 year old practise
-**reading fluency** and **spelling**. A parent/dev configures a session; the
+**reading fluency**, **spelling** and **math**. A parent/dev configures a session; the
 child plays mostly hands-free using their voice.
 
 The look is a comic: every word a player gets puts its picture in the bar at the top.
@@ -10,14 +10,16 @@ The look is a comic: every word a player gets puts its picture in the bar at the
 
 ## What it does
 
-- **Spell it** and **Read it** rounds for up to four students, each with their own levels, stars and
-  word collection, or a **guest round** for trying things out.
+- **Spell it** and **Read it** rounds, and three math games (**Cut the tray**, **Frog jumps**, **Corner
+  shop**), for up to four students, each with their own levels, stars and word collection. Or a **guest
+  round** for trying things out.
+- **The Star shop:** stars buy hats, scenery and friends for Bolt. They never turn into money.
 - **Forgiving checks.** The tolerance engine (`src/lib/phonetics.js`) decides. When spoken letters
-  sound alike (B/P/D/E) it asks which was meant instead of marking it wrong.
+  (B/P/D/E) or numbers (15/50) sound alike it asks which was meant instead of marking it wrong.
 - **Bolt's voice** is Gemini, or ElevenLabs with `BOLT_VOICE=elevenlabs`. If that fails, the browser's
   voice speaks and the page says why. Compare voices under *Guest round → Bolt's voice*.
 - **The reading judge** (`/api/judge`) is a cheap AI that can only make a reading verdict kinder.
-  Spelling is never checked by an AI.
+  Spelling and math are never checked by an AI.
 - **Talk to Bolt** (guest rounds, for grown-ups): a live conversation through OpenAI or Gemini that
   can explain the page, light up parts of it and press its buttons.
 - **AI costs** compares the two and shows what every conversation did and cost.
@@ -69,7 +71,7 @@ reads it at boot. The active config is visible at `http://localhost:3001/api/con
 
 ## Testing & CI
 
-- **Unit tests** (`npm test`, vitest): cover the tolerance engine, students and stars, the words, Bolt's page tools, and the
+- **Unit tests** (`npm test`, vitest): cover the tolerance engine, students and stars, the words, the math, the shop, Bolt's page tools, and the
   cost log. Fast, offline, no keys. `npm run test:watch` for TDD.
 - **CI** (`.github/workflows/ci.yml`): runs `npm run build` + `npm test` on every push/PR —
   the gate a routine's PR must pass before a human merges.
@@ -107,15 +109,15 @@ browser, or `BOLT_VOICE=local` in `.env` for all.
 
 ### Student profiles
 
-The app opens on **Who’s playing?**. Each student has their own reading level, spelling level and
-round settings, and every answer is saved so missed words come back (the schedule is in
+The app opens on **Who’s playing?**. Each student has a page of their own to pick a game, their own
+reading, spelling and math levels and round settings. Every answer is saved so what they missed comes back (the schedule is in
 [docs/specs/student-profiles.md](docs/specs/student-profiles.md)). Guest rounds save nothing.
 
 **Progress → Time and records** shows what a student did each day and how long it took, and saves it as
 a spreadsheet ([docs/specs/learning-records.md](docs/specs/learning-records.md)).
 
-Records live in `.data/students/` on this computer: `profile.json`, `attempts.jsonl` and `time.jsonl` per
-child. The folder is gitignored. FamilyOS can back it up (below); until that is
+Records live in `.data/students/` on this computer: `profile.json`, `attempts.jsonl`, `time.jsonl` and
+`purchases.jsonl` per child. The folder is gitignored. FamilyOS can back it up (below); until that is
 running, **back it up yourself**. Removing a student moves their folder to
 `.data/students/_archived/`. Names and history are never sent to a voice or AI provider. The API
 listens on this computer only, but Vite serves the app (and passes `/api` through) on every network
@@ -221,9 +223,11 @@ front of it: student records have no password of their own.
 ## Project layout
 
 ```
-src/lib/         phonetics (tolerance engine) · letter-bank · words · word-art · students ·
+src/lib/         phonetics (tolerance engine) · letter-bank · words · math · word-art · students ·
+                 stars + shop-items (also used by the server) · records + play-time ·
                  page-tools · live + live-openai + live-gemini + live-cost · voice · judge · capture
-src/screens/     comic-kit (the look) · students · round · spelling · reading · finish ·
+src/screens/     comic-kit (the look) · students · play (a student's page) · star-shop · round ·
+                 spelling · reading · math-kit + math-tray + math-frog + math-shop · finish · records ·
                  setup (guest choices) · cards · live-panel · costs · voice-lab
 src/App.jsx      which page is showing, the round in progress, saving answers
 server/          index (voice, judge, config, captures) · student-* · live-* · capture-store

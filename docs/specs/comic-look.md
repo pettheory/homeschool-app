@@ -23,9 +23,10 @@ puts its picture in the progress bar at the top and joins their collection for g
   one to come back to. Grey is never called wrong.
 
 ## Stars
-Worked out from saved answers, never stored, so they can't drift (`score` in `src/lib/students.js`).
-- 3 for right first time, 1 with help, 5 more when a word is learned.
-- A word pays once a day in each skill, so replaying earns nothing. Stars are never taken away.
+Worked out from saved answers, never stored, so they can't drift (`score` in `src/lib/stars.js`). They are
+spent in the [Star shop](star-shop.md).
+- 3 for right first time, 1 with help, 5 more when a word or math question is learned.
+- Each pays once a day in each skill, so replaying earns nothing. A wrong answer never takes stars away.
 
 ## Drawings
 `src/lib/word-art.js` has 20 vector drawings, written as code by Claude: no image files and no cost

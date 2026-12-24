@@ -3,7 +3,7 @@
    are cloud services. */
 import React from 'react';
 
-const SKILL_LABEL = { reading: 'Reading', spelling: 'Spelling' };
+const SKILL_LABEL = { reading: 'Reading', spelling: 'Spelling', math: 'Math' };
 const COLOURS = ['#ffd400', '#7cc4ff', '#8fdca6', '#ffb3ae']; // one per seat
 
 // ── Who's playing? ──────────────────────────────────────────────────────────
@@ -31,7 +31,7 @@ function StudentsScreen({ students, error, busy, onRetry, onPlay, onAdd, onEdit,
                 <span style={{ position: 'relative', flex: 1, width: '100%', display: 'grid', placeItems: 'center', background: COLOURS[i % COLOURS.length], borderBottom: `7px solid ${CK.ink}`, overflow: 'hidden' }}><Dots color="rgba(255,255,255,.35)" size={22} /><span style={{ fontSize: 124, lineHeight: 1, position: 'relative' }}>{s.avatar}</span></span>
                 <span style={{ width: '100%', padding: '16px 14px 10px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
                   <span style={{ fontWeight: 800, fontSize: 30, lineHeight: 1.15, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</span>
-                  {s.score && <span style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 19, fontWeight: 700 }}><Stars n={s.score.stars} size={22} />{s.score.words.length} {s.score.words.length === 1 ? 'word' : 'words'}</span>}
+                  {s.score && <span style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 19, fontWeight: 700 }}><Stars n={s.score.stars - s.spent} size={22} />{s.score.words.length} {s.score.words.length === 1 ? 'word' : 'words'}</span>}
                 </span>
               </button>
               <div style={{ display: 'flex', justifyContent: 'center', gap: 8, paddingBottom: 8 }}>
@@ -50,10 +50,11 @@ function StudentsScreen({ students, error, busy, onRetry, onPlay, onAdd, onEdit,
 
 // ── Add / edit ──────────────────────────────────────────────────────────────
 function LevelPicker({ skill, value, onChange }) {
-  const { CK } = window, level = window.WORDS.level(value);
+  const S = window.Students, level = S.bank(skill).level(value);
+  const some = skill === 'math' ? ['tray', 'frog', 'shop'].map((g) => level.words.find((w) => w.game === g)) : level.words.slice(0, 4);
   return (
-    <window.Field label={`${SKILL_LABEL[skill]} level`} hint={<><b>{level.name}</b>, about age {level.ages}: {level.words.slice(0, 4).map((w) => w.word).join(', ')}</>} style={{ marginBottom: 18 }}>
-      <window.Segmented label={`${SKILL_LABEL[skill]} level`} h={46} size={20} value={value} onChange={onChange} options={window.WORDS.levels.map((l) => ({ value: l.level, label: String(l.level) }))} />
+    <window.Field label={`${SKILL_LABEL[skill]} level`} hint={<><b>{level.name}</b>, about age {level.ages}: {some.map((w) => w.label || w.word).join(', ')}</>} style={{ marginBottom: 14 }}>
+      <window.Segmented label={`${SKILL_LABEL[skill]} level`} h={46} size={20} value={value} onChange={onChange} options={S.bank(skill).levels.map((l) => ({ value: l.level, label: String(l.level) }))} />
     </window.Field>
   );
 }
@@ -62,7 +63,7 @@ function StudentForm({ student, onSaved, onArchived, onCancel }) {
   const S = window.Students, { CK, Btn, LinkBtn, Field, Segmented, Notice, PageHead } = window;
   const [form, setForm] = React.useState(() => student
     ? { name: student.name, age: student.age == null ? '' : String(student.age), avatar: student.avatar, levels: student.levels, settings: student.settings }
-    : { name: '', age: '', avatar: S.AVATARS[0], levels: S.suggestLevels(null), settings: { mode: 'mixed', length: 6, sensitivity: 'forgiving', phoneticCoach: true } });
+    : { name: '', age: '', avatar: S.AVATARS[0], levels: S.suggestLevels(null), settings: { mode: 'all', length: 6, sensitivity: 'forgiving', phoneticCoach: true } });
   const [levelsTouched, setLevelsTouched] = React.useState(!!student);
   const [error, setError] = React.useState('');
   const [busy, setBusy] = React.useState(false);
@@ -100,29 +101,31 @@ function StudentForm({ student, onSaved, onArchived, onCancel }) {
             </div>
             <Field label="Picture">
               <div role="group" aria-label="Picture" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
-                {S.AVATARS.map((a) => <button type="button" key={a} aria-pressed={form.avatar === a} aria-label={`Picture ${a}`} onClick={() => set({ avatar: a })} style={{ fontSize: 42, lineHeight: 1, height: 74, border: `5px solid ${form.avatar === a ? CK.ink : '#cfcfcf'}`, background: form.avatar === a ? CK.yellow : CK.paper }}>{a}</button>)}
+                {S.AVATARS.map((a) => <button type="button" key={a} aria-pressed={form.avatar === a} aria-label={`Picture ${a}`} onClick={() => set({ avatar: a })} style={{ fontSize: 38, lineHeight: 1, height: 62, border: `5px solid ${form.avatar === a ? CK.ink : '#cfcfcf'}`, background: form.avatar === a ? CK.yellow : CK.paper }}>{a}</button>)}
               </div>
             </Field>
-            {student && (confirming ? (
-              <div style={{ fontSize: 17, lineHeight: 1.45 }}>Remove {student.name}? Their progress is kept in a folder on this computer.
-                <div style={{ display: 'flex', gap: 14, marginTop: 10 }}>
-                  <Btn bg={CK.red} fg="#fff" h={48} size={18} pad={18} disabled={busy} onClick={() => attempt(async () => { await S.api.archive(student.id); onArchived(); })}>Remove</Btn>
-                  <Btn h={48} size={18} pad={18} onClick={() => setConfirming(false)}>Keep</Btn>
-                </div>
-              </div>
-            ) : <LinkBtn size={18} style={{ paddingLeft: 0 }} onClick={() => setConfirming(true)}>Remove this student</LinkBtn>)}
+            <div style={{ display: 'flex', gap: 26 }}>
+              <Field label="Forgiveness when reading" style={{ marginBottom: 14 }}><Segmented label="Forgiveness when reading" h={46} size={17} value={form.settings.sensitivity} onChange={(v) => setting('sensitivity', v)} options={[{ value: 'forgiving', label: 'Most' }, { value: 'balanced', label: 'Balanced' }, { value: 'strict', label: 'Strict' }]} /></Field>
+              <Field label={`Questions: ${form.settings.length}`} style={{ marginBottom: 14, flex: 1 }}><input type="range" min="3" max="12" value={form.settings.length} aria-label="Round length" onChange={(e) => setting('length', +e.target.value)} style={{ width: '100%', marginTop: 16, accentColor: CK.ink }} /></Field>
+            </div>
           </div>
           <div style={panel}>
             <LevelPicker skill="reading" value={form.levels.reading} onChange={(v) => setLevel('reading', v)} />
             <LevelPicker skill="spelling" value={form.levels.spelling} onChange={(v) => setLevel('spelling', v)} />
-            <div style={{ display: 'flex', gap: 26 }}>
-              <Field label="Game" style={{ marginBottom: 18 }}><Segmented label="Game" h={46} size={17} value={form.settings.mode} onChange={(v) => setting('mode', v)} options={[{ value: 'mixed', label: 'Mix' }, { value: 'reading', label: 'Read' }, { value: 'spelling', label: 'Spell' }]} /></Field>
-              <Field label={`Round: ${form.settings.length} words`} style={{ marginBottom: 18, flex: 1 }}><input type="range" min="3" max="12" value={form.settings.length} aria-label="Round length" onChange={(e) => setting('length', +e.target.value)} style={{ width: '100%', marginTop: 16, accentColor: CK.ink }} /></Field>
-            </div>
-            <Field label="Forgiveness when reading" style={{ marginBottom: 0 }}><Segmented label="Forgiveness when reading" h={46} size={17} value={form.settings.sensitivity} onChange={(v) => setting('sensitivity', v)} options={[{ value: 'forgiving', label: 'Most' }, { value: 'balanced', label: 'Balanced' }, { value: 'strict', label: 'Strict' }]} /></Field>
+            <LevelPicker skill="math" value={form.levels.math} onChange={(v) => setLevel('math', v)} />
+            <Field label="A usual round" style={{ marginBottom: 0 }}><Segmented label="A usual round" h={46} size={17} value={form.settings.mode} onChange={(v) => setting('mode', v)} options={[{ value: 'all', label: 'Everything' }, { value: 'mixed', label: 'Words' }, { value: 'reading', label: 'Read' }, { value: 'spelling', label: 'Spell' }, { value: 'math', label: 'Math' }]} /></Field>
           </div>
         </div>
-        <div style={{ marginTop: 22 }}><Btn type="submit" bg={CK.red} fg="#fff" h={74} size={25} pad={34} disabled={busy || !form.name.trim()}>{student ? 'Save changes' : 'Add student'}</Btn></div>
+        <div style={{ marginTop: 22, display: 'flex', alignItems: 'center', gap: 16 }}>
+          <Btn type="submit" bg={CK.red} fg="#fff" h={74} size={25} pad={34} disabled={busy || !form.name.trim()}>{student ? 'Save changes' : 'Add student'}</Btn>
+          {student && (confirming ? (
+            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 14 }}>
+              <p style={{ width: 400, fontSize: 17, lineHeight: 1.4 }}>Remove {student.name}? Their progress is kept in a folder on this computer.</p>
+              <Btn bg={CK.red} fg="#fff" h={48} size={18} pad={18} disabled={busy} onClick={() => attempt(async () => { await S.api.archive(student.id); onArchived(); })}>Remove</Btn>
+              <Btn h={48} size={18} pad={18} onClick={() => setConfirming(false)}>Keep</Btn>
+            </div>
+          ) : <LinkBtn size={18} style={{ marginLeft: 'auto' }} onClick={() => setConfirming(true)}>Remove this student</LinkBtn>)}
+        </div>
       </form>
     </window.ComicPage>
   );
@@ -130,17 +133,17 @@ function StudentForm({ student, onSaved, onArchived, onCancel }) {
 
 // ── Progress ────────────────────────────────────────────────────────────────
 function SkillProgress({ skill, sum, busy, onLevelUp }) {
-  const { CK, Btn } = window, level = window.WORDS.level(sum.level);
+  const { CK, Btn } = window, level = window.Students.bank(skill).level(sum.level), [one, many] = skill === 'math' ? ['question', 'questions'] : ['word', 'words'];
   return (
-    <div style={{ ...window.COMIC_PANEL, padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, overflow: 'hidden' }}>
+    <div style={{ ...window.COMIC_PANEL, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 8, minHeight: 0, overflow: 'hidden' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}><h2 style={{ fontWeight: 800, fontSize: 25 }}>{SKILL_LABEL[skill]}</h2><span style={{ fontSize: 17 }}>Level {sum.level}, {level.name}</span></div>
       {sum.attempts === 0 ? <p style={{ fontSize: 18, lineHeight: 1.4 }}>Nothing yet. Play a round and it will show up here.</p> : (<>
         <div>
-          <div role="img" aria-label={`${sum.learned} of ${sum.total} words learned`} style={{ height: 24, border: `5px solid ${CK.ink}` }}><div style={{ width: `${(sum.learned / sum.total) * 100}%`, height: '100%', background: CK.green }} /></div>
-          <p style={{ fontSize: 17, marginTop: 7 }}><b>{sum.learned} of {sum.total}</b> words learned at this level, {sum.started} started</p>
+          <div role="img" aria-label={`${sum.learned} of ${sum.total} ${many} learned`} style={{ height: 24, border: `5px solid ${CK.ink}` }}><div style={{ width: `${(sum.learned / sum.total) * 100}%`, height: '100%', background: CK.green }} /></div>
+          <p style={{ fontSize: 17, marginTop: 7 }}><b>{sum.learned} of {sum.total}</b> {many} learned at this level, {sum.started} started</p>
         </div>
-        <p style={{ fontSize: 17, lineHeight: 1.4 }}>{sum.firstTry == null ? '' : <><b>{sum.firstTry}%</b> right first time lately. </>}{sum.due ? <><b>{sum.due}</b> {sum.due === 1 ? 'word is' : 'words are'} ready to review.</> : 'Nothing to review right now.'}</p>
-        {sum.trouble.length > 0 && <p style={{ fontSize: 17, lineHeight: 1.45 }}>Needs more practice: <span style={{ font: `700 19px/1.45 ${CK.letters}` }}>{sum.trouble.slice(0, 5).map((t) => t.word).join(', ')}</span></p>}
+        <p style={{ fontSize: 17, lineHeight: 1.4 }}>{sum.firstTry == null ? '' : <><b>{sum.firstTry}%</b> right first time lately. </>}{sum.due ? <><b>{sum.due}</b> {sum.due === 1 ? `${one} is` : `${many} are`} ready to review.</> : 'Nothing to review right now.'}</p>
+        {sum.trouble.length > 0 && <p style={{ fontSize: 17, lineHeight: 1.45 }}>Needs more practice: <span style={{ font: `700 19px/1.45 ${CK.letters}` }}>{sum.trouble.slice(0, 4).map((t) => window.Students.label(skill, t.word)).join(', ')}</span></p>}
       </>)}
       {sum.readyForNext && <div style={{ marginTop: 'auto' }}><Btn bg={CK.yellow} h={48} size={18} pad={18} disabled={busy} onClick={onLevelUp}>Move to level {sum.level + 1}</Btn></div>}
     </div>
@@ -150,9 +153,10 @@ function SkillProgress({ skill, sum, busy, onLevelUp }) {
 function ProgressScreen({ student, onChanged, onPlay, onRecords, onBack }) {
   const S = window.Students, { CK, Btn, Notice, Stars, WordPanel } = window;
   const [attempts, setAttempts] = React.useState(null);
+  const [spent, setSpent] = React.useState(0);
   const [error, setError] = React.useState('');
   const [busy, setBusy] = React.useState(false);
-  React.useEffect(() => { S.api.attempts(student.id).then(setAttempts, (e) => setError(e.message)); }, [student.id]);
+  React.useEffect(() => { Promise.all([S.api.attempts(student.id), S.api.purchases(student.id)]).then(([a, p]) => { setSpent(S.spent(p)); setAttempts(a); }, (e) => setError(e.message)); }, [student.id]);
   window.usePage({ title: 'progress' });
   const levelUp = async (skill) => {
     setBusy(true); setError('');
@@ -166,13 +170,13 @@ function ProgressScreen({ student, onChanged, onPlay, onRecords, onBack }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 20, height: 84 }}>
         <span style={{ fontSize: 68, lineHeight: 1 }}>{student.avatar}</span>
         <h1 style={{ fontWeight: 800, fontSize: 38 }}>{student.name}</h1>
-        {score && <Stars n={score.stars} size={36} />}
+        {score && <><Stars n={score.stars - spent} size={36} />{spent > 0 && <span style={{ fontSize: 18 }}>{score.stars} earned in all</span>}</>}
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 16 }}><Btn bg={CK.red} fg="#fff" h={56} size={20} pad={22} onClick={() => onPlay(student)}>Play a round</Btn><Btn bg={CK.yellow} h={56} size={19} pad={20} onClick={onRecords}>Time and records</Btn><Btn h={56} size={19} pad={20} onClick={onBack}>Back</Btn></div>
       </div>
       <div style={{ marginTop: 14 }}><Notice>{error}</Notice></div>
       {attempts && (
-        <div style={{ display: 'grid', gridTemplateColumns: '440px 1fr', gap: 26, marginTop: 14, height: 620 }}>
-          <div style={{ display: 'grid', gridTemplateRows: '1fr 1fr', gap: 20, minHeight: 0 }}>
+        <div style={{ display: 'grid', gridTemplateRows: '292px 1fr', gap: 20, marginTop: 14, height: 626 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 20, minHeight: 0 }}>
             {S.SKILLS.map((skill) => <SkillProgress key={skill} skill={skill} busy={busy} sum={S.summarize({ student, attempts, skill, now })} onLevelUp={() => levelUp(skill)} />)}
           </div>
           <div style={{ ...window.COMIC_PANEL, padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 14, minHeight: 0 }}>
@@ -181,7 +185,7 @@ function ProgressScreen({ student, onChanged, onPlay, onRecords, onBack }) {
               {words.map((w) => <WordPanel key={w.word} word={w} w={128} h={104} art={60} />)}
               {!words.length && <p style={{ fontSize: 19 }}>Every word they get joins the collection here.</p>}
             </div>
-            <p style={{ fontSize: 16, lineHeight: 1.4 }}>{S.STARS.first} stars for right first time, {S.STARS.helped} with help, and {S.STARS.learned} more once a word is learned. Each word pays once a day.</p>
+            <p style={{ fontSize: 16, lineHeight: 1.4 }}>{S.STARS.first} stars for right first time, {S.STARS.helped} with help, and {S.STARS.learned} more once a word or a math question is learned. Each one pays once a day.</p>
           </div>
         </div>
       )}
