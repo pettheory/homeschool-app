@@ -77,7 +77,10 @@ function VoiceLabScreen({ onBack }) {
     window.ttsSay('Hi! I’m Bolt. Let’s read together!');
   }
 
-  window.usePage({ title: 'Bolt’s voice' });
+  window.usePage({
+    title: 'Bolt’s voice',
+    actions: { open_page: ({ page }) => { if (page !== 'round_choices') throw new Error('From here you can only go to round_choices.'); onBack(); } },
+  });
   const failed = Object.values(results).find((r) => r.err);
   return (
     <window.ComicPage style={{ padding: '26px 38px' }}>

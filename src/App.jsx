@@ -46,7 +46,7 @@ export default function App() {
     document.body.classList.toggle('testing', testing);
     window.dispatchEvent(new Event('resize'));
     if (!testing) window.Live.stop();
-    window.PageTools.setApp(testing ? { end_conversation: () => ({ note: 'Say a short goodbye. The conversation then ends.' }) } : {});
+    window.PageTools.setApp(testing ? { page_voice: ({ on }) => window.setSound(on), end_conversation: () => ({ note: 'Say a short goodbye. The conversation then ends.' }) } : {});
   }, [testing]);
 
   function save(id, attempt) {
@@ -142,6 +142,17 @@ export default function App() {
     setStudent((s) => ({ ...s, ...saved, spent: s.spent + purchase.cost, own: [...s.own, purchase.item] }));
   }
   async function wear(wearing) { const saved = await S.api.update(student.id, { wearing }); setStudent((s) => ({ ...s, ...saved })); }
+
+  // Where Back goes from here, and how many pages are above this one. In a round it does what
+  // the End round button does, so a right answer still counts.
+  const guests = testing ? [2, goSetup] : [1, goHome];
+  const above = {
+    games: [1, goHome], shop: [2, () => setScreen('games')], play: [3, () => window.PageTools.run('end_round')], summary: [2, student ? () => leaveRound('games') : goSetup],
+    edit: [1, goHome], progress: [1, goHome], records: [2, () => setScreen('progress')],
+    setup: [1, goHome], cards: guests, voicelab: guests, costs: guests,
+  }[screen] || [0];
+  window.useBack(...above);
+  window.useRemote();
 
   const page = () => {
     if (screen === 'who') {

@@ -47,10 +47,12 @@ export const TOOLS = [
     words: { type: 'string', enum: ['pictures', 'starter', 'short'], description: 'pictures = Picture words, starter = Tricky Everyday Words, short = Confidence Boosters.' },
     length: { type: 'integer', description: 'How many words or questions, 3 to 12.' },
     forgiveness: { type: 'string', enum: ['forgiving', 'balanced', 'strict'] },
+    letter_help: { type: 'boolean', description: 'Spelling only: suggest saying “B for ball” when two letters sound alike.' },
   }, []) },
-  { name: 'open_page', description: 'Go to another page.', parameters: args({ page: { type: 'string', enum: ['round_choices', 'word_cards'] } }) },
+  { name: 'open_page', description: 'Go to another page.', parameters: args({ page: { type: 'string', enum: ['round_choices', 'word_cards', 'voice_choices', 'ai_costs', 'who_is_playing'], description: 'voice_choices and ai_costs are for grown-ups. who_is_playing leaves the guest area and ends this conversation.' } }) },
   { name: 'open_card', description: 'On the word cards page: open the card for one word.', parameters: args({ word: text('The word on the card.') }) },
   { name: 'close_card', description: 'Close the open word card.', parameters: none },
+  { name: 'page_voice', description: 'Turn the page’s own voice on or off, for when nobody is talking to you. It never mutes you.', parameters: args({ on: { type: 'boolean' } }) },
   { name: 'end_conversation', description: 'Stop talking and listening, when the player says goodbye.', parameters: none },
 ];
 

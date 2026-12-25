@@ -287,7 +287,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
       )}
       <Part id="done" style={{ ...window.ROUND_ROW, left: 994, width: 248, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
         {won ? <Btn bg={CK.red} fg="#fff" h={92} size={28} tool="next_word" autoFocus onClick={next}>Next</Btn>
-          : <Btn bg={CK.red} fg="#fff" h={92} size={28} tool="check_answer" disabled={!spelling || !placed} onClick={check}>Done</Btn>}
+          : <Btn bg={CK.red} fg="#fff" h={92} size={28} tool="check_answer" data-ready={placed === target.length ? '' : undefined} disabled={!spelling || !placed} onClick={check}>Done</Btn>}
         {spelling && placed > 1 && <LinkBtn tool="clear_letters" size={18} style={{ marginTop: 6, marginBottom: -14 }} onClick={startOver}>Start over</LinkBtn>}
       </Part>
 

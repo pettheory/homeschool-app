@@ -26,7 +26,10 @@ parts of the page and press its buttons. It starts on Gemini; a switch changes t
 - Bolt may explain spelling, give the hint, or show the answer. All of these mark the word as
   helped, including Bolt spelling it out unasked (`spelledOut` in `src/lib/live.js`).
 - Buttons and tools call the same functions. A new button on a guest page needs a tool
-  (`test/page-tools.test.js` checks).
+  (`test/page-tools.test.js` checks). That covers the round choices, every game, the results, the word
+  cards, the page's own voice, and opening Bolt's voice, AI costs or Who's playing. On Bolt's voice and
+  AI costs, which are for grown-ups, Bolt can only go back. The mic button has no tool: the conversation
+  is the mic.
 - Keys stay on the server. The browser can't choose the prompt, tools or model.
 - A conversation ends after 10 minutes, after 2 minutes of nobody speaking, on leaving the guest
   area, or by saying goodbye. Nothing new starts once the day's estimated AI cost reaches

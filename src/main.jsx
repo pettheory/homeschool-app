@@ -16,6 +16,7 @@ import './lib/eval-policy.js'; // per-mode AI policy: AI may grade reading only,
 import './lib/capture.js'; // session capture & replay helpers (window.Capture)
 import './lib/students.js'; // student profiles: review schedule, round building, progress
 import './lib/play-time.js'; // how long a student practised
+import './lib/remote.js'; // playing with a TV remote, and the Back button
 import './lib/records.js'; // the record of each day: time, words, progress
 import './lib/letter-bank.js'; // letter blocks + source-aware spelling verdicts
 import './lib/page-tools.js'; // what Bolt can do on each page

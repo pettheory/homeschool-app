@@ -27,7 +27,7 @@ function StudentsScreen({ students, error, busy, onRetry, onPlay, onAdd, onEdit,
           }
           return (
             <div key={s.id} style={{ ...window.COMIC_PANEL, height: 470, display: 'flex', flexDirection: 'column' }}>
-              <button type="button" disabled={busy} onClick={() => onPlay(s)} aria-label={`Play as ${s.name}`} style={{ flex: 1, border: 0, padding: 0, background: 'transparent', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+              <button type="button" data-first={i === 0 ? '' : undefined} disabled={busy} onClick={() => onPlay(s)} aria-label={`Play as ${s.name}`} style={{ flex: 1, border: 0, padding: 0, background: 'transparent', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
                 <span style={{ position: 'relative', flex: 1, width: '100%', display: 'grid', placeItems: 'center', background: COLOURS[i % COLOURS.length], borderBottom: `7px solid ${CK.ink}`, overflow: 'hidden' }}><Dots color="rgba(255,255,255,.35)" size={22} /><span style={{ fontSize: 124, lineHeight: 1, position: 'relative' }}>{s.avatar}</span></span>
                 <span style={{ width: '100%', padding: '16px 14px 10px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
                   <span style={{ fontWeight: 800, fontSize: 30, lineHeight: 1.15, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</span>

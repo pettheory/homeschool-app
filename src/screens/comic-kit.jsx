@@ -23,6 +23,7 @@ if (!document.getElementById('ck-css')) {
     .ck-btn:disabled{opacity:.35}
     .ck-link{border:0;background:transparent;font-weight:700;text-decoration:underline;text-underline-offset:4px;padding:10px 12px;line-height:1.1}
     .ck button:focus-visible,.ck input:focus-visible,.ck select:focus-visible,.ck a:focus-visible{outline:5px solid ${CK.blue};outline-offset:3px}
+    .remote .ck button:focus{outline:9px solid ${CK.blue};outline-offset:4px}
     .ck h1,.ck h2,.ck p{margin:0}
     @keyframes ckPop{0%{transform:scale(.4)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
     @keyframes ckNod{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
@@ -276,8 +277,8 @@ function PageHead({ title, sub, children }) {
 const TourBtn = () => <Btn bg={CK.yellow} h={56} size={19} pad={20} tool="start_tour" onClick={() => window.PageTools.run('start_tour')}>Show me how</Btn>;
 
 function SoundButton() {
-  const [on, setOn] = React.useState(window.__soundOn !== false);
-  return <Btn h={56} pad={0} aria-label={on ? 'Turn Bolt’s voice off' : 'Turn Bolt’s voice on'} aria-pressed={on} onClick={() => { window.__soundOn = !on; if (on) window.VoiceEngine.cancel(); setOn(!on); }}><Icon name={on ? 'hear' : 'mute'} /></Btn>;
+  const on = window.useSound();
+  return <Btn h={56} pad={0} aria-label={on ? 'Turn Bolt’s voice off' : 'Turn Bolt’s voice on'} aria-pressed={on} tool="page_voice" onClick={() => window.setSound(!on)}><Icon name={on ? 'hear' : 'mute'} /></Btn>;
 }
 
 const PANEL = { border: `7px solid ${CK.ink}`, background: CK.paper };

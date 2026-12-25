@@ -100,7 +100,7 @@ function ShopScreen({ word: q, config, hud, onResult }) {
           </Part>
         </div>
       )}
-      <DoneButton m={m} ready={given.length > 0} />
+      <DoneButton m={m} ready={given.length > 0} full={total === q.answer} />
       {!config.student && <window.SideTests buttons={m.phase !== 'play' ? [] : [
         ['Gives it right', () => { m.facts.current.demo = true; setGiven(M.countUp(q)); setTimeout(() => m.now.current.check(), 700); }],
         ['Gives too much', () => { m.facts.current.demo = true; setGiven([...M.countUp(q), till[till.length - 1]]); setTimeout(() => m.now.current.check(), 700); }],

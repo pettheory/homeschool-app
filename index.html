@@ -72,6 +72,7 @@
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { toast('This browser can’t listen. Try Chrome, or tap your answer.'); return null; }
     if (window.__micCtl) { try { window.__micCtl.stop(); } catch (e) {} } // only one mic at a time
+    window.VoiceEngine.cancel(); // Bolt stops talking, or the mic hears him
 
     let active = true;   // false once stopped or fatally errored
     let emitted = 0;     // letters emitted from the CURRENT recognition session

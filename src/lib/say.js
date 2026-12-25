@@ -3,6 +3,9 @@
 import React from 'react';
 
 window.__soundOn = window.__soundOn !== false;
+const hearing = new Set();
+window.setSound = (on) => { window.__soundOn = on; if (!on) window.VoiceEngine.cancel(); hearing.forEach((fn) => fn()); };
+window.useSound = () => React.useSyncExternalStore((fn) => { hearing.add(fn); return () => hearing.delete(fn); }, () => window.__soundOn);
 // Why Bolt is using a stand-in voice, for screens a grown-up reads; null when he isn't.
 window.useVoiceProblem = () => React.useSyncExternalStore(window.VoiceEngine.subscribe, () => window.VoiceEngine.state.problem);
 window.ttsSay = (text, opts = {}) => {

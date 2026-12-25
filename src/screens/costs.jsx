@@ -76,7 +76,10 @@ function CostsScreen({ onBack }) {
   const [error, setError] = React.useState('');
   const load = () => fetch('/api/live/report').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`The server answered ${r.status}`)))).then(setData, (e) => setError(`Couldn’t load the log. ${e.message}`));
   React.useEffect(() => { load(); return window.Live.subscribe(() => { if (!window.Live.on) load(); }); }, []);
-  window.usePage({ title: 'AI costs' });
+  window.usePage({
+    title: 'AI costs',
+    actions: { open_page: ({ page }) => { if (page !== 'round_choices') throw new Error('From here you can only go to round_choices.'); onBack(); } },
+  });
   const panel = { ...window.COMIC_PANEL, padding: '18px 22px' };
   const h2 = { fontWeight: 800, fontSize: 22, marginBottom: 10 };
   return (

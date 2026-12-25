@@ -66,14 +66,14 @@ describe('running tools', () => {
 describe('every control in the guest game has a tool', () => {
   const src = (f) => fs.readFileSync(path.join(import.meta.dirname, '../src/screens', f), 'utf8');
   const names = TOOLS.map((t) => t.name);
-  const screens = ['spelling.jsx', 'reading.jsx', 'finish.jsx', 'round.jsx', 'cards.jsx', 'setup.jsx', 'math-kit.jsx', 'math-tray.jsx', 'math-frog.jsx', 'math-shop.jsx'];
+  const screens = ['spelling.jsx', 'reading.jsx', 'finish.jsx', 'round.jsx', 'cards.jsx', 'setup.jsx', 'math-kit.jsx', 'math-tray.jsx', 'math-frog.jsx', 'math-shop.jsx', 'comic-kit.jsx'];
   // The mic is replaced by the conversation itself; the shop is only for students, whose rounds
-  // have no live conversation; the rest are for grown-ups, not the game.
-  const EXEMPT = /startMic|onShop|onBack|onRetrySave|phoneticCoach|voicelab|costs/;
+  // have no live conversation; saving again is only offered to them too.
+  const EXEMPT = /startMic|onShop|onRetrySave|onClick=\{\(\) => onChange\(/; // the last: shared parts, whose users say the tool
   it.each(screens)('%s', (f) => {
     const code = src(f);
     for (const [, name] of code.matchAll(/(?:data-)?tool="(\w+)"/g)) expect(names).toContain(name);
-    for (const line of code.split('\n')) if (/<(Btn|LinkBtn|button)\b/.test(line) && /onClick=/.test(line) && !EXEMPT.test(line)) expect(line).toMatch(/tool=/);
+    for (const line of code.split('\n')) if (/<(Btn|LinkBtn|button|Toggle|Segmented)\b/.test(line) && /on(Click|Change)=/.test(line) && !EXEMPT.test(line)) expect(line).toMatch(/tool=/);
   });
   it('and every part a screen names is one the AI knows', () => {
     for (const f of screens) for (const [, id] of src(f).matchAll(/<Part id="(\w+)"/g)) expect(PARTS).toContain(id);
