@@ -20,7 +20,7 @@ function useMath({ q, hud, onResult, grade, hint, show, heard, typing = true, li
   const [shown, setShown] = React.useState(false);
   const [win, setWin] = React.useState(0);
   const [micOn, setMicOn] = React.useState(false);
-  const live = window.useLiveOn();
+  const live = window.useLiveOn(), micReady = window.useMicReady();
   const facts = React.useRef({ misses: 0, hinted: false, gated: false, demo: false });
   const tell = (text) => { setSays(text); window.ttsSay(M.aloud(text)); };
 
@@ -96,9 +96,9 @@ function useMath({ q, hud, onResult, grade, hint, show, heard, typing = true, li
   // A pretend spoken answer, for the testing panel: said, then checked. Never saved.
   const standIn = (text) => { facts.current.demo = true; setPhase('play'); hearNumber(text); setTimeout(() => { if (now.current.phase === 'play') now.current.check(); }, 700); };
   return {
-    q, hud: leave, phase, won, put, setPut, size, choices, says, setSays, tell, missed, shown, win, micOn, live, typing, facts,
+    q, hud: leave, phase, won, put, setPut, size, choices, says, setSays, tell, missed, shown, win, micOn, micReady, live, typing, facts,
     startMic, stopMic, type, takeBack, hearNumber, choose, check, giveHint, showMe, next, skip, repeat, standIn, now,
-    mood: won ? 'cheer' : micOn || live ? 'listen' : 'happy',
+    mood: won ? 'cheer' : (micOn && micReady) || live ? 'listen' : 'happy',
     // What Bolt can do in every math game. The answer itself is never in \`state\`.
     state: () => ({ question: q.label, bolt_said: says, finished: won, question_number: hud.index + 1, questions_in_round: hud.words.length, stars: hud.stars, ...(phase === 'ask' ? { choices } : {}) }),
     actions: {
@@ -139,7 +139,7 @@ function AnswerBoxes({ m, w = 74, h = 84 }) {
 function MicButton({ m, label = 'Say it' }) {
   const { CK, Btn, Icon, Part } = window;
   if (m.live) return null;
-  return <Part id="mic"><Btn h={80} pad={18} size={20} bg={m.micOn ? CK.red : CK.paper} fg={m.micOn ? '#fff' : CK.ink} aria-pressed={m.micOn} onClick={m.micOn ? m.stopMic : m.startMic}><Icon name="mic" />{m.micOn ? 'Stop' : label}</Btn></Part>;
+  return <Part id="mic"><Btn h={80} pad={18} size={20} bg={!m.micOn ? CK.paper : m.micReady ? CK.red : CK.yellow} fg={m.micOn && m.micReady ? '#fff' : CK.ink} aria-pressed={m.micOn} onClick={m.micOn ? m.stopMic : m.startMic}><Icon name="mic" />{!m.micOn ? label : m.micReady ? 'Stop' : 'Wait…'}</Btn></Part>;
 }
 // The row under the picture: the mic and the numbers, or the sound-alike question.
 function NumberRow({ m }) {

@@ -15,6 +15,7 @@ function ReadingScreen({ word, config, hud, onResult }) {
   const [says, setSays] = React.useState(ASK);
   const [sounds, setSounds] = React.useState(false);
   const [micOn, setMicOn] = React.useState(false);
+  const micReady = window.useMicReady();
   const [tries, setTries] = React.useState(0);
   const [win, setWin] = React.useState(0);
   const live = window.useLiveOn();
@@ -103,7 +104,7 @@ function ReadingScreen({ word, config, hud, onResult }) {
   return (
     <window.ComicPage>
       <window.RoundHeader title="Read it" hud={leave} />
-      <window.RoundPanel says={says} mood={won ? 'cheer' : micOn || live ? 'listen' : 'happy'} win={win}
+      <window.RoundPanel says={says} mood={won ? 'cheer' : (micOn && micReady) || live ? 'listen' : 'happy'} win={win}
         left={(
           <Part id="word" style={{ position: 'absolute', left: 39, top: 149, width: 580, height: 426, overflow: 'hidden', background: CK.sky }}>
             {won ? (
@@ -125,7 +126,7 @@ function ReadingScreen({ word, config, hud, onResult }) {
 
       <div style={{ ...window.ROUND_ROW, left: 32, width: 930, display: 'flex', alignItems: 'center', gap: 28 }}>
         {!won && (live ? <p style={{ fontWeight: 700, fontSize: 24 }}>Read it to Bolt whenever you’re ready.</p> : (<>
-          <Part id="mic"><Btn h={92} size={26} pad={32} bg={micOn ? CK.red : CK.blue} fg={micOn ? '#fff' : CK.ink} disabled={phase !== 'read' || micOn} onClick={startMic}><Icon name="mic" size={32} />{micOn ? 'Listening…' : phase === 'think' ? 'Thinking…' : 'I’m ready to read'}</Btn></Part>
+          <Part id="mic"><Btn h={92} size={26} pad={32} bg={!micOn ? CK.blue : micReady ? CK.red : CK.yellow} fg={micOn && micReady ? '#fff' : CK.ink} disabled={phase !== 'read' || micOn} onClick={startMic}><Icon name="mic" size={32} />{micOn ? (micReady ? 'Listening…' : 'Wait…') : phase === 'think' ? 'Thinking…' : 'I’m ready to read'}</Btn></Part>
           <p style={{ fontSize: 20 }}>No timer, no rush.</p>
         </>))}
       </div>

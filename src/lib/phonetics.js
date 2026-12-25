@@ -74,18 +74,29 @@
     if (NATO_TO_LETTER[t]) return NATO_TO_LETTER[t];
     return null;
   }
+  // Recognizers sometimes write letters said quickly as one word: "TR a i n", "T-R-A-I-N". Take
+  // those apart, or the first letters of a word go missing. Only what can't be a word that was
+  // said: capitals, single letters joined by hyphens, or no vowel at all.
+  const NO_VOWELS = new Set(['mr', 'mrs', 'ms', 'dr', 'st', 'hm', 'hmm', 'mm', 'mmm', 'sh', 'shh', 'psst']);
+  function gluedLetters(tok) {
+    const t = tok.replace(/[^A-Za-z-]/g, '');
+    if (/^[a-z](-[a-z])+$/i.test(t)) return t.toUpperCase().split('-');
+    if (!/^[a-z]{2,}$/i.test(t) || t.toLowerCase() === 'ok') return null;
+    if (t === t.toUpperCase() || (!/[aeiouy]/i.test(t) && !NO_VOWELS.has(t.toLowerCase()))) return t.toUpperCase().split('');
+    return null;
+  }
   // Parse a free-text transcript ("B for ball, U, double-u…") into letters,
   // honouring the "<letter> for/as in <word>" pattern (we take the letter).
   function parseLetters(transcript) {
     if (!transcript) return [];
-    const cleaned = transcript.toLowerCase()
-      .replace(/\b([a-z]|[a-z]+)\s+(?:for|as in)\s+[a-z]+/g, ' $1 ') // "b for ball" -> "b"
-      .replace(/\bdouble[\s-]+(?:you|u)\b/g, 'double-u'); // normalise "double u" variants before split
+    const cleaned = transcript
+      .replace(/\b([a-z]+)\s+(?:for|as in)\s+[a-z]+/gi, ' $1 ') // "b for ball" -> "b"
+      .replace(/\bdouble[\s-]+(?:you|u)\b/gi, 'double-u'); // normalise "double u" variants before split
     const out = [];
     // split on whitespace / commas / dots but NOT hyphens (preserves "double-u")
     for (const tok of cleaned.split(/[\s,.]+/)) {
-      const L = spokenToLetter(tok);
-      if (L) out.push(L);
+      const glued = gluedLetters(tok), L = !glued && spokenToLetter(tok);
+      if (glued) out.push(...glued); else if (L) out.push(L);
     }
     return out;
   }

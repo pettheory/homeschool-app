@@ -45,6 +45,7 @@ function LetterBlock({ letter, used, onPick, w, h }) {
 }
 
 const ASK = 'What word did I say?';
+const WAIT = 'Get ready…';
 
 // Spelling-bee style prompt: ONE utterance with <break> markup so nothing gets
 // cancelled mid-play (each ttsSay cancels the previous clip), the word is repeated,
@@ -71,6 +72,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
   const [shown, setShown] = React.useState(false);
   const [win, setWin] = React.useState(0);
   const [micOn, setMicOn] = React.useState(false);
+  const micReady = window.useMicReady();
   const [micDebug, setMicDebug] = React.useState(false);
   const live = window.useLiveOn();
   const timers = React.useRef([]);
@@ -107,9 +109,12 @@ function SpellingScreen({ word, config, hud, onResult }) {
     const cap = { armed: micDebug, word: word.word, getTiles: () => entriesRef.current.filter(Boolean).map((e) => e.letter) };
     const ctl = window.startRealMic((L) => { if (session === micSession.current) handlers.current.addLetter(L, 'voice'); }, true, cap);
     setMicOn(!!ctl);
-    if (ctl) setSays(config.phoneticCoach ? 'I’m listening. You can say “B for ball” too.' : 'I’m listening.');
+    if (ctl) setSays(WAIT);
   }
   function stopMic() { if (window.__micCtl) window.__micCtl.stop(); setMicOn(false); }
+  React.useEffect(() => { // letters said before the mic opens are lost, so Bolt says when it has
+    if (micReady) setSays((s) => (s === WAIT ? (config.phoneticCoach ? 'I’m listening. You can say “B for ball” too.' : 'I’m listening.') : s));
+  }, [micReady]);
   React.useEffect(() => { if (live && micOn) stopMic(); }, [live]); // the conversation has the mic now
   React.useEffect(() => { // the recognizer can also give up by itself
     const on = () => { if (!window.__micCtl) setMicOn(false); };
@@ -245,7 +250,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
   return (
     <window.ComicPage>
       <window.RoundHeader title="Spell it" hud={leave} />
-      <window.RoundPanel says={says} mood={won ? 'cheer' : micOn || live ? 'listen' : 'happy'} win={win}
+      <window.RoundPanel says={says} mood={won ? 'cheer' : (micOn && micReady) || live ? 'listen' : 'happy'} win={win}
         left={(
           <Part id="clue" style={{ position: 'absolute', left: 39, top: 149, width: 580, height: 426 }}>
             <Scene word={word}>
@@ -279,7 +284,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
         </Part>
       ) : !won && (
         <div style={{ ...window.ROUND_ROW, left: 32, width: 940, display: 'flex', alignItems: 'center', gap: 26 }}>
-          {!live && <Part id="mic"><Btn h={84} pad={18} size={20} bg={micOn ? CK.red : CK.paper} fg={micOn ? '#fff' : CK.ink} aria-pressed={micOn} onClick={micOn ? stopMic : startMic}><Icon name="mic" />{micOn ? 'Stop' : 'Say it'}</Btn></Part>}
+          {!live && <Part id="mic"><Btn h={84} pad={18} size={20} bg={!micOn ? CK.paper : micReady ? CK.red : CK.yellow} fg={micOn && micReady ? '#fff' : CK.ink} aria-pressed={micOn} onClick={micOn ? stopMic : startMic}><Icon name="mic" />{!micOn ? 'Say it' : micReady ? 'Stop' : 'Wait…'}</Btn></Part>}
           <Part id="letters" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 14px', maxWidth: 760, padding: 4 }}>
             {bank.map((b) => <LetterBlock key={b.id} letter={b.letter} used={usedBlocks.has(b.id)} w={twoRows ? 70 : 76} h={twoRows ? 62 : 84} onPick={() => addLetter(b.letter, 'hand', b.id)} />)}
           </Part>

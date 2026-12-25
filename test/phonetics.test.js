@@ -24,6 +24,12 @@ describe('tolerance engine — parseLetters', () => {
     expect(PHON.parseLetters('B for ball, U, T')).toEqual(['B', 'U', 'T']);
     expect(PHON.parseLetters('double u, eye, ess')).toEqual(['W', 'I', 'S']);
   });
+  it.each(['TR a i n', 'tr a i n', 'TRAIN', 'T-R-A-I-N', 't-r-a-i-n', 'TR for tree A I N', 'OK T R A I N', 'Mr T R A I N'])('takes apart letters written as one word: %s', (heard) => {
+    expect(PHON.parseLetters(heard).join('')).toBe('TRAIN');
+  });
+  it.each(['train', 'Train', 'hmm', 'because', 'ok'])('but a word that was said is not spelling: %s', (heard) => {
+    expect(PHON.parseLetters(heard)).toEqual([]);
+  });
 });
 
 describe('tolerance engine — NATO phonetic alphabet', () => {

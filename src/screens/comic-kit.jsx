@@ -276,10 +276,13 @@ function PageHead({ title, sub, children }) {
 }
 const TourBtn = () => <Btn bg={CK.yellow} h={56} size={19} pad={20} tool="start_tour" onClick={() => window.PageTools.run('start_tour')}>Show me how</Btn>;
 
+// Is the mic really open yet? It opens a moment after it is asked to.
+const useMicReady = () => React.useSyncExternalStore((fn) => { window.addEventListener('miclog', fn); return () => window.removeEventListener('miclog', fn); }, () => !!window.__micCtl?.ready);
+
 function SoundButton() {
   const on = window.useSound();
   return <Btn h={56} pad={0} aria-label={on ? 'Turn Bolt’s voice off' : 'Turn Bolt’s voice on'} aria-pressed={on} tool="page_voice" onClick={() => window.setSound(!on)}><Icon name={on ? 'hear' : 'mute'} /></Btn>;
 }
 
 const PANEL = { border: `7px solid ${CK.ink}`, background: CK.paper };
-Object.assign(window, { Wearing, Bolt, Pic, CK_SCENES: SCENES, Icon, StarIcon, Btn, LinkBtn, Segmented, Field, Toggle, Notice, Dots, Art, Scene, WordPanel, Stars, usePage, Part, ComicPage, PageHead, TourBtn, SoundButton, placeBubble, COMIC_PANEL: PANEL });
+Object.assign(window, { Wearing, Bolt, Pic, CK_SCENES: SCENES, Icon, StarIcon, Btn, LinkBtn, Segmented, Field, Toggle, Notice, Dots, Art, Scene, WordPanel, Stars, usePage, Part, ComicPage, PageHead, TourBtn, SoundButton, useMicReady, placeBubble, COMIC_PANEL: PANEL });

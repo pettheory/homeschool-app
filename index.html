@@ -78,6 +78,15 @@
     let emitted = 0;     // letters emitted from the CURRENT recognition session
     let startedAt = 0;   // when the current session started (ms)
     let quickFails = 0;  // consecutive near-instant ends → mic broken/denied
+    // The mic takes a moment to open (0.2 to 0.5 s in Chrome, longer on some computers), at the
+    // start and again each time a session restarts. Letters said before then are lost, so
+    // nothing may say "listening" until `ready`.
+    let ready = false, told = false;
+    function setReady(v) {
+      if (ready === v) return;
+      ready = v; micLog(v ? 'ready' : 'waiting', v ? 'the mic is open' : 'the mic is opening again');
+      if (v && !told) { told = true; toast((capture && capture.toast) || (isSpelling ? 'Listening… spell out loud (mic stays on)' : 'Listening… read the word out loud')); }
+    }
 
     // ── Optional session capture (privacy-gated) ──────────────────────────────
     // When spelling AND the Mic Console is armed (🐞 open), record the mic audio
@@ -138,6 +147,9 @@
 
     const rec = new SR();
     rec.lang = 'en-US'; rec.interimResults = isSpelling; rec.continuous = isSpelling; rec.maxAlternatives = 1;
+    const opened = () => { if (active) setReady(true); };
+    // Chrome says `start` before the mic is open. The TV app has only `start`, sent once it is.
+    if ('onaudiostart' in rec) rec.onaudiostart = opened; else rec.onstart = opened;
 
     function safeStart() {
       try { startedAt = Date.now(); rec.start(); }
@@ -177,6 +189,7 @@
         if (++quickFails >= 5) { active = false; toast('The mic keeps dropping. Try again, or tap your answer.'); if (window.__micCtl === ctl) window.__micCtl = null; micLog('stop', 'gave up (mic keeps dropping)'); return; }
       } else { quickFails = 0; }
       emitted = 0; // fresh session: results index resets, letters keep appending
+      setReady(false);
       micLog('restart', 'recognizer session ended — restarting (mic stays hot)');
       safeStart();
     };
@@ -184,9 +197,9 @@
     const ctl = {
       stop() { active = false; try { rec.stop(); } catch (e) {} stopCapture(); if (window.__micCtl === ctl) window.__micCtl = null; },
       get active() { return active; },
+      get ready() { return active && ready; },
     };
 
-    toast((capture && capture.toast) || (isSpelling ? 'Listening… spell out loud (mic stays on)' : 'Listening… read the word out loud'));
     safeStart();
     startCapture(); // no-op unless spelling + armed
     window.__micCtl = ctl;
