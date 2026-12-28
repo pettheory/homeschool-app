@@ -34,13 +34,16 @@ export function keptLines(dir, most = 3000) {
 // computer slows down when it does two at once, and the player comes first.
 // `pause`: ms to wait after a line, so a company's limit per minute is left for the player.
 export function makeAhead({ ready, make, pause = () => 0, quiet = 20_000, now = Date.now, wait = (ms) => new Promise((r) => { setTimeout(r, ms).unref?.(); }) }) {
-  let todo = [], running = null, busy = 0, last = -Infinity;
+  let todo = [], running = null, busy = 0, last = -Infinity, fails = 0; // fails: in a row
   async function run() {
     while (todo.length) {
       if (busy || now() - last < quiet) { await wait(2000); continue; }
       const line = todo.shift();
       if (ready(line)) continue;
-      try { await wait(pause(await make(line))); } catch (e) { todo = []; } // no voice works: try again when a page next asks
+      try { const said = await make(line); fails = 0; await wait(pause(said)); } catch (e) {
+        if (++fails >= 5) { todo = []; fails = 0; } // no voice works: try again when a page next asks
+        else { todo.push(line); await wait(60_000); } // a busy computer, most likely
+      }
     }
     running = null;
   }

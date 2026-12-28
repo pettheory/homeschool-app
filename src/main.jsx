@@ -52,4 +52,6 @@ import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 
 createRoot(document.getElementById('root')).render(<App />);
-setTimeout(() => window.VoiceEngine.makeAhead(window.commonLines()), 4000); // after the first page has what it needs
+const makeAhead = () => window.VoiceEngine.makeAhead(window.commonLines());
+setTimeout(makeAhead, 4000); // after the first page has what it needs
+setInterval(makeAhead, 15 * 60_000); // in case the server restarted or gave up; lines already made are skipped

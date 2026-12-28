@@ -64,8 +64,14 @@ describe('making lines ahead of time', () => {
     a.ask(['one']); await new Promise((r) => setTimeout(r, 20));
     expect(made).toEqual([]); finish(); await line; a.ask([]);
   });
-  it('gives up when no voice works', async () => {
+  it('comes back to a line that failed, once the others are made', async () => {
+    let slow = true; const made = [], { a, at } = setup({ make: async (l) => { if (l === 'one' && slow) { slow = false; throw new Error('timeout'); } made.push(l); } }), then = at();
+    await a.ask(['one', 'two']);
+    expect(made).toEqual(['two', 'one']); expect(at() - then).toBeGreaterThanOrEqual(60_000);
+  });
+  it('gives up when no voice works, until it is asked again', async () => {
     let tries = 0; const { a } = setup({ make: async () => { tries++; throw new Error('down'); } });
-    await a.ask(['one', 'two']); expect(tries).toBe(1);
+    await a.ask(['one', 'two']); expect([tries, a.left]).toEqual([5, 0]);
+    await a.ask(['one']); expect(tries).toBe(10);
   });
 });
