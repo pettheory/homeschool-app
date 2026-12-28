@@ -108,13 +108,18 @@ describe('the voice on this computer', () => {
     expect(calls).toEqual(['company', 'local']);
   });
   it('doesn’t make every line wait for Gemini to fail, but tries it again a minute later', async () => {
-    let t = 0; const now = () => t, { calls, fetcher } = two(NO_BILLING, OK);
+    let t = 0; const now = () => t, { calls, fetcher } = two(DOWN, OK);
     await speakOrLocal(ask(3), KEYS, fetcher, now); t = 59000;
-    expect((await speakOrLocal(ask(3), KEYS, fetcher, now)).problem).toMatch(/billing/);
+    expect((await speakOrLocal(ask(3), KEYS, fetcher, now)).problem).toMatch(/reached/);
     expect(calls).toEqual(['company', 'local', 'local']);
     t = 61000; const back = two(OK, OK);
     expect((await speakOrLocal(ask(3), KEYS, back.fetcher, now)).problem).toBeUndefined();
     expect(back.calls).toEqual(['company']);
+  });
+  it('asks less often after a refusal, which only a person can fix', async () => {
+    let t = 0; const now = () => t, { calls, fetcher } = two(NO_BILLING, OK);
+    for (t of [0, 61000, 599000, 601000]) await speakOrLocal(ask(6), KEYS, fetcher, now);
+    expect(calls).toEqual(['company', 'local', 'local', 'local', 'company', 'local']);
   });
   it('covers a missing key and no internet too', async () => {
     expect((await speakOrLocal(ask(4), {}, two(OK, OK).fetcher)).problem).toMatch(/no Gemini key/);

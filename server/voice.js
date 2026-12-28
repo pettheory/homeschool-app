@@ -33,7 +33,7 @@ const friendly = (reason) => (/billing|free tier/i.test(reason) ? 'Google needs 
 // Speaks a line for the game: the chosen voice, or Kokoro if that one fails. `problem` says
 // why it had to. A voice that just failed is left alone for a minute, so every line of a round
 // doesn't wait for it to fail again.
-const REST = 60000;
+const REST = 60000, REFUSED = 600000; // a refusal (no billing, a bad key) needs a person, so it is tried less often
 const failed = new Map(); // model → { until, message }
 export async function speakOrLocal(ask, env = process.env, fetcher = fetch, now = Date.now, say = speak) {
   const { chosen, local } = voiceSettings(env), model = ask.model_id || chosen.model;
@@ -45,7 +45,7 @@ export async function speakOrLocal(ask, env = process.env, fetcher = fetch, now 
       failed.delete(model);
       return said;
     } catch (e) {
-      last = { until: now() + REST, message: e.message, status: e.status };
+      last = { until: now() + ([401, 402, 403].includes(e.status) ? REFUSED : REST), message: e.message, status: e.status };
       failed.set(model, last);
     }
   }
@@ -57,18 +57,31 @@ export async function speakOrLocal(ask, env = process.env, fetcher = fetch, now 
   }
 }
 
-// Keeps the last lines spoken, in memory only, so one that comes round again starts at once and
-// isn't paid for twice (`again` marks those). A line still being made is shared, not made twice.
-export function remember(say, keep = 200) {
+// Which model is being left alone just now, after it failed.
+export const resting = (model, now = Date.now) => now() < (failed.get(model)?.until ?? 0);
+
+// What makes two lines the same sound.
+export function lineKey(ask, env = process.env) {
+  const { chosen, gemini, local, elevenlabs } = voiceSettings(env), model = ask.model_id || chosen.model;
+  const mine = model.startsWith('gemini') ? gemini : model === local.model ? local : elevenlabs;
+  return JSON.stringify([model, ask.voice_id || mine.voice, ask.speed, ask.voice_settings, ask.text]);
+}
+
+// Keeps lines that were spoken, so one that comes round again starts at once and isn't paid for
+// twice (`again` marks those): the last ones in memory, and all of them in `store` (voice-store.js)
+// if there is one. A line still being made is shared, not made twice.
+export function remember(say, keep = 200, store = null) {
   const lines = new Map(); // oldest first
   return async (ask, env, ...rest) => {
-    const key = JSON.stringify([ask.model_id || voiceSettings(env).chosen.model, ask.voice_id, ask.speed, ask.voice_settings, ask.text]);
+    const key = lineKey(ask, env);
     const had = lines.get(key);
     if (had) { lines.delete(key); lines.set(key, had); return { ...await had, again: true }; }
+    const kept = store?.get(key);
+    if (kept) { lines.set(key, Promise.resolve(kept)); if (lines.size > keep) lines.delete(lines.keys().next().value); return { ...kept, again: true }; }
     const made = say(ask, env, ...rest);
     lines.set(key, made);
     if (lines.size > keep) lines.delete(lines.keys().next().value);
-    try { return await made; } catch (e) { lines.delete(key); throw e; }
+    try { const said = await made; store?.set(key, said); return said; } catch (e) { lines.delete(key); throw e; }
   };
 }
 

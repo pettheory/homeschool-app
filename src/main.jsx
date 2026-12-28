@@ -16,6 +16,7 @@ import './lib/eval-policy.js'; // per-mode AI policy: AI may grade reading only,
 import './lib/capture.js'; // session capture & replay helpers (window.Capture)
 import './lib/students.js'; // student profiles: review schedule, round building, progress
 import './lib/play-time.js'; // how long a student practised
+import './lib/lines.js'; // what Bolt says most, made ahead of time
 import './lib/ears.js'; // the page's own microphone, so no letter is lost
 import './lib/remote.js'; // playing with a TV remote, and the Back button
 import './lib/records.js'; // the record of each day: time, words, progress
@@ -51,3 +52,4 @@ import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 
 createRoot(document.getElementById('root')).render(<App />);
+setTimeout(() => window.VoiceEngine.makeAhead(window.commonLines()), 4000); // after the first page has what it needs

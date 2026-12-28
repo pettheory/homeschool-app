@@ -93,5 +93,14 @@
     if (state.config) await ask(text, opts, { prepare: true }).catch(() => {}); // it will be asked for again anyway
   }
 
-  window.VoiceEngine = { speak, prepare, cancel, unlock, subscribe, setVoice, current, ready, state };
+  // Has the server make the common lines while nobody is playing (server/voice-store.js). Not for
+  // another company's voice picked in this browser: that would buy hundreds of lines.
+  async function makeAhead(lines) {
+    await ready;
+    if (!state.config || (state.pick && state.pick.provider !== 'local' && state.pick.model !== state.config.voice?.model)) return;
+    const who = state.pick ? { model_id: state.pick.model, voice_id: state.pick.voice } : {};
+    await fetch('/api/tts/ahead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lines: lines.map((l) => ({ ...l, ...who })) }) }).catch(() => {});
+  }
+
+  window.VoiceEngine = { speak, prepare, makeAhead, cancel, unlock, subscribe, setVoice, current, ready, state };
 })();

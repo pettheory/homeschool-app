@@ -17,6 +17,8 @@ Browser voice tutor that helps a 9–10 yo practise **reading**, **spelling** an
 - `src/lib/voice.js` + `server/voice.js` — Bolt's voice (`window.VoiceEngine` → `/api/tts`): Gemini by
   default; Kokoro on this computer when that fails or by choice; then the browser's voice. Per-browser pick
   (the Voice Lab). Never falls back from one company to another.
+- `src/lib/lines.js` + `server/voice-store.js` — what Bolt says most, made while nobody is playing and kept in `.cache/voice`
+  (safe to delete), so it starts at once. A new fixed line belongs in `lines.js`.
 - `src/lib/judge.js` — reading judge (`window.Judge`), guest rounds only: Gemini via `/api/judge`,
   reconciled with PHON (more-forgiving wins; **PHON stays the authority + fallback**).
 - `src/lib/page-tools.js` — everything Bolt can do on a page (`window.PageTools`): the one tool list

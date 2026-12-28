@@ -8,7 +8,8 @@ import path from 'node:path';
 import { writeCapture, listCaptures } from './capture-store.js';
 import { studentRoutes } from './student-routes.js';
 import { liveRoutes } from './live-routes.js';
-import { speak, speakOrLocal, remember, voiceSettings } from './voice.js';
+import { speak, speakOrLocal, remember, resting, lineKey, voiceSettings } from './voice.js';
+import { keptLines, makeAhead } from './voice-store.js';
 
 dotenv.config();
 
@@ -48,18 +49,37 @@ app.get('/api/config', (_req, res) => {
 // speaks. With stand_in, the voice on this computer takes over if that one fails, and
 // X-Voice-Problem says why; the Voice Lab leaves it out, so it hears what it asked for, made fresh.
 // With prepare, the line is made and kept for when it's needed, and no sound comes back.
-const sayKept = remember(speak);
+const kept = keptLines(process.env.VOICE_CACHE || path.join(process.cwd(), '.cache', 'voice'));
+const sayKept = remember(speak, 200, kept);
+const logVoice = (said, ms) => { if (!said.again) logCall({ service: 'voice', model: said.model, ok: true, ms, ...(said.chars == null ? { usage: said.usage } : { chars: said.chars }) }); };
+const ahead = makeAhead({
+  // While the chosen voice isn't working, having the stand-in's version is enough.
+  ready: (line) => {
+    const { chosen, local } = voiceSettings();
+    return kept.has(lineKey(line)) || (resting(line.model_id || chosen.model) && kept.has(lineKey({ ...line, model_id: local.model, voice_id: local.voice })));
+  },
+  make: async (line) => { const began = Date.now(), said = await speakOrLocal(line, process.env, fetch, Date.now, sayKept); logVoice(said, Date.now() - began); return said; },
+  pause: (said) => (said.again || said.model === voiceSettings().local.model ? 0 : 7000),
+});
+// Body: { lines: [{ text, speed?, model_id?, voice_id? }] }: what the page will want soon. They are made
+// while nobody is playing. Asking again replaces the list; lines already made are skipped.
+app.post('/api/tts/ahead', (req, res) => {
+  const lines = (Array.isArray(req.body?.lines) ? req.body.lines : []).filter((l) => typeof l?.text === 'string' && l.text && l.text.length <= 1000).slice(0, 1500)
+    .map(({ text, speed, model_id, voice_id }) => ({ text, speed, model_id, voice_id }));
+  ahead.ask(lines);
+  res.status(202).json({ asked: lines.length });
+});
 app.post('/api/tts', async (req, res) => {
   const began = Date.now(), text = String(req.body?.text || '').slice(0, 1000);
   if (!text) return res.status(400).json({ error: 'There was nothing to say.' });
   try {
     const ask = { ...req.body, text };
-    const said = await (req.body.stand_in ? speakOrLocal(ask, process.env, fetch, Date.now, sayKept) : speak(ask));
+    const said = await ahead.first(() => (req.body.stand_in ? speakOrLocal(ask, process.env, fetch, Date.now, sayKept) : speak(ask)));
     const ms = Date.now() - began;
     // What was really spoken, by which model, so that is never a guess.
     console.log(`[tts] model=${said.model} voice=${said.voice} ${ms}ms text="${said.text.slice(0, 60)}"${said.again ? ' (kept)' : req.body.prepare ? ' (ahead of time)' : ''}${said.problem ? ` (standing in: ${said.problem})` : ''}`);
     if (said.problem) res.set('X-Voice-Problem', encodeURIComponent(said.problem));
-    if (!said.again) logCall({ service: 'voice', model: said.model, ok: true, ms, ...(said.chars == null ? { usage: said.usage } : { chars: said.chars }) });
+    logVoice(said, ms);
     if (req.body.prepare) return res.status(204).end();
     res.set('Content-Type', said.type).send(said.audio);
   } catch (e) {
