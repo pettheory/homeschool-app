@@ -19,6 +19,8 @@ Browser voice tutor that helps a 9–10 yo practise **reading**, **spelling** an
   (the Voice Lab). Never falls back from one company to another.
 - `src/lib/lines.js` + `server/voice-store.js` — what Bolt says most, made while nobody is playing and kept in `.cache/voice`
   (safe to delete), so it starts at once. A new fixed line belongs in `lines.js`.
+- `src/lib/word-sounds.js` — the reading clues: each word's tricky letters, and its parts written the way Bolt should say them.
+  A new word needs a line there.
 - `src/lib/judge.js` — reading judge (`window.Judge`), guest rounds only: Gemini via `/api/judge`,
   reconciled with PHON (more-forgiving wins; **PHON stays the authority + fallback**).
 - `src/lib/page-tools.js` — everything Bolt can do on a page (`window.PageTools`): the one tool list

@@ -8,6 +8,7 @@
 // 1 · tolerance engine + content + engine profiles (plain JS, load first)
 import './lib/phonetics.js';
 import './lib/words.js';
+import './lib/word-sounds.js'; // how each word sounds, for the reading clues
 import './lib/math.js'; // the math games' questions, checks and listening
 import './lib/word-art.js'; // comic drawings for some of the words
 import './lib/voice.js'; // Bolt's voice: Gemini, or this computer's

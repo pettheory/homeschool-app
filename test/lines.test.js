@@ -4,6 +4,7 @@ import path from 'node:path';
 import '../src/lib/phonetics.js';
 import '../src/lib/words.js';
 import '../src/lib/math.js';
+import { WordSounds } from '../src/lib/word-sounds.js';
 import { ALWAYS, commonLines, spellLine } from '../src/lib/lines.js';
 
 const dir = path.join(import.meta.dirname, '../src/screens');
@@ -17,7 +18,7 @@ describe('the lines made ahead of time', () => {
   });
   it('cover every word and every math question', () => {
     const words = window.WORDS.levels.flatMap((l) => l.words), sums = window.MATH.levels.flatMap((l) => l.words);
-    for (const w of words) for (const text of [spellLine(w, true)[0], spellLine(w, false)[0], `Yes! That’s ${w.word}.`, w.tip]) expect(has(text)).toBe(true);
+    for (const w of words) for (const text of [spellLine(w, true)[0], spellLine(w, false)[0], `Yes! That’s ${w.word}.`, w.tip, WordSounds.of(w.word).clueAloud, WordSounds.of(w.word).aloud]) expect(has(text)).toBe(true);
     for (const q of sums) expect(has(window.MATH.aloud(window.MATH.opening(q)))).toBe(true);
   });
   it('start with what is heard first, once each', () => {

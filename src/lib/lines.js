@@ -1,9 +1,11 @@
 /* lines.js — what Bolt says most (window.commonLines), so it can be made before it's needed:
    the server keeps the sounds (server/voice-store.js). A line that isn't here still works, and is
    kept once it has been said. test/lines.test.js checks these against the screens. */
+import { WordSounds } from './word-sounds.js';
+
 export const ALWAYS = [
   'What shall we play?', 'Can you read this word for me?',
-  'Yes! You read it.', 'That counts! Nicely done.', 'I didn’t quite catch that. Try once more?', 'Not yet. Want to sound it out?',
+  'Yes! You read it.', 'That counts! Nicely done.', 'I didn’t quite catch that. Try once more?', 'Not yet. Want a clue?', 'Not yet. Try it once more.',
   'Not yet. Have another look at the red boxes.', 'Some of those letters sound the same. Which one did you mean?',
   'Great round! Look what you made.', 'Good practice today. Want another go?', 'Tap something to try it on me!',
   'Those two sound alike. Which did you mean?', 'I didn’t catch a number. Try again, or tap it.', 'Got it. Tap Done when you’re ready.',
@@ -31,6 +33,7 @@ export function commonLines(WORDS, MATH) {
     ...ALWAYS.map((t) => [t]),
     ...words.map((w) => spellLine(w, true)), ...sums.map((q) => [MATH.aloud(MATH.opening(q))]),
     ...words.map((w) => [`Yes! That’s ${w.word}.`]), ...sums.map((q) => [MATH.aloud(right(q))]),
+    ...WordSounds.words.flatMap((w) => [[WordSounds.of(w).clueAloud], [WordSounds.of(w).aloud, { speed: 0.85 }]]),
     ...words.map((w) => spellLine(w, false)), ...words.map((w) => [w.tip]),
   ].map(([text, opts]) => ({ text, speed: opts?.speed }));
   return [...new Map(all.map((l) => [JSON.stringify(l), l])).values()];
