@@ -1,5 +1,5 @@
 /* round.jsx — what every word in a round shares: the header (who's playing,
-   how far they are), the big two-part panel, and the row underneath. Used by spelling.jsx, reading.jsx
+   how far they are), the big two-part panel, the row underneath, and the Next button. Used by spelling.jsx, reading.jsx
    and math-kit.jsx. */
 import React from 'react';
 
@@ -70,8 +70,38 @@ function RoundPanel({ left, says, mood, win, children }) {
   );
 }
 
+// After a right answer the next question comes by itself. Next goes there at once, and fills up to
+// show how long is left. It waits for Bolt to finish his line, and while a card or the tour is
+// open; pressing anything else starts the wait again.
+const WAIT = 5000, MOST = 12000; // ms: the wait, and the longest Bolt can stretch it
+const elsewhere = () => document.hidden || window.PageTools.spot.step >= 0 || !!document.querySelector('.ck [role="dialog"]');
+const talking = () => (window.Live?.on ? window.Live.state.speaking : window.VoiceEngine.talking());
+function NextBtn({ onNext }) {
+  const { CK, Btn } = window;
+  const [waited, setWaited] = React.useState(0);
+  const now = React.useRef({}).current;
+  now.go = () => { if (!now.gone) { now.gone = true; onNext(); } };
+  React.useEffect(() => {
+    let ms = 0, last = Date.now();
+    const again = () => { ms = 0; setWaited(0); };
+    const timer = setInterval(() => {
+      const step = Date.now() - last; last += step;
+      if (elsewhere()) return;
+      ms += Math.min(step, 500); setWaited(ms); // a TV that was asleep doesn't skip ahead
+      if (ms >= WAIT && (ms >= MOST || !talking())) now.go();
+    }, 200);
+    window.addEventListener('keydown', again); window.addEventListener('pointerdown', again);
+    return () => { clearInterval(timer); window.removeEventListener('keydown', again); window.removeEventListener('pointerdown', again); };
+  }, []);
+  return (
+    <Btn bg={CK.red} fg="#fff" h={92} size={28} tool="next_word" autoFocus onClick={() => now.go()} style={{ position: 'relative' }}>
+      Next<span aria-hidden="true" style={{ position: 'absolute', left: 0, bottom: 0, height: 11, width: `${Math.min(100, waited / WAIT * 100)}%`, background: CK.yellow, transition: 'width .2s linear' }} />
+    </Btn>
+  );
+}
+
 const ROW = { position: 'absolute', top: 614, height: 150 };
 // The header's buttons once an answer is right: leaving then still counts it, as Next would.
 const counted = (hud, won, next) => (won ? { ...hud, onExit: () => { next(); hud.onExit(); }, onSwitch: () => { next(); hud.onSwitch(); } } : hud);
 
-Object.assign(window, { counted, RoundHeader, headerParts, RoundPanel, WinBadge, ROUND_ROW: ROW });
+Object.assign(window, { counted, NextBtn, RoundHeader, headerParts, RoundPanel, WinBadge, ROUND_ROW: ROW });

@@ -31,12 +31,14 @@
   }
 
   // `turn` goes up with every line, so a slow answer can't talk over a newer one.
-  let turn = 0, playing = null;
+  let turn = 0, playing = null, coming = false; // coming: a line was asked for and hasn't started
   function cancel() {
-    turn++;
+    turn++; coming = false;
     try { speechSynthesis.cancel(); } catch (e) {}
     if (playing) { playing.pause(); playing = null; }
   }
+
+  const talking = () => coming || !!playing || !!window.speechSynthesis?.speaking;
 
   function browserVoice() {
     const all = speechSynthesis.getVoices();
@@ -65,13 +67,14 @@
     const url = URL.createObjectURL(sound), audio = new Audio(url);
     playing = audio;
     audio.onended = audio.onerror = () => { URL.revokeObjectURL(url); if (playing === audio) playing = null; };
-    try { await audio.play(); } catch (e) { if (mine === turn) throw e; } // stopped on purpose isn't a failure
+    try { await audio.play(); } catch (e) { if (mine === turn) { playing = null; throw e; } } // stopped on purpose isn't a failure
   }
 
   async function speak(text, opts = {}) {
     if (!text || window.__soundOn === false) return;
     cancel();
     const mine = turn;
+    coming = true;
     await ready;
     if (mine !== turn) return;
     try {
@@ -82,7 +85,7 @@
       console.warn('[voice] using the browser’s voice:', e.message);
       setProblem(e.message);
       if (mine === turn) browserSay(text, opts);
-    }
+    } finally { if (mine === turn) coming = false; }
   }
 
   // Has the server make a line early, so it starts at once when its turn comes. The line being
@@ -103,5 +106,5 @@
     await fetch('api/tts/ahead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lines: lines.map((l) => ({ ...l, ...who })) }) }).catch(() => {});
   }
 
-  window.VoiceEngine = { speak, prepare, makeAhead, cancel, unlock, subscribe, setVoice, current, ready, state };
+  window.VoiceEngine = { speak, prepare, makeAhead, cancel, talking, unlock, subscribe, setVoice, current, ready, state };
 })();

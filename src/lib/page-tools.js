@@ -37,7 +37,7 @@ export const TOOLS = [
   { name: 'stop_jumping', description: 'Frog jumps: go straight to the answer boxes, when the player knows it already.', parameters: none },
   { name: 'give_money', description: 'Corner shop: give one coin or bill from the till.', parameters: args({ cents: { type: 'integer', description: 'Its value in cents: 25 for a quarter, 100 for a dollar.' } }) },
   { name: 'take_back_money', description: 'Corner shop: take one coin or bill back.', parameters: args({ cents: { type: 'integer', description: 'Its value in cents.' } }) },
-  { name: 'next_word', description: 'Go to the next word or question once this one is finished.', parameters: none },
+  { name: 'next_word', description: 'Go to the next word or question at once when this one is finished. It also comes by itself after a few seconds.', parameters: none },
   { name: 'skip_word', description: 'Leave this word or question for another day.', parameters: none },
   { name: 'end_round', description: 'Finish the round now and see the results.', parameters: none },
   { name: 'start_round', description: 'Start a new round with the current choices.', parameters: none },

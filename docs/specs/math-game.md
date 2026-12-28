@@ -26,6 +26,8 @@ review and records as reading and spelling. All three concepts are built (owner'
   one of a pair is heard and the other is the answer, Bolt asks "Which did you mean?" (as with B and P).
   Any other number is written down as heard, and nothing is checked until Done.
 - Every answer can be spoken, tapped or typed. No timer.
+- After a right answer, in every game, the next question comes by itself after 5 seconds. Next goes there at once.
+  It waits for Bolt to finish his line and for an open card or the tour, and starts again when anything is pressed.
 - A wrong answer shows where to look, not the answer. "Hint", "Show me" and "Skip it" appear only after a miss.
 - Math has its own level, 1 to 6, set by a grown-up. Levels are suggested, never changed by themselves.
   A student made before math starts at the level a new student of that age would get.

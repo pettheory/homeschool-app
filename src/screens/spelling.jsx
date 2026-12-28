@@ -199,7 +199,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
       { id: 'hear', about: 'Tap here and I’ll say the word again. Ask as many times as you like.' },
       { id: 'boxes', about: 'The word goes in these boxes. Tap a box to take a letter back.' },
       ...(spelling ? [{ id: 'letters', about: 'Pick letters here, or say them out loud. Careful, some don’t belong!' }] : []),
-      { id: 'done', about: won ? 'Tap Next for another word.' : 'Tap Done when it looks right to you. There’s no timer.' },
+      { id: 'done', about: won ? 'The next word comes by itself. Tap Next to go now.' : 'Tap Done when it looks right to you. There’s no timer.' },
       ...window.headerParts(hud, false),
       ...(spelling && !live ? [{ id: 'mic' }] : []), ...(phase === 'confirm' ? [{ id: 'choices' }] : []),
     ],
@@ -283,7 +283,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
         </div>
       )}
       <Part id="done" style={{ ...window.ROUND_ROW, left: 994, width: 248, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-        {won ? <Btn bg={CK.red} fg="#fff" h={92} size={28} tool="next_word" autoFocus onClick={next}>Next</Btn>
+        {won ? <window.NextBtn onNext={next} />
           : <Btn bg={CK.red} fg="#fff" h={92} size={28} tool="check_answer" data-ready={placed === target.length ? '' : undefined} disabled={!spelling || !placed} onClick={check}>Done</Btn>}
         {spelling && placed > 1 && <LinkBtn tool="clear_letters" size={18} style={{ marginTop: 6, marginBottom: -14 }} onClick={startOver}>Start over</LinkBtn>}
       </Part>

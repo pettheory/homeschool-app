@@ -54,7 +54,7 @@ function ShopScreen({ word: q, config, hud, onResult }) {
       { id: 'clue', about: `This costs ${M.money(q.price)}, and they gave you ${M.money(q.paid)}.` },
       { id: 'change', about: `Count up from the price. When this bar is full, you’re at ${M.money(q.paid)}. Tap a coin here to take it back.` },
       ...(m.won ? [] : [{ id: 'till', about: 'Tap money here to give it, or say it, like “two quarters”.' }]),
-      { id: 'done', about: m.won ? 'Tap Next for another one.' : 'Tap Done when the change is right. There’s no timer.' },
+      { id: 'done', about: m.won ? 'The next one comes by itself. Tap Next to go now.' : 'Tap Done when the change is right. There’s no timer.' },
       { id: 'hear', about: 'Tap here to hear the question again.', tour: false },
       ...window.headerParts(hud, false), ...(m.phase === 'play' && !m.live ? [{ id: 'mic' }] : []),
     ],

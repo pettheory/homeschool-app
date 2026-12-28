@@ -167,7 +167,7 @@ function DoneButton({ m, ready, full = m.put.length >= m.size }) {
   const { CK, Btn, Part } = window;
   return (
     <Part id="done" style={{ ...window.ROUND_ROW, left: 994, width: 248, display: 'grid', placeItems: 'center' }}>
-      {m.won ? <Btn bg={CK.red} fg="#fff" h={92} size={28} tool="next_word" autoFocus onClick={m.next}>Next</Btn>
+      {m.won ? <window.NextBtn onNext={m.next} />
         : <Btn bg={CK.red} fg="#fff" h={92} size={28} tool="check_answer" data-ready={full ? '' : undefined} disabled={!ready || m.phase !== 'play'} onClick={m.check}>Done</Btn>}
     </Part>
   );

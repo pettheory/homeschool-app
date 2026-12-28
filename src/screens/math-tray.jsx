@@ -46,7 +46,7 @@ function TrayScreen({ word: q, config, hud, onResult }) {
       ...(m.won ? [] : [{ id: 'cuts', about: 'Tap an arrow to cut the tray into two easier pieces. Tap it again to join them.' }]),
       { id: 'answer', about: 'Your answer goes in these boxes.' },
       ...(m.phase === 'play' ? [{ id: 'numbers', about: 'Tap the numbers here, or say the answer out loud.' }] : []),
-      { id: 'done', about: m.won ? 'Tap Next for another one.' : 'Tap Done when it looks right to you. There’s no timer.' },
+      { id: 'done', about: m.won ? 'The next one comes by itself. Tap Next to go now.' : 'Tap Done when it looks right to you. There’s no timer.' },
       { id: 'hear', about: 'Tap here to hear the question again.', tour: false },
       ...window.headerParts(hud, false), ...(m.phase === 'ask' ? [{ id: 'choices' }] : []), ...(m.phase === 'play' && !m.live ? [{ id: 'mic' }] : []),
     ],

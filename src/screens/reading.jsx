@@ -131,7 +131,7 @@ function ReadingScreen({ word, config, hud, onResult }) {
         </>))}
       </div>
       <Part id="done" style={{ ...window.ROUND_ROW, left: 994, width: 248, display: 'grid', placeItems: 'center' }}>
-        {won ? <Btn bg={CK.red} fg="#fff" h={92} size={28} tool="next_word" autoFocus onClick={next}>Next</Btn>
+        {won ? <window.NextBtn onNext={next} />
           : tries > 0 && <LinkBtn tool="skip_word" size={20} onClick={skip}>Come back to it later</LinkBtn>}
       </Part>
 
