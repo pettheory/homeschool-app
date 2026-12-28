@@ -70,6 +70,8 @@ function SpellingScreen({ word, config, hud, onResult }) {
   const hinted = React.useRef(false);
   const gated = React.useRef(false); // the sound-alike question was needed
   const micSession = React.useRef(0);
+  const [way, setWay] = React.useState(window.HomeEars.way); // who listens: the home computer, or this device
+  const attempt = React.useRef({ heard: [], waits: [], missed: 0 }); // for comparing the two
   // Refs are the source of truth so back-to-back letters and "done" never see a stale row.
   const entriesRef = React.useRef([]), phaseRef = React.useRef('spell');
   const go = (p) => { phaseRef.current = p; setPhase(p); };
@@ -78,7 +80,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
   const tell = (text, spoken = text) => { setSays(text); window.ttsSay(spoken); };
 
   const sayWord = (intro) => window.ttsSay(...window.spellLine(word, intro));
-  React.useEffect(() => { sayWord(true); return () => { stopMic(); clearTimers(); }; }, []);
+  React.useEffect(() => { sayWord(true); return () => { stopMic(); noteTry(); clearTimers(); }; }, []);
 
   // ── Letters. Every source ends up here. ────────────────────────────────────
   const addLetter = (L, source, block) => {
@@ -89,7 +91,12 @@ function SpellingScreen({ word, config, hud, onResult }) {
     setSays(moved[0] === null && source === 'voice' ? MISSED : ASK);
   };
   const takeBack = (i) => { if (phaseRef.current === 'spell') { update(Bank.remove(entriesRef.current, i)); setSays(ASK); } };
-  const startOver = () => { clearTimers(); micSession.current++; if (micOn) startMic(); update([]); setSuspects([]); go('spell'); setSays(ASK); };
+  const noteTry = () => {
+    const t = attempt.current; attempt.current = { heard: [], waits: [], missed: 0 };
+    if (t.heard.length || t.missed) window.HomeEars.note({ way: t.way, word: word.word, ...t });
+  };
+  const switchWay = () => { stopMic(); noteTry(); window.HomeEars.way = way === 'home' ? 'own' : 'home'; setWay(window.HomeEars.way); };
+  const startOver = () => { noteTry(); clearTimers(); micSession.current++; if (micOn) startMic(); update([]); setSuspects([]); go('spell'); setSays(ASK); };
 
   // Real mic: stays continuously hot (see window.startRealMic in index.html). Each start is
   // its own session, so words still in the recognizer when a child starts over are dropped.
@@ -97,13 +104,18 @@ function SpellingScreen({ word, config, hud, onResult }) {
   const handlers = React.useRef({});
   function startMic() {
     const session = ++micSession.current;
+    attempt.current.way = window.HomeEars.way;
     const cap = { armed: micDebug, word: word.word, getTiles: () => entriesRef.current.filter(Boolean).map((e) => e.letter),
       // One letter on its own can sound like a word (F like "laugh"). Say so, rather than leave it out in silence.
-      onUnclear: (text) => { if (session === micSession.current && phaseRef.current === 'spell' && text.split(' ').length < 3 && window.PHON.norm(text) !== window.PHON.norm(word.word)) setSays('I missed that one. Say it again, or tap it.'); },
+      onUnclear: (text) => { if (session === micSession.current) attempt.current.missed++; if (session === micSession.current && phaseRef.current === 'spell' && text.split(' ').length < 3 && window.PHON.norm(text) !== window.PHON.norm(word.word)) setSays('I missed that one. Say it again, or tap it.'); },
       isFull: () => Bank.isFull(target, entriesRef.current),
       // On a TV the mic turns itself off when nobody is talking.
       onQuiet: () => { const now = entriesRef.current; if (session === micSession.current && phaseRef.current === 'spell') setSays(Bank.isFull(target, now) ? 'Tap Done when it looks right.' : now[0] === null ? 'I missed the first letter. Tap “Say it” and tell me, or pick it below.' : QUIET); } };
-    const ctl = window.startRealMic((L) => { if (session === micSession.current) handlers.current.addLetter(L, 'voice'); }, true, cap);
+    const ctl = window.startRealMic((L) => {
+      if (session !== micSession.current) return;
+      attempt.current.heard.push(L); attempt.current.waits.push(window.HomeEars.way === 'home' ? window.HomeEars.wait : 0);
+      handlers.current.addLetter(L, 'voice');
+    }, true, cap);
     setMicOn(!!ctl);
     if (ctl) setSays(WAIT);
   }
@@ -113,7 +125,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
   }, [micReady]);
   React.useEffect(() => { if (live && micOn) stopMic(); }, [live]); // the conversation has the mic now
   React.useEffect(() => { // the recognizer can also give up by itself
-    const on = () => { if (!window.__micCtl) setMicOn(false); };
+    const on = () => { if (!window.__micCtl) setMicOn(false); setWay(window.HomeEars.way); };
     window.addEventListener('miclog', on);
     return () => window.removeEventListener('miclog', on);
   }, []);
@@ -127,7 +139,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
       tell(`Not yet. There are ${n} boxes to fill.`);
       return { result: 'not finished', boxes: n };
     }
-    stopMic();
+    stopMic(); noteTry();
     return settle(Bank.grade(target, answer));
   }
   function settle(d) {
@@ -280,7 +292,8 @@ function SpellingScreen({ word, config, hud, onResult }) {
         </Part>
       ) : !won && (
         <div style={{ ...window.ROUND_ROW, left: 32, width: 940, display: 'flex', alignItems: 'center', gap: 26 }}>
-          {!live && <Part id="mic"><Btn h={84} pad={18} size={20} bg={!micOn ? CK.paper : micReady ? CK.red : CK.yellow} fg={micOn && micReady ? '#fff' : CK.ink} aria-pressed={micOn} onClick={micOn ? stopMic : startMic}><Icon name="mic" />{!micOn ? 'Say it' : micReady ? 'Stop' : 'Wait…'}</Btn></Part>}
+          {!live && <Part id="mic"><Btn h={84} pad={18} size={20} bg={!micOn ? CK.paper : micReady ? CK.red : CK.yellow} fg={micOn && micReady ? '#fff' : CK.ink} aria-pressed={micOn} onClick={micOn ? stopMic : startMic}><Icon name="mic" />{!micOn ? 'Say it' : micReady ? 'Stop' : 'Wait…'}</Btn>
+            {window.HomeEars.comparing && <div style={{ textAlign: 'center' }}><LinkBtn size={16} style={{ marginTop: 6, marginBottom: -14 }} onClick={switchWay}>{way === 'home' ? 'Ears: home computer' : window.FamilyOSEars ? 'Ears: this TV' : 'Ears: this browser'}</LinkBtn></div>}</Part>}
           <Part id="letters" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 14px', maxWidth: 760, padding: 4 }}>
             {bank.map((b) => <LetterBlock key={b.id} letter={b.letter} used={usedBlocks.has(b.id)} w={twoRows ? 70 : 76} h={twoRows ? 62 : 84} onPick={() => addLetter(b.letter, 'hand', b.id)} />)}
           </Part>

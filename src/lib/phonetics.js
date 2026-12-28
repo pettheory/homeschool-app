@@ -87,12 +87,12 @@
   }
   // Parse a free-text transcript ("B for ball, U, double-u…") into letters,
   // honouring the "<letter> for/as in <word>" pattern (we take the letter).
-  function parseLetters(transcript) {
-    if (!transcript) return [];
-    const cleaned = transcript
+  const tidy = (transcript) => transcript
       .replace(/\b([a-z]+)\s+(?:for|as in)\s+[a-z]+/gi, ' $1 ') // "b for ball" -> "b"
       .replace(/\bdouble[\s-]+(?:you|u)\b/gi, 'double-u'); // normalise "double u" variants before split
-    const out = [];
+  function parseLetters(transcript) {
+    if (!transcript) return [];
+    const cleaned = tidy(transcript), out = [];
     // split on whitespace / commas / dots but NOT hyphens (preserves "double-u")
     for (const tok of cleaned.split(/[\s,.]+/)) {
       const glued = gluedLetters(tok), L = !glued && spokenToLetter(tok);
@@ -103,10 +103,13 @@
 
   // The recognizer's guesses for one stretch of speech, best first. Quick spelling often comes
   // back as the word itself ("train") with the letters second, so the first guess that is
-  // nothing but letters wins. Otherwise: whatever letters the best guess has.
+  // nothing but letters wins. Otherwise: whatever letters the best guess has, unless it is mostly
+  // words: then somebody is talking ("Mom, can I have a snack?"), not spelling I and A.
   function lettersFrom(guesses) {
     const only = guesses.map((g) => [parseLetters(g), g]).find(([got, g]) => got.length && got.length >= g.trim().split(/[\s,.]+/).filter(Boolean).length);
-    return only ? only[0] : parseLetters(guesses[0]);
+    if (only) return only[0];
+    const got = parseLetters(guesses[0]), words = tidy(guesses[0] || '').split(/[\s,.?!]+/).filter(Boolean).length;
+    return words > 3 && got.length * 2 < words ? [] : got;
   }
 
   // ── String helpers ─────────────────────────────────────────────────────

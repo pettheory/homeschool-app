@@ -20,6 +20,7 @@ import './lib/play-time.js'; // how long a student practised
 import './lib/family.js'; // opened from a child's page in FamilyOS?
 import './lib/lines.js'; // what Bolt says most, made ahead of time
 import './lib/ears.js'; // the page's own microphone, so no letter is lost
+import './lib/home-ears.js'; // spelling heard by the home computer
 import './lib/remote.js'; // playing with a TV remote, and the Back button
 import './lib/records.js'; // the record of each day: time, words, progress
 import './lib/letter-bank.js'; // letter blocks + source-aware spelling verdicts

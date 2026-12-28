@@ -1,6 +1,7 @@
 /* family.js — Word Lab opened from a child's own page in FamilyOS, at /learn/:kid/.
    FamilyOS's home server passes those pages on to this door, with a key that proves it is the one
-   asking. A child's address reaches only what a child's page needs: their own records and Bolt's voice. Everything else (other students, AI
+   asking. A child's address reaches only what a child's page needs: their own records, Bolt's voice and
+   the letter reader. Everything else (other students, AI
    conversations, costs, recordings) is only on Word Lab's own address.
    See docs/specs/familyos.md. */
 import express from 'express';
@@ -10,7 +11,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { studentStore, BadInput, NotFound, MAX_STUDENTS } from './student-store.js';
 
 const digest = (s) => createHash('sha256').update(String(s)).digest();
-const OPEN = new Set(['GET /api/config', 'POST /api/tts', 'POST /api/tts/ahead']);
+const OPEN = new Set(['GET /api/config', 'POST /api/tts', 'POST /api/tts/ahead', 'POST /api/hear', 'POST /api/hear/notes']);
 const OWN = /^\/api\/students\/([a-f0-9]{12})(\/(?:attempts|purchases|time))?$/;
 
 // `app` is Word Lab's own server, `students` the records folder, `pages` the built app (npm run build).

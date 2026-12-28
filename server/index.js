@@ -9,6 +9,7 @@ import { writeCapture, listCaptures } from './capture-store.js';
 import { studentRoutes } from './student-routes.js';
 import { liveRoutes } from './live-routes.js';
 import { familyDoor } from './family.js';
+import { hearing } from './hear.js';
 import { speak, speakOrLocal, remember, resting, lineKey, voiceSettings } from './voice.js';
 import { keptLines, makeAhead } from './voice-store.js';
 
@@ -20,6 +21,9 @@ app.use(express.json({ limit: '25mb' }));
 // ── Talking with Bolt (OpenAI or Gemini) + the log of AI use and its cost ────
 const live = liveRoutes(path.join(process.cwd(), '.data', 'live'));
 app.use('/api/live', live.router);
+// ── Spelling heard by this computer instead of the TV's recognizer ───────────
+const hear = hearing({ url: process.env.HEAR_URL, compare: process.env.HEAR_COMPARE === '1', notes: path.join(process.cwd(), '.data', 'hear', 'compare.jsonl') });
+app.use('/api/hear', hear.router);
 // Logging must never break the thing it measures.
 const logCall = (call) => { try { live.store.call(call); } catch (e) { console.error('[live] could not log a call:', e.message); } };
 
@@ -30,10 +34,11 @@ const judgeModel = () => process.env.TEXT_PROCESSING_MODEL || 'gemini-3.5-flash-
 app.get('/api/health', (_req, res) => res.json({ ok: true, time: new Date().toISOString(), service: 'word-lab' }));
 
 // ── Config: which engine is active + which keys are present (never the keys) ──
-app.get('/api/config', (_req, res) => {
+app.get('/api/config', async (_req, res) => {
   const { chosen, local } = voiceSettings();
   res.json({
     textProcessingModel: judgeModel(),
+    hear: { ready: await hear.ready(), compare: hear.compare }, // can this computer listen to spelling?
     voice: chosen, // who speaks for Bolt: { provider, model, voice, ready }
     keys: {
       openai: !!process.env.OPENAI_API_KEY,

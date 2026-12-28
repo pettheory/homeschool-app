@@ -68,8 +68,10 @@
   // e.g. "B" popping up only after the child said "E". Final-only costs a short beat
   // (Chrome finalizes on a brief pause) but every letter lands once, correctly ordered.
   // Interim text still streams to the Mic Console for visibility.
+  // Spelling can also be heard by the home computer (src/lib/home-ears.js), in the same way.
   window.startRealMic = function (cb, isSpelling, capture) {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const home = !!(isSpelling && window.HomeEars && window.HomeEars.way === 'home');
+    const SR = home ? window.HomeEars.Recognizer : window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { toast('This browser can’t listen. Try Chrome, or tap your answer.'); return null; }
     if (window.__micCtl) { try { window.__micCtl.stop(); } catch (e) {} } // only one mic at a time
     window.VoiceEngine.cancel(); // Bolt stops talking, or the mic hears him
@@ -151,7 +153,7 @@
     rec.lang = 'en-US'; rec.interimResults = isSpelling; rec.continuous = isSpelling; rec.maxAlternatives = isSpelling ? 5 : 1;
     // On a TV each slow letter is a guess of its own: say that letters are coming. (Chrome refuses
     // hints in its usual recognizer, so only the TV app is told.)
-    if (isSpelling && window.FamilyOSEars) rec.phrases = Array.from('abcdefghijklmnopqrstuvwxyz', (phrase) => ({ phrase, boost: 5 }));
+    if (isSpelling && window.FamilyOSEars && !home) rec.phrases = Array.from('abcdefghijklmnopqrstuvwxyz', (phrase) => ({ phrase, boost: 5 }));
     let ours = !!(window.Ears && window.Ears.fits(rec)), heardAt = 0;
     const opened = () => { if (active) setReady(true); };
     // Chrome says `start` before the mic is open. The TV app has only `start`, sent once it is.
@@ -200,6 +202,8 @@
     rec.onend = function () {
       // Reading is one-shot; spelling keeps the mic hot.
       ended();
+      // The home computer stopped answering: this device listens instead, from now on.
+      if (home && active && window.HomeEars.way !== 'home') { active = false; micLog('stop', 'the home computer isn’t answering'); window.__micCtl = null; window.startRealMic(cb, isSpelling, capture); return; }
       if (!isSpelling || !active) { const mine = window.__micCtl === ctl; if (active && ours) window.Ears.rest(); active = false; if (mine) window.__micCtl = null; micLog('stop', 'mic off'); return; }
       // Bail out if the recognizer keeps dying instantly (broken/denied mic) instead of looping forever.
       if (Date.now() - startedAt < 500) {

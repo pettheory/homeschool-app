@@ -67,9 +67,9 @@ describe('every control in the guest game has a tool', () => {
   const src = (f) => fs.readFileSync(path.join(import.meta.dirname, '../src/screens', f), 'utf8');
   const names = TOOLS.map((t) => t.name);
   const screens = ['spelling.jsx', 'reading.jsx', 'finish.jsx', 'round.jsx', 'cards.jsx', 'setup.jsx', 'math-kit.jsx', 'math-tray.jsx', 'math-frog.jsx', 'math-shop.jsx', 'comic-kit.jsx'];
-  // The mic is replaced by the conversation itself; the shop is only for students, whose rounds
+  // The mic, and who listens to it, are replaced by the conversation itself; the shop is only for students, whose rounds
   // have no live conversation; saving again is only offered to them too.
-  const EXEMPT = /startMic|onShop|onRetrySave|onClick=\{\(\) => onChange\(/; // the last: shared parts, whose users say the tool
+  const EXEMPT = /startMic|switchWay|onShop|onRetrySave|onClick=\{\(\) => onChange\(/; // the last: shared parts, whose users say the tool
   it.each(screens)('%s', (f) => {
     const code = src(f);
     for (const [, name] of code.matchAll(/(?:data-)?tool="(\w+)"/g)) expect(names).toContain(name);

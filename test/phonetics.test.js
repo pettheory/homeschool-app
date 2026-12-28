@@ -32,6 +32,9 @@ describe('tolerance engine — parseLetters', () => {
     expect(PHON.lettersFrom(['r i e n d', 'are i e n d']).join('')).toBe('RIEND');
     expect(PHON.lettersFrom(['friend', 'a friend', 'the friend'])).toEqual([]);
     expect(PHON.lettersFrom(['laugh', 'enough'])).toEqual([]);
+    expect(PHON.lettersFrom(['Mom, can I have a snack?'])).toEqual([]); // talking, not spelling
+    expect(PHON.lettersFrom(['b for ball, e for egg, d for dog']).join('')).toBe('BED');
+    expect(PHON.lettersFrom(['um, k']).join('')).toBe('K');
   });
   it.each(['train', 'Train', 'hmm', 'because', 'ok'])('but a word that was said is not spelling: %s', (heard) => {
     expect(PHON.parseLetters(heard)).toEqual([]);
