@@ -22,7 +22,7 @@
   // Who speaks now: the pick, or the choice in .env.
   const current = () => state.pick || state.config?.voice || null;
 
-  const ready = fetch('/api/config').then((r) => (r.ok ? r.json() : null)).then((c) => { state.config = c; }, () => {}); // no server: the browser's voice
+  const ready = fetch('api/config').then((r) => (r.ok ? r.json() : null)).then((c) => { state.config = c; }, () => {}); // no server: the browser's voice
 
   // Run inside a click, or the browser may block the first line.
   let audioCtx = null;
@@ -54,7 +54,7 @@
   let asked = Promise.resolve(); // the newest line on its way
   const ask = (text, { speed }, more) => {
     const p = state.pick;
-    return fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, speed, stand_in: true, ...(p && { model_id: p.model, voice_id: p.voice }), ...more }) });
+    return fetch('api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, speed, stand_in: true, ...(p && { model_id: p.model, voice_id: p.voice }), ...more }) });
   };
   async function serverSay(text, opts, mine) {
     const r = await (asked = ask(text, opts));
@@ -78,6 +78,7 @@
       if (!state.config) throw new Error('Bolt’s voice server isn’t running.');
       await serverSay(text, opts, mine);
     } catch (e) {
+      if (e.name === 'NotAllowedError') return; // nothing has been pressed yet, so the browser wants quiet
       console.warn('[voice] using the browser’s voice:', e.message);
       setProblem(e.message);
       if (mine === turn) browserSay(text, opts);
@@ -99,7 +100,7 @@
     await ready;
     if (!state.config || (state.pick && state.pick.provider !== 'local' && state.pick.model !== state.config.voice?.model)) return;
     const who = state.pick ? { model_id: state.pick.model, voice_id: state.pick.voice } : {};
-    await fetch('/api/tts/ahead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lines: lines.map((l) => ({ ...l, ...who })) }) }).catch(() => {});
+    await fetch('api/tts/ahead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lines: lines.map((l) => ({ ...l, ...who })) }) }).catch(() => {});
   }
 
   window.VoiceEngine = { speak, prepare, makeAhead, cancel, unlock, subscribe, setVoice, current, ready, state };

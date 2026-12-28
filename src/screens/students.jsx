@@ -118,6 +118,7 @@ function StudentForm({ student, onSaved, onArchived, onCancel }) {
         </div>
         <div style={{ marginTop: 22, display: 'flex', alignItems: 'center', gap: 16 }}>
           <Btn type="submit" bg={CK.red} fg="#fff" h={74} size={25} pad={34} disabled={busy || !form.name.trim()}>{student ? 'Save changes' : 'Add student'}</Btn>
+          {student?.familyId && !confirming && <p style={{ fontSize: 18 }}>Opens from FamilyOS. <LinkBtn size={18} disabled={busy} onClick={() => attempt(async () => onSaved(await S.api.update(student.id, { familyId: null })))}>Disconnect</LinkBtn></p>}
           {student && (confirming ? (
             <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 14 }}>
               <p style={{ width: 400, fontSize: 17, lineHeight: 1.4 }}>Remove {student.name}? Their progress is kept in a folder on this computer.</p>

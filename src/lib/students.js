@@ -105,7 +105,7 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
   }
 
   async function call(path, method = 'GET', body, more) {
-    const r = await fetch(`/api/students${path}`, {
+    const r = await fetch(`api/students${path}`, {
       method,
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined,

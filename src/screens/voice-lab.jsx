@@ -54,7 +54,7 @@ function VoiceLabScreen({ onBack }) {
     const note = (r) => setResults((all) => ({ ...all, [v.id]: r })), began = performance.now();
     note({ loading: true });
     try {
-      const r = await fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice_id: v.id, model_id: model, speed }) });
+      const r = await fetch('api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice_id: v.id, model_id: model, speed }) });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `The server answered ${r.status}.`);
       const url = URL.createObjectURL(await r.blob()), a = new Audio(url);
       note({ ms: performance.now() - began });

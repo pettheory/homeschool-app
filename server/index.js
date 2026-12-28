@@ -8,6 +8,7 @@ import path from 'node:path';
 import { writeCapture, listCaptures } from './capture-store.js';
 import { studentRoutes } from './student-routes.js';
 import { liveRoutes } from './live-routes.js';
+import { familyDoor } from './family.js';
 import { speak, speakOrLocal, remember, resting, lineKey, voiceSettings } from './voice.js';
 import { keptLines, makeAhead } from './voice-store.js';
 
@@ -203,3 +204,13 @@ app.post('/api/judge', async (req, res) => {
 const PORT = process.env.SERVER_PORT || 3001;
 // This computer only. The browser reaches it through the Vite proxy, on the same origin.
 app.listen(PORT, '127.0.0.1', () => console.log(`[server] Word Lab backend on http://localhost:${PORT}`));
+
+// ── Opened from FamilyOS, only once there is a key (server/family.js) ────────
+if (process.env.FAMILYOS_KEY) {
+  const port = process.env.FAMILYOS_PORT || 2420;
+  familyDoor({
+    key: process.env.FAMILYOS_KEY, hub: (process.env.FAMILYOS_URL || 'http://127.0.0.1:2415').replace(/\/+$/, ''), app,
+    students: path.join(process.cwd(), '.data', 'students'), pages: path.join(process.cwd(), 'dist'),
+  }).listen(port, '127.0.0.1', () => console.log(`[family] open to FamilyOS on port ${port}`))
+    .on('error', (e) => console.error('[family] not open to FamilyOS:', e.message)); // Word Lab itself still runs
+}

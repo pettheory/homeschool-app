@@ -7,7 +7,7 @@ beforeEach(async () => {
   asks = [];
   vi.resetModules();
   window.__soundOn = true;
-  window.fetch = globalThis.fetch = (url, o) => (url === '/api/config'
+  window.fetch = globalThis.fetch = (url, o) => (url === 'api/config'
     ? Promise.resolve({ ok: true, json: async () => ({ voice: { provider: 'gemini' } }) })
     : new Promise((answer, refuse) => asks.push({ ...JSON.parse(o.body), answer: () => answer({ ok: true, headers: new Headers(), blob: async () => new Blob(['x']) }), refuse })));
   URL.createObjectURL = () => 'blob:x'; URL.revokeObjectURL = () => {};

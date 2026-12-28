@@ -25,7 +25,7 @@
   // ── One-time probe: is a judge key actually present for the active model? ──
   const ready = (async () => {
     try {
-      const r = await fetch('/api/config');
+      const r = await fetch('api/config');
       if (r.ok) {
         const c = await r.json();
         state.model = c.textProcessingModel || '';
@@ -77,7 +77,7 @@
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const r = await fetch('/api/judge', {
+      const r = await fetch('api/judge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: buildMessages(target, heard) }),

@@ -136,7 +136,7 @@
         const reader = new FileReader();
         reader.onloadend = function () {
           const b64 = String(reader.result || '').split(',')[1] || '';
-          fetch('/api/capture', {
+          fetch('api/capture', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ meta, events, audio: b64, mime: blob.type }),
           }).then((r) => r.json()).then((j) => micLog('capture', 'saved .captures/' + (j.folder || '?')))

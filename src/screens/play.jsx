@@ -46,7 +46,7 @@ function PlayScreen({ student, stars, busy, error, onPlay, onShop, onSwitch }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 20, height: 84 }}>
         <span aria-hidden="true" style={{ fontSize: 68, lineHeight: 1 }}>{student.avatar}</span>
         <div style={{ minWidth: 0 }}><h1 style={{ fontWeight: 800, fontSize: 38, lineHeight: 1.1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{student.name}</h1><p style={{ fontSize: 19, marginTop: 4 }}>What shall we play?</p></div>
-        <div style={{ marginLeft: 'auto' }}><Btn h={56} size={19} pad={20} onClick={onSwitch}>Switch player</Btn></div>
+        <div style={{ marginLeft: 'auto' }}><Btn h={56} size={19} pad={20} onClick={onSwitch}>{window.Family ? 'Back to my page' : 'Switch player'}</Btn></div>
       </div>
       <div style={{ marginTop: 10 }}><Notice>{error}</Notice></div>
       <div style={{ display: 'grid', gridTemplateColumns: '400px 1fr', gap: 28, marginTop: 16, height: 626 }}>

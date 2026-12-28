@@ -8,9 +8,11 @@ const NOTHING = [];
 const shuffled = (list) => list.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 
 export default function App() {
-  const [screen, setScreen] = useState('who'); // who | games | shop | edit | progress | records | setup | cards | voicelab | costs | play | summary
+  const F = window.Family; // opened from a child's page in FamilyOS: only their games, and leaving goes back there
+  const [screen, setScreen] = useState(F ? 'hello' : 'who'); // who | hello | games | shop | edit | progress | records | setup | cards | voicelab | costs | play | summary
   const [students, setStudents] = useState(null); // null = not loaded yet
   const [error, setError] = useState('');
+  const [hello, setHello] = useState(null); // FamilyOS sent a child we don't know yet: who they could be
   const [testing, setTesting] = useState(false); // guest area: shows the testing panel
   const [student, setStudent] = useState(null); // who is playing; null = guest
   const [subject, setSubject] = useState(null); // who the edit/progress screen is about
@@ -28,16 +30,24 @@ export default function App() {
   const lateTime = useRef([]); // practice time the server didn't take, sent again with the next
   const S = window.Students;
 
+  const withScore = async (s) => {
+    const [attempts, bought] = await Promise.all([S.api.attempts(s.id), S.api.purchases(s.id)]);
+    return { ...s, score: S.score(attempts), spent: S.spent(bought), own: bought.map((p) => p.item) };
+  };
   const loadStudents = async () => {
     setError('');
     try {
+      if (F) { const who = await F.who(); if (who.student) await enter(who.student); else setHello(who); return; }
       const list = await S.api.list();
-      setStudents(await Promise.all(list.map(async (s) => {
-        const [attempts, bought] = await Promise.all([S.api.attempts(s.id), S.api.purchases(s.id)]);
-        return { ...s, score: S.score(attempts), spent: S.spent(bought), own: bought.map((p) => p.item) };
-      })));
+      setStudents(await Promise.all(list.map(withScore)));
     } catch (e) { setError(`Couldn’t load the students. ${e.message}`); }
   };
+  async function enter(s) { const full = await withScore(s); setStudents([full]); setStudent(full); setScreen('games'); }
+  async function choose(pick) {
+    unlockAudio(); setStarting(true); setError('');
+    try { await enter(await F.choose(pick)); } catch (e) { setError(e.message); }
+    setStarting(false);
+  }
   useEffect(() => { loadStudents(); }, []);
 
   // The testing panel sits beside the page, so the page makes room for it. A conversation
@@ -88,7 +98,7 @@ export default function App() {
       setTesting(false); setStudent(s); setMode(pick);
       begin(S.buildRound({ student: s, attempts, mode: pick || s.settings.mode, length: s.settings.length, now: Date.now() }), attempts);
     } catch (e) {
-      setError(`Couldn’t start the round. ${e.message}`); setScreen('who');
+      setError(`Couldn’t start the round. ${e.message}`); setScreen(F ? 'games' : 'who');
     }
     setStarting(false);
   }
@@ -129,7 +139,7 @@ export default function App() {
     if (next?.mode === 'math') window.ttsPrepare(window.MATH.aloud(window.MATH.opening(next.data)));
   }, [screen, round, index]);
 
-  const goHome = () => { setSubject(null); setTesting(false); setStudent(null); setScreen('who'); finishSaving().then(loadStudents); };
+  const goHome = () => { if (F) { finishSaving().then(F.leave); return; } setSubject(null); setTesting(false); setStudent(null); setScreen('who'); finishSaving().then(loadStudents); };
   const goSetup = () => { setStudent(null); setTesting(true); setScreen('setup'); };
   const show = (name) => (s) => { setSubject(s || null); setScreen(name); };
   const earnedEver = S.score(history).stars, total = earnedEver - (student?.spent || 0); // total: what they have left to spend
@@ -145,9 +155,9 @@ export default function App() {
 
   // Where Back goes from here, and how many pages are above this one. In a round it does what
   // the End round button does, so a right answer still counts.
-  const guests = testing ? [2, goSetup] : [1, goHome];
+  const guests = testing ? [2, goSetup] : [1, goHome], top = F ? 0 : 1; // top: where a student's own page is
   const above = {
-    games: [1, goHome], shop: [2, () => setScreen('games')], play: [3, () => window.PageTools.run('end_round')], summary: [2, student ? () => leaveRound('games') : goSetup],
+    games: [top, goHome], shop: [top + 1, () => setScreen('games')], play: [top + 2, () => window.PageTools.run('end_round')], summary: [top + 1, student ? () => leaveRound('games') : goSetup],
     edit: [1, goHome], progress: [1, goHome], records: [2, () => setScreen('progress')],
     setup: [1, goHome], cards: guests, voicelab: guests, costs: guests,
   }[screen] || [0];
@@ -155,6 +165,7 @@ export default function App() {
   window.useRemote();
 
   const page = () => {
+    if (screen === 'hello') return <window.HelloScreen info={hello} error={error} busy={starting} onRetry={loadStudents} onChoose={choose} onLeave={goHome} />;
     if (screen === 'who') {
       return <window.StudentsScreen students={students} error={error} busy={starting} onRetry={loadStudents} onPlay={openStudent}
         onAdd={() => show('edit')()} onEdit={show('edit')} onProgress={show('progress')} onGuest={goSetup} onCards={() => setScreen('cards')} />;

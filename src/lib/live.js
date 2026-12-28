@@ -23,8 +23,8 @@ function createLog(session) {
     if (!queue.length) return;
     const events = queue; queue = [];
     const body = JSON.stringify({ events });
-    if (leaving && navigator.sendBeacon) { navigator.sendBeacon('/api/live/log', new Blob([body], { type: 'application/json' })); return; }
-    try { const r = await fetch('/api/live/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }); if (!r.ok) dropped += events.length; } catch { dropped += events.length; }
+    if (leaving && navigator.sendBeacon) { navigator.sendBeacon('api/live/log', new Blob([body], { type: 'application/json' })); return; }
+    try { const r = await fetch('api/live/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }); if (!r.ok) dropped += events.length; } catch { dropped += events.length; }
   };
   const timer = setInterval(flush, 2000);
   return {
@@ -104,7 +104,7 @@ function createLive() {
     set({ lines });
   }
 
-  const refresh = () => fetch('/api/live/status').then((r) => r.json()).then((info) => set({ info }), () => {});
+  const refresh = () => fetch('api/live/status').then((r) => r.json()).then((info) => set({ info }), () => {});
 
   function choose(provider) {
     if (provider === state.provider) return;
@@ -202,7 +202,7 @@ function createLive() {
       me.conn = await OPENERS[provider]({
         mic: me.mic, on: (e) => onEvent(me, e),
         ask: async (body) => {
-          const r = await fetch('/api/live/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider, ...body }) });
+          const r = await fetch('api/live/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider, ...body }) });
           const about = await r.json().catch(() => ({}));
           me.model = about.model || state.info?.[provider]?.model || 'unknown';
           me.maxMs = (about.maxMinutes || 10) * 60000;

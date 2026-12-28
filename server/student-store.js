@@ -11,7 +11,7 @@ import { randomUUID } from 'node:crypto';
 import { score, spent } from '../src/lib/stars.js';
 import { ITEMS, findItem, putOn } from '../src/lib/shop-items.js';
 
-const ID = /^[a-f0-9]{12}$/;
+const ID = /^[a-f0-9]{12}$/, FAMILY_ID = /^[A-Z][1-9]\d?$/;
 const MAX_LEVEL = 6;
 export const MAX_STUDENTS = 4;
 const ONE_OF = {
@@ -109,12 +109,23 @@ export function studentStore(dir, now = Date.now) {
     .map(read).sort((a, b) => a.createdAt - b.createdAt));
 
   const purchases = (id) => lines(id, 'purchases.jsonl');
+  // Whose page in FamilyOS opens this student (server/family.js). One each way.
+  const ofFamily = (kid) => list().find((s) => s.familyId === kid) || null;
+  const free = (kid) => { check(FAMILY_ID.test(String(kid)), 'Unknown child.'); check(!ofFamily(kid), 'That page already opens a player.'); };
 
   return {
     list,
-    create(input) {
+    ofFamily,
+    link(id, kid) {
+      free(kid);
+      const s = read(id);
+      check(!s.familyId, 'That player already opens from another page.');
+      return write({ ...s, familyId: kid });
+    },
+    create(input, kid) {
+      if (kid) free(kid);
       check(list().length < MAX_STUDENTS, `Word Lab has room for ${MAX_STUDENTS} students. Remove one to add another; their progress is kept.`);
-      const profile = { id: randomUUID().replace(/-/g, '').slice(0, 12), ...cleanProfile({ ...input, wearing: [] }), createdAt: now() };
+      const profile = { id: randomUUID().replace(/-/g, '').slice(0, 12), ...cleanProfile({ ...input, wearing: [] }), createdAt: now(), ...(kid && { familyId: kid }) };
       fs.mkdirSync(path.join(dir, profile.id), { recursive: true });
       return write(profile);
     },
@@ -124,7 +135,8 @@ export function studentStore(dir, now = Date.now) {
         const mine = purchases(id).map((p) => p.item);
         check(Array.isArray(input.wearing) && input.wearing.every((w) => mine.includes(w)), 'That isn’t yours yet.');
       }
-      return write({ id: current.id, ...cleanProfile(input, current), createdAt: current.createdAt });
+      const linked = current.familyId && input?.familyId !== null; // null: a grown-up disconnected them
+      return write({ id: current.id, ...cleanProfile(input, current), createdAt: current.createdAt, ...(linked && { familyId: current.familyId }) });
     },
     archive(id) {
       const from = folder(id);

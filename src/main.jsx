@@ -16,6 +16,7 @@ import './lib/eval-policy.js'; // per-mode AI policy: AI may grade reading only,
 import './lib/capture.js'; // session capture & replay helpers (window.Capture)
 import './lib/students.js'; // student profiles: review schedule, round building, progress
 import './lib/play-time.js'; // how long a student practised
+import './lib/family.js'; // opened from a child's page in FamilyOS?
 import './lib/lines.js'; // what Bolt says most, made ahead of time
 import './lib/ears.js'; // the page's own microphone, so no letter is lost
 import './lib/remote.js'; // playing with a TV remote, and the Back button
@@ -41,6 +42,7 @@ import './screens/students.jsx';
 import './screens/play.jsx';
 import './screens/star-shop.jsx';
 import './screens/records.jsx';
+import './screens/hello.jsx';
 import './screens/setup.jsx';
 import './screens/cards.jsx';
 import './screens/costs.jsx';

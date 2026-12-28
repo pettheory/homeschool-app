@@ -38,6 +38,8 @@ Browser voice tutor that helps a 9–10 yo practise **reading**, **spelling** an
 - `src/screens/comic-kit.jsx` — the look. See `docs/specs/comic-look.md`.
 - `server/index.js` — `/api/config`, `/api/tts`, `/api/judge`, `/api/transcribe`, `/api/capture`,
   `/api/students`, `/api/live`. Reads keys from `.env`; **never** sends keys to the browser.
+- `server/family.js` + `src/lib/family.js` — opened from a child's page in FamilyOS, at `/learn/:kid/` on port 2420 (`window.Family`).
+  It serves `dist/`, so `npm run build` is what updates the TV. API addresses in `src/` are relative. See `docs/specs/familyos.md`.
 - `service.json` — the FamilyOS integration: how its home server runs Word Lab and which folders it backs
   up. Keep it true.
 - Config/keys in `.env` (gitignored; template `.env.example`).
