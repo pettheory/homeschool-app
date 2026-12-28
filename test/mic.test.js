@@ -10,9 +10,9 @@ const toast = () => document.getElementById('toast').textContent;
 
 function load(extra) {
   document.body.innerHTML = '<div id="stage-wrap"><div id="stage"></div></div><div id="toast"></div>';
-  window.__micEvents = []; window.__micCtl = null; kinds = [];
+  window.__micEvents = []; window.__micCtl = window.__micLast = null; delete window.Ears; kinds = [];
   window.VoiceEngine = { cancel: cancel = vi.fn() };
-  window.PHON = { parseLetters: (t) => t.toUpperCase().split(' ').filter(Boolean) };
+  window.PHON = { lettersFrom: ([t]) => (t === 'laugh' ? [] : t.toUpperCase().split(' ').filter(Boolean)) };
   window.SpeechRecognition = class { constructor() { rec = this; Object.assign(this, extra); this.start = vi.fn(); this.stop = vi.fn(); } };
   new Function(script)();
 }
@@ -42,6 +42,47 @@ describe('the mic says it is listening only once it is', () => {
     const ctl = window.startRealMic(() => {}, true);
     ctl.stop(); rec.onaudiostart();
     expect(ctl.ready).toBe(false);
+  });
+});
+
+describe('with the page keeping the mic', () => {
+  let open;
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  beforeEach(() => {
+    load({ onaudiostart: null });
+    window.Ears = { fits: () => true, open: vi.fn(() => new Promise((ok, no) => { open = { ok, no }; })), feed: vi.fn(() => 'track'), between: vi.fn(), rest: vi.fn() };
+  });
+  it('gives the recognizer the page’s sound, and never goes deaf in between', async () => {
+    const ctl = window.startRealMic(() => {}, true);
+    expect(rec.start).not.toHaveBeenCalled();
+    open.ok(); await tick(); await tick();
+    expect(ctl.ready).toBe(true);
+    expect(rec.start).toHaveBeenCalledWith('track');
+    rec.onend();
+    expect(ctl.ready).toBe(true);
+    expect(window.Ears.between).toHaveBeenCalledWith(true);
+    expect(rec.start).toHaveBeenCalledTimes(2);
+  });
+  it('waits for the last recognizer to finish before starting the next', async () => {
+    window.startRealMic(() => {}, true); open.ok(); await tick(); await tick();
+    const old = rec;
+    window.startRealMic(() => {}, true); open.ok(); await tick(); await tick();
+    expect(old.stop).toHaveBeenCalled();
+    expect(rec.start).not.toHaveBeenCalled();
+    old.onend(); await tick(); await tick();
+    expect(rec.start).toHaveBeenCalled();
+  });
+  it('says the mic is blocked, and lets the recognizer try alone if it only failed', async () => {
+    window.startRealMic(() => {}, true); open.no(Object.assign(new Error('no'), { name: 'NotAllowedError' })); await tick(); await tick();
+    expect([toast(), window.__micCtl, rec.start.mock.calls.length]).toEqual([expect.stringMatching(/blocked/), null, 0]);
+    window.startRealMic(() => {}, true); open.no(new Error('busy')); await tick(); await tick();
+    expect(rec.start).toHaveBeenCalledWith();
+  });
+  it('says when it heard something that was not a letter, once', async () => {
+    const heard = [], unclear = vi.fn(), final = (t) => Object.assign([{ transcript: t }], { isFinal: true });
+    window.startRealMic((l) => heard.push(l), true, { onUnclear: unclear }); open.ok(); await tick();
+    rec.onresult({ results: [final('laugh')] }); rec.onresult({ results: [final('laugh'), final('r')] });
+    expect([unclear.mock.calls, heard]).toEqual([[['laugh']], ['R']]);
   });
 });
 

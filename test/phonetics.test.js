@@ -27,6 +27,12 @@ describe('tolerance engine — parseLetters', () => {
   it.each(['TR a i n', 'tr a i n', 'TRAIN', 'T-R-A-I-N', 't-r-a-i-n', 'TR for tree A I N', 'OK T R A I N', 'Mr T R A I N'])('takes apart letters written as one word: %s', (heard) => {
     expect(PHON.parseLetters(heard).join('')).toBe('TRAIN');
   });
+  it('looks past the best guess for one that is only letters', () => {
+    expect(PHON.lettersFrom(['Terrain', 'train', 't r a i n']).join('')).toBe('TRAIN');
+    expect(PHON.lettersFrom(['r i e n d', 'are i e n d']).join('')).toBe('RIEND');
+    expect(PHON.lettersFrom(['friend', 'a friend', 'the friend'])).toEqual([]);
+    expect(PHON.lettersFrom(['laugh', 'enough'])).toEqual([]);
+  });
   it.each(['train', 'Train', 'hmm', 'because', 'ok'])('but a word that was said is not spelling: %s', (heard) => {
     expect(PHON.parseLetters(heard)).toEqual([]);
   });

@@ -46,6 +46,7 @@ function LetterBlock({ letter, used, onPick, w, h }) {
 
 const ASK = 'What word did I say?';
 const WAIT = 'Get ready…';
+const MISSED = 'I missed the start! What’s the first letter?';
 
 // Spelling-bee style prompt: ONE utterance with <break> markup so nothing gets
 // cancelled mid-play (each ttsSay cancels the previous clip), the word is repeated,
@@ -94,8 +95,9 @@ function SpellingScreen({ word, config, hud, onResult }) {
   const addLetter = (L, source, block) => {
     if (phaseRef.current !== 'spell') return; // a late mic result, or a key pressed too early
     if (entriesRef.current.filter(Boolean).length >= target.length + 3) return;
-    update(Bank.push(bank, entriesRef.current, L, source, block));
-    setSays(ASK);
+    const next = Bank.push(bank, entriesRef.current, L, source, block, target), moved = Bank.missedStart(target, next);
+    update(moved);
+    setSays(moved[0] === null && source === 'voice' ? MISSED : ASK);
   };
   const takeBack = (i) => { if (phaseRef.current === 'spell') { update(Bank.remove(entriesRef.current, i)); setSays(ASK); } };
   const startOver = () => { clearTimers(); micSession.current++; if (micOn) startMic(); update([]); setSuspects([]); go('spell'); setSays(ASK); };
@@ -106,7 +108,9 @@ function SpellingScreen({ word, config, hud, onResult }) {
   const handlers = React.useRef({});
   function startMic() {
     const session = ++micSession.current;
-    const cap = { armed: micDebug, word: word.word, getTiles: () => entriesRef.current.filter(Boolean).map((e) => e.letter) };
+    const cap = { armed: micDebug, word: word.word, getTiles: () => entriesRef.current.filter(Boolean).map((e) => e.letter),
+      // One letter on its own can sound like a word (F like "laugh"). Say so, rather than leave it out in silence.
+      onUnclear: (text) => { if (session === micSession.current && phaseRef.current === 'spell' && text.split(' ').length < 3 && window.PHON.norm(text) !== window.PHON.norm(word.word)) setSays('I missed that one. Say it again, or tap it.'); } };
     const ctl = window.startRealMic((L) => { if (session === micSession.current) handlers.current.addLetter(L, 'voice'); }, true, cap);
     setMicOn(!!ctl);
     if (ctl) setSays(WAIT);

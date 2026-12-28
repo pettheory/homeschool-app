@@ -30,13 +30,27 @@
     return b ? b.id : null;
   }
 
-  function push(bank, entries, letter, source, block) {
+  // `target` is only needed for letters from the mic. When it missed the start of a word, the
+  // rest has already moved along (see `missedStart`): letters that carry on the word go on the
+  // end, and only then does the next one fill the empty first box.
+  function push(bank, entries, letter, source, block, target) {
     const L = String(letter || '').toUpperCase();
     if (!/^[A-Z]$/.test(L)) return entries;
     if (block != null && entries.some((e) => e && e.block === block)) return entries;
     const entry = { letter: L, source, block: block != null ? block : claim(bank, entries, L) };
-    const gap = entries.indexOf(null);
-    return gap < 0 ? [...entries, entry] : entries.map((e, i) => (i === gap ? entry : e));
+    const gap = entries.indexOf(null), carriesOn = gap === 0 && source === 'voice' && target && target[entries.length] === L;
+    return gap < 0 || carriesOn ? [...entries, entry] : entries.map((e, i) => (i === gap ? entry : e));
+  }
+
+  // The mic can miss the first letter or two. If what it did hear is exactly the word from
+  // the second or third letter on, move it along and leave the start empty: "riend" was
+  // surely "friend". Only for letters it heard; what a child taps or types stays put.
+  function missedStart(target, entries) {
+    if (entries.length < 2 || entries.some((e) => !e || e.source !== 'voice')) return entries;
+    const said = entries.map((e) => e.letter).join('');
+    if (target.startsWith(said)) return entries;
+    const by = [1, 2].find((k) => said.length > k && target.startsWith(said, k));
+    return by ? [...Array(by).fill(null), ...entries] : entries;
   }
 
   // Take one letter back, leaving a gap so the letters after it stay where they are.
@@ -77,5 +91,5 @@
     return { verdict, states, hasMissing, suspects };
   }
 
-  window.LetterBank = { buildBank, claim, push, remove, replace, grade };
+  window.LetterBank = { buildBank, claim, push, missedStart, remove, replace, grade };
 })();

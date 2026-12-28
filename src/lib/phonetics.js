@@ -101,6 +101,14 @@
     return out;
   }
 
+  // The recognizer's guesses for one stretch of speech, best first. Quick spelling often comes
+  // back as the word itself ("train") with the letters second, so the first guess that is
+  // nothing but letters wins. Otherwise: whatever letters the best guess has.
+  function lettersFrom(guesses) {
+    const only = guesses.map((g) => [parseLetters(g), g]).find(([got, g]) => got.length && got.length >= g.trim().split(/[\s,.]+/).filter(Boolean).length);
+    return only ? only[0] : parseLetters(guesses[0]);
+  }
+
   // ── String helpers ─────────────────────────────────────────────────────
   function norm(s) { return (s || '').toLowerCase().replace(/[^a-z]/g, ''); }
   function lev(a, b) {
@@ -210,7 +218,7 @@
   }
 
   window.PHON = {
-    GROUPS, confusable, partners, spokenToLetter, parseLetters,
+    GROUPS, confusable, partners, spokenToLetter, parseLetters, lettersFrom,
     norm, lev, align, evalReading, evalSpelling,
     makeConfusableSpelling, makeWrongSpelling,
   };

@@ -73,3 +73,26 @@ describe('taking a letter back', () => {
     expect(LB.grade('bed', typed('PED', 'hand')).suspects).toEqual([]);
   });
 });
+
+describe('when the mic missed the start of a word', () => {
+  const B = window.LetterBank;
+  const say = (word, letters, source = 'voice') => {
+    const bank = B.buildBank(word, () => 0.5), T = word.toUpperCase();
+    return [...letters.toUpperCase()].reduce((e, l) => B.missedStart(T, B.push(bank, e, l, source, undefined, T)), []).map((e) => (e ? e.letter : '_')).join('');
+  };
+  it('leaves the first box open, whenever the first letter comes', () => {
+    expect(say('friend', 'riend')).toBe('_RIEND');
+    expect(say('friend', 'riendf')).toBe('FRIEND');
+    expect(say('friend', 'rif')).toBe('FRI');
+    expect(say('friend', 'rifend')).toBe('FRIEND');
+    expect(say('train', 'ain')).toBe('__AIN');
+  });
+  it('but not when the word could have started that way, or is just spelled wrong', () => {
+    expect(say('eleven', 'ele')).toBe('ELE');
+    expect(say('friend', 'frend')).toBe('FREND');
+    expect(say('friend', 'rxend')).not.toMatch(/^_R?X/);
+  });
+  it('nor for letters a child tapped or typed', () => {
+    expect(say('friend', 'riend', 'hand')).toBe('RIEND');
+  });
+});

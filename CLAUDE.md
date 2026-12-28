@@ -25,6 +25,8 @@ Browser voice tutor that helps a 9–10 yo practise **reading**, **spelling** an
   rounds only. `live-cost.js` holds the price list. See `docs/specs/live-helper.md`.
 - `src/lib/play-time.js` + `records.js` — practice time and each student's day-by-day record. See
   `docs/specs/learning-records.md`.
+- `src/lib/ears.js` — the page's own microphone (`window.Ears`): records from the tap and hands the sound to
+  the recognizer (`startRealMic` in `index.html`), so no letter is lost while it opens or restarts.
 - `src/lib/remote.js` — playing on a TV: where the remote's selection goes, and Back (`window.useRemote`,
   `useBack`). See `docs/specs/tv-remote.md`.
 - `src/lib/math.js` — the math questions, their answers and how spoken numbers are heard (`window.MATH`).
