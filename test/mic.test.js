@@ -86,6 +86,26 @@ describe('with the page keeping the mic', () => {
   });
 });
 
+describe('spelling slowly on a TV', () => {
+  beforeEach(() => load({ onstart: null }));
+  it('asks again when a sound was heard but not understood, and says nothing after a silence', () => {
+    const unclear = vi.fn(), ctl = window.startRealMic(() => {}, true, { onUnclear: unclear });
+    rec.onstart(); rec.onerror({ error: 'no-speech' }); rec.onend();
+    expect(unclear).not.toHaveBeenCalled();
+    rec.onstart(); rec.onnomatch({}); rec.onend();
+    expect(unclear.mock.calls).toEqual([['']]);
+    ctl.stop(); rec.onnomatch({});
+    expect(unclear).toHaveBeenCalledTimes(1);
+  });
+  it('tells the TV app that letters are coming, and nobody else', () => {
+    window.startRealMic(() => {}, true); expect(rec.phrases).toBeUndefined();
+    window.FamilyOSEars = {};
+    window.startRealMic(() => {}, true); expect(rec.phrases.map((p) => p.phrase).join('')).toBe('abcdefghijklmnopqrstuvwxyz');
+    window.startRealMic(() => {}, false); expect([rec.phrases, rec.onnomatch]).toEqual([undefined, undefined]);
+    delete window.FamilyOSEars;
+  });
+});
+
 it('goes by the start where there is nothing better, as in the TV app', () => {
   load({ onstart: null });
   const ctl = window.startRealMic(() => {}, false);

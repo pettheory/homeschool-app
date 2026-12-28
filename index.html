@@ -148,6 +148,9 @@
 
     const rec = new SR();
     rec.lang = 'en-US'; rec.interimResults = isSpelling; rec.continuous = isSpelling; rec.maxAlternatives = isSpelling ? 5 : 1;
+    // On a TV each slow letter is a guess of its own: say that letters are coming. (Chrome refuses
+    // hints in its usual recognizer, so only the TV app is told.)
+    if (isSpelling && window.FamilyOSEars) rec.phrases = Array.from('abcdefghijklmnopqrstuvwxyz', (phrase) => ({ phrase, boost: 5 }));
     let ours = !!(window.Ears && window.Ears.fits(rec)), heardAt = 0;
     const opened = () => { if (active) setReady(true); };
     // Chrome says `start` before the mic is open. The TV app has only `start`, sent once it is.
@@ -180,6 +183,11 @@
       if (interimText.trim()) micLog('interim', interimText.trim());
       if (finalText.trim()) micLog('final', `"${finalText.trim()}" → letters [${letters.join(' ')}]`);
       while (emitted < letters.length) { micLog('emit', letters[emitted]); cb(letters[emitted]); emitted++; }
+    };
+    // It heard something and can't say what. (Silence is a `no-speech` error, and needs no answer.)
+    if (isSpelling) rec.onnomatch = function () {
+      quickFails = 0; micLog('missed', 'heard something, no idea what');
+      if (active && capture && capture.onUnclear) capture.onUnclear('');
     };
     rec.onerror = function (ev) {
       micLog('error', ev.error);
