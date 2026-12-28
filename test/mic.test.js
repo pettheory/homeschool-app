@@ -1,5 +1,5 @@
 // The mic bridge lives in index.html, so it is there before anything else loads.
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -96,6 +96,35 @@ describe('spelling slowly on a TV', () => {
     expect(unclear.mock.calls).toEqual([['']]);
     ctl.stop(); rec.onnomatch({});
     expect(unclear).toHaveBeenCalledTimes(1);
+  });
+  describe('when nobody is talking', () => {
+    const silence = () => { rec.onstart(); rec.onerror({ error: 'no-speech' }); rec.onend(); };
+    const letter = (transcript) => rec.onresult({ results: [Object.assign([{ transcript }], { isFinal: true })] });
+    beforeEach(() => { window.FamilyOSEars = {}; });
+    afterEach(() => { delete window.FamilyOSEars; });
+    it('listens again once, then stops and says so', () => {
+      const onQuiet = vi.fn(), ctl = window.startRealMic(() => {}, true, { onQuiet });
+      silence(); expect([ctl.active, onQuiet.mock.calls.length]).toEqual([true, 0]);
+      silence(); expect([ctl.active, onQuiet.mock.calls.length, window.__micCtl]).toEqual([false, 1, null]);
+      expect([rec.start.mock.calls.length, kinds.at(-1)]).toEqual([2, 'stop']);
+    });
+    it('starts counting again after a letter, or a sound it couldn’t make out', () => {
+      const ctl = window.startRealMic(() => {}, true, {});
+      silence(); rec.onstart(); letter('k'); rec.onend(); expect(ctl.active).toBe(true);
+      rec.onstart(); rec.onnomatch({}); rec.onend(); expect(ctl.active).toBe(true);
+      silence(); expect(ctl.active).toBe(false);
+    });
+    it('doesn’t listen again once the answer is all in', () => {
+      const ctl = window.startRealMic(() => {}, true, { isFull: () => true });
+      rec.onstart(); letter('k'); rec.onend();
+      expect([ctl.active, rec.start.mock.calls.length]).toEqual([false, 1]);
+    });
+    it('keeps listening on a computer, where opening again makes no sound', () => {
+      delete window.FamilyOSEars;
+      const ctl = window.startRealMic(() => {}, true, { isFull: () => true });
+      silence(); silence(); silence();
+      expect(ctl.active).toBe(true);
+    });
   });
   it('tells the TV app that letters are coming, and nobody else', () => {
     window.startRealMic(() => {}, true); expect(rec.phrases).toBeUndefined();

@@ -7,6 +7,11 @@ const LB = window.LetterBank;
 const sorted = (a) => a.slice().sort().join('');
 const typed = (word, source) => word.split('').reduce((e, l) => LB.push([], e, l, source), []);
 
+it('is full when every box has a letter', () => {
+  const e = { letter: 'A', source: 'voice' };
+  expect([[e, e], [null, e, e], [e, e, e], [e, e, e, e]].map((list) => LB.isFull('CAT', list))).toEqual([false, false, true, true]);
+});
+
 describe('letter bank', () => {
   it.each(window.WORDS.levels.flatMap((l) => l.words).map((w) => w.word))('%s can always be spelled, with 3–5 decoys', (word) => {
     const bank = LB.buildBank(word).map((b) => b.letter);

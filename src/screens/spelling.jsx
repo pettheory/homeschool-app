@@ -47,6 +47,7 @@ function LetterBlock({ letter, used, onPick, w, h }) {
 const ASK = 'What word did I say?';
 const WAIT = 'Get ready…';
 const MISSED = 'I missed the start! What’s the first letter?';
+const QUIET = 'I stopped listening. Tap “Say it” when you’re ready.';
 
 function SpellingScreen({ word, config, hud, onResult }) {
   const { CK, Btn, LinkBtn, Icon, Part, Scene, LetterBank: Bank } = window;
@@ -98,7 +99,10 @@ function SpellingScreen({ word, config, hud, onResult }) {
     const session = ++micSession.current;
     const cap = { armed: micDebug, word: word.word, getTiles: () => entriesRef.current.filter(Boolean).map((e) => e.letter),
       // One letter on its own can sound like a word (F like "laugh"). Say so, rather than leave it out in silence.
-      onUnclear: (text) => { if (session === micSession.current && phaseRef.current === 'spell' && text.split(' ').length < 3 && window.PHON.norm(text) !== window.PHON.norm(word.word)) setSays('I missed that one. Say it again, or tap it.'); } };
+      onUnclear: (text) => { if (session === micSession.current && phaseRef.current === 'spell' && text.split(' ').length < 3 && window.PHON.norm(text) !== window.PHON.norm(word.word)) setSays('I missed that one. Say it again, or tap it.'); },
+      isFull: () => Bank.isFull(target, entriesRef.current),
+      // On a TV the mic turns itself off when nobody is talking.
+      onQuiet: () => { const now = entriesRef.current; if (session === micSession.current && phaseRef.current === 'spell') setSays(Bank.isFull(target, now) ? 'Tap Done when it looks right.' : now[0] === null ? 'I missed the first letter. Tap “Say it” and tell me, or pick it below.' : QUIET); } };
     const ctl = window.startRealMic((L) => { if (session === micSession.current) handlers.current.addLetter(L, 'voice'); }, true, cap);
     setMicOn(!!ctl);
     if (ctl) setSays(WAIT);
@@ -118,7 +122,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
   function check() {
     if (phaseRef.current !== 'spell') return { result: 'already finished' };
     const answer = entriesRef.current;
-    if (answer.filter(Boolean).length < target.length || answer.includes(null)) {
+    if (!Bank.isFull(target, answer)) {
       const n = target.length;
       tell(`Not yet. There are ${n} boxes to fill.`);
       return { result: 'not finished', boxes: n };

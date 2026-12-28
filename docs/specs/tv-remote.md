@@ -25,6 +25,8 @@ A child plays every game with the arrows, OK and Back, or by voice, without losi
   the first student on "Who's playing?", and otherwise on the page's main button. When the selected button
   goes away, the nearest one is selected. When an answer is all in, by hand or by voice, **Done** is
   selected, so a spoken answer takes one press to check. While the mic listens the selection waits for it.
+- A TV's recognizer gives up after a few seconds of silence, with a sound, and opens again with another. So the
+  spelling mic opens again by itself once, not over and over, and not at all once every box is full.
 - **Back** goes up one page, using one step of browser history per page, added on the way in (Chrome skips
   steps a page adds after a Back). In a round it does what the End round button does, so a right answer still
   counts. An open card closes first. On the first page Back leaves Word Lab, as before.

@@ -53,6 +53,8 @@
     return by ? [...Array(by).fill(null), ...entries] : entries;
   }
 
+  const isFull = (target, entries) => entries.length >= target.length && !entries.includes(null);
+
   // Take one letter back, leaving a gap so the letters after it stay where they are.
   function remove(entries, index) {
     if (!entries[index]) return entries;
@@ -91,5 +93,5 @@
     return { verdict, states, hasMissing, suspects };
   }
 
-  window.LetterBank = { buildBank, claim, push, missedStart, remove, replace, grade };
+  window.LetterBank = { buildBank, claim, push, missedStart, isFull, remove, replace, grade };
 })();
