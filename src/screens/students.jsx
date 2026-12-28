@@ -133,7 +133,7 @@ function StudentForm({ student, onSaved, onArchived, onCancel }) {
 }
 
 // ── Progress ────────────────────────────────────────────────────────────────
-function SkillProgress({ skill, sum, busy, onLevelUp }) {
+function SkillProgress({ skill, sum, busy, lesson, onLevelUp }) {
   const { CK, Btn } = window, level = window.Students.bank(skill).level(sum.level), [one, many] = skill === 'math' ? ['question', 'questions'] : ['word', 'words'];
   return (
     <div style={{ ...window.COMIC_PANEL, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 8, minHeight: 0, overflow: 'hidden' }}>
@@ -145,6 +145,7 @@ function SkillProgress({ skill, sum, busy, onLevelUp }) {
         </div>
         <p style={{ fontSize: 17, lineHeight: 1.4 }}>{sum.firstTry == null ? '' : <><b>{sum.firstTry}%</b> right first time lately. </>}{sum.due ? <><b>{sum.due}</b> {sum.due === 1 ? `${one} is` : `${many} are`} ready to review.</> : 'Nothing to review right now.'}</p>
         {sum.trouble.length > 0 && <p style={{ fontSize: 17, lineHeight: 1.45 }}>Needs more practice: <span style={{ font: `700 19px/1.45 ${CK.letters}` }}>{sum.trouble.slice(0, 4).map((t) => window.Students.label(skill, t.word)).join(', ')}</span></p>}
+        {lesson && <p style={{ fontSize: 17, lineHeight: 1.4 }}>The lesson on <b>{lesson.name.toLowerCase()}</b> could help.</p>}
       </>)}
       {sum.readyForNext && <div style={{ marginTop: 'auto' }}><Btn bg={CK.yellow} h={48} size={18} pad={18} disabled={busy} onClick={onLevelUp}>Move to level {sum.level + 1}</Btn></div>}
     </div>
@@ -154,10 +155,11 @@ function SkillProgress({ skill, sum, busy, onLevelUp }) {
 function ProgressScreen({ student, onChanged, onPlay, onRecords, onBack }) {
   const S = window.Students, { CK, Btn, Notice, Stars, WordPanel } = window;
   const [attempts, setAttempts] = React.useState(null);
+  const [lesson, setLesson] = React.useState(null);
   const [spent, setSpent] = React.useState(0);
   const [error, setError] = React.useState('');
   const [busy, setBusy] = React.useState(false);
-  React.useEffect(() => { Promise.all([S.api.attempts(student.id), S.api.purchases(student.id)]).then(([a, p]) => { setSpent(S.spent(p)); setAttempts(a); }, (e) => setError(e.message)); }, [student.id]);
+  React.useEffect(() => { Promise.all([S.api.attempts(student.id), S.api.purchases(student.id), S.api.lessons(student.id)]).then(([a, p, done]) => { setSpent(S.spent(p)); setLesson(window.LESSONS.suggested({ attempts: a, done })); setAttempts(a); }, (e) => setError(e.message)); }, [student.id]);
   window.usePage({ title: 'progress' });
   const levelUp = async (skill) => {
     setBusy(true); setError('');
@@ -178,7 +180,7 @@ function ProgressScreen({ student, onChanged, onPlay, onRecords, onBack }) {
       {attempts && (
         <div style={{ display: 'grid', gridTemplateRows: '292px 1fr', gap: 20, marginTop: 14, height: 626 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 20, minHeight: 0 }}>
-            {S.SKILLS.map((skill) => <SkillProgress key={skill} skill={skill} busy={busy} sum={S.summarize({ student, attempts, skill, now })} onLevelUp={() => levelUp(skill)} />)}
+            {S.SKILLS.map((skill) => <SkillProgress key={skill} skill={skill} busy={busy} lesson={skill === 'spelling' ? lesson : null} sum={S.summarize({ student, attempts, skill, now })} onLevelUp={() => levelUp(skill)} />)}
           </div>
           <div style={{ ...window.COMIC_PANEL, padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 14, minHeight: 0 }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}><h2 style={{ fontWeight: 800, fontSize: 25 }}>Word collection</h2><span style={{ fontSize: 17 }}>{words.length} so far</span></div>

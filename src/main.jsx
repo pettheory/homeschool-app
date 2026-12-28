@@ -9,6 +9,7 @@
 import './lib/phonetics.js';
 import './lib/words.js';
 import './lib/word-sounds.js'; // how each word sounds, for the reading clues
+import './lib/lessons.js'; // short spelling lessons, and their exercises
 import './lib/math.js'; // the math games' questions, checks and listening
 import './lib/word-art.js'; // comic drawings for some of the words
 import './lib/voice.js'; // Bolt's voice: Gemini, or this computer's
@@ -33,6 +34,8 @@ import './screens/comic-kit.jsx';
 import './screens/live-panel.jsx';
 import './screens/profile.jsx';
 import './screens/round.jsx';
+import './screens/lesson.jsx';
+import './screens/sort.jsx';
 import './screens/spelling.jsx';
 import './screens/reading.jsx';
 import './screens/math-kit.jsx';

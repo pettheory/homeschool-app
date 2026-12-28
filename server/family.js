@@ -12,7 +12,7 @@ import { studentStore, BadInput, NotFound, MAX_STUDENTS } from './student-store.
 
 const digest = (s) => createHash('sha256').update(String(s)).digest();
 const OPEN = new Set(['GET /api/config', 'POST /api/tts', 'POST /api/tts/ahead', 'POST /api/hear', 'POST /api/hear/notes']);
-const OWN = /^\/api\/students\/([a-f0-9]{12})(\/(?:attempts|purchases|time))?$/;
+const OWN = /^\/api\/students\/([a-f0-9]{12})(\/(?:attempts|purchases|time|lessons))?$/;
 
 // `app` is Word Lab's own server, `students` the records folder, `pages` the built app (npm run build).
 export function familyDoor({ key, hub, app, students, pages, fetcher = fetch }) {

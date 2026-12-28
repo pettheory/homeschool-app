@@ -29,6 +29,8 @@ Browser voice tutor that helps a 9–10 yo practise **reading**, **spelling** an
   rounds only. `live-cost.js` holds the price list. See `docs/specs/live-helper.md`.
 - `src/lib/play-time.js` + `records.js` — practice time and each student's day-by-day record. See
   `docs/specs/learning-records.md`.
+- `src/lib/lessons.js` — short spelling lessons, the exercise that goes with each, and when to point back at one (`window.LESSONS`).
+  Screens: `lesson.jsx`, `sort.jsx`. See `docs/specs/spelling-lessons.md`.
 - `src/lib/ears.js` — the page's own microphone (`window.Ears`): records from the tap and hands the sound to
   the recognizer (`startRealMic` in `index.html`), so no letter is lost while it opens or restarts.
 - `src/lib/home-ears.js` + `server/hear.js` + `hearing/` — spelling heard by the home computer instead of the device

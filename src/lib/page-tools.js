@@ -10,8 +10,9 @@ const args = (properties, required = Object.keys(properties)) => ({ type: 'objec
 const text = (description) => ({ type: 'string', description });
 
 export const PARTS = ['clue', 'word', 'bolt', 'hear', 'sounds', 'boxes', 'letters', 'mic', 'choices', 'done', 'progress', 'stars', 'player', 'cards', 'game', 'words', 'listening', 'start', 'results',
-  'tray', 'cuts', 'line', 'jumps', 'answer', 'numbers', 'till', 'change'];
+  'tray', 'cuts', 'line', 'jumps', 'answer', 'numbers', 'till', 'change', 'lessons', 'examples', 'pages'];
 
+const LESSON_IDS = ['double']; // src/lib/lessons.js
 export const TOOLS = [
   { name: 'read_page', description: 'See what is on the page now: the screen, the word or question, what has been put in so far, the parts you can highlight and what you can do.', parameters: none },
   { name: 'highlight', description: 'Light up one part of the page while you talk about it. It fades by itself.', parameters: args({ part: { type: 'string', enum: PARTS, description: 'Which part. Only parts listed by read_page are on the page.' } }) },
@@ -37,6 +38,11 @@ export const TOOLS = [
   { name: 'stop_jumping', description: 'Frog jumps: go straight to the answer boxes, when the player knows it already.', parameters: none },
   { name: 'give_money', description: 'Corner shop: give one coin or bill from the till.', parameters: args({ cents: { type: 'integer', description: 'Its value in cents: 25 for a quarter, 100 for a dollar.' } }) },
   { name: 'take_back_money', description: 'Corner shop: take one coin or bill back.', parameters: args({ cents: { type: 'integer', description: 'Its value in cents.' } }) },
+  { name: 'open_lesson', description: 'Open a short spelling lesson: from the lessons page, or in a round when the word has one and the player is stuck or asks why.', parameters: args({ lesson: { type: 'string', enum: LESSON_IDS, description: 'double = when to double a letter, like rabbit.' } }) },
+  { name: 'turn_page', description: 'In a lesson: go to the next page, or back one. It also turns by itself after a few seconds.', parameters: args({ to: { type: 'string', enum: ['next', 'back'] } }) },
+  { name: 'close_lesson', description: 'Leave the lesson and go back to where the player was.', parameters: none },
+  { name: 'start_exercise', description: 'Start the exercise that goes with a lesson.', parameters: args({ lesson: { type: 'string', enum: LESSON_IDS } }) },
+  { name: 'choose_count', description: 'Lesson exercise: the player’s answer to "one letter, or two?". Exactly what they said, even if wrong.', parameters: args({ count: { type: 'integer', description: '1 or 2.' } }) },
   { name: 'next_word', description: 'Go to the next word or question at once when this one is finished. It also comes by itself after a few seconds.', parameters: none },
   { name: 'skip_word', description: 'Leave this word or question for another day.', parameters: none },
   { name: 'end_round', description: 'Finish the round now and see the results.', parameters: none },
@@ -49,7 +55,7 @@ export const TOOLS = [
     forgiveness: { type: 'string', enum: ['forgiving', 'balanced', 'strict'] },
     letter_help: { type: 'boolean', description: 'Spelling only: suggest saying “B for ball” when two letters sound alike.' },
   }, []) },
-  { name: 'open_page', description: 'Go to another page.', parameters: args({ page: { type: 'string', enum: ['round_choices', 'word_cards', 'voice_choices', 'ai_costs', 'who_is_playing'], description: 'voice_choices and ai_costs are for grown-ups. who_is_playing leaves the guest area and ends this conversation.' } }) },
+  { name: 'open_page', description: 'Go to another page.', parameters: args({ page: { type: 'string', enum: ['round_choices', 'lessons', 'word_cards', 'voice_choices', 'ai_costs', 'who_is_playing'], description: 'voice_choices and ai_costs are for grown-ups. who_is_playing leaves the guest area and ends this conversation.' } }) },
   { name: 'open_card', description: 'On the word cards page: open the card for one word.', parameters: args({ word: text('The word on the card.') }) },
   { name: 'close_card', description: 'Close the open word card.', parameters: none },
   { name: 'page_voice', description: 'Turn the page’s own voice on or off, for when nobody is talking to you. It never mutes you.', parameters: args({ on: { type: 'boolean' } }) },
@@ -71,6 +77,7 @@ Spelling:
 - When the player says letters, call add_letters with exactly those letters, even if you think they are wrong. Letter names sound alike; never fix them yourself.
 - You do not decide if a spelling is right. When the player says they are finished, call check_answer and tell them what the game said. Never hint that a letter is right or wrong before that.
 - If the game asks which letter was meant, ask the player and use choose_letter.
+- In a lesson, talk about what is on the page and let the player set the pace. In its exercise, never say if it is one letter or two before they have answered: use choose_count.
 - You may answer questions about spelling: rules, sounds, what a word means, rhymes. If the player is stuck on the word they are spelling, offer give_hint first. If they ask for the answer, call show_spelling and then say the letters.
 
 Reading:
@@ -87,7 +94,7 @@ Every tool result includes the page as it is now. Trust it over your memory.`;
 
 // ── The browser half ─────────────────────────────────────────────────────────
 export function createPageTools({ settle = () => new Promise((r) => setTimeout(r, 60)), later = setTimeout, cancel = clearTimeout } = {}) {
-  let page = null, app = {}, running = 0, fade = null;
+  let page = null, under = [], app = {}, running = 0, fade = null; // under: pages with another open on top of them
   let spot = { part: null, step: -1 }; // step >= 0 while touring
   const listeners = new Set();
   const setSpot = (next) => { cancel(fade); spot = next; listeners.forEach((fn) => fn(spot)); };
@@ -158,9 +165,10 @@ export function createPageTools({ settle = () => new Promise((r) => setTimeout(r
 
   return {
     TOOLS, run, describe,
-    setPage(p) { page = p; },
+    setPage(p) { if (page) under.push(page); page = p; },
     // Only the page that registered may unregister, so a late unmount can't clear its successor.
-    clearPage(p) { if (page === p) { page = null; setSpot({ part: null, step: -1 }); } },
+    // A lesson opened in the middle of a round gives the round back when it closes.
+    clearPage(p) { under = under.filter((u) => u !== p); if (page === p) { page = under.pop() || null; setSpot({ part: null, step: -1 }); } },
     setApp(a) { app = a; },
     get page() { return page; },
     get busy() { return running > 0; },

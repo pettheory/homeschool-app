@@ -24,9 +24,10 @@ function BoltScene({ wearing, size = 230, mood }) {
   );
 }
 
-const Letters = ({ list }) => <span style={{ display: 'flex', gap: 5 }}>{list.map((l) => <span key={l} style={{ width: 46, height: 52, display: 'grid', placeItems: 'center', border: '5px solid #111', background: '#fff', font: `700 32px/1 ${window.CK.letters}` }}>{l}</span>)}</span>;
+const Letters = ({ list }) => <span style={{ display: 'flex', gap: 5 }}>{list.map((l, i) => <span key={i} style={{ width: 46, height: 52, display: 'grid', placeItems: 'center', border: '5px solid #111', background: '#fff', font: `700 32px/1 ${window.CK.letters}` }}>{l}</span>)}</span>;
 
-function PlayScreen({ student, stars, busy, error, onPlay, onShop, onSwitch }) {
+// `lesson`: one worth suggesting, from how their spelling has been going.
+function PlayScreen({ student, stars, busy, error, lesson, onPlay, onShop, onLessons, onSwitch }) {
   const { CK, Btn, Notice, Pic, Stars, Dots } = window, { settings, levels } = student;
   window.usePage({ title: 'choose a game' });
   React.useEffect(() => { window.ttsSay('What shall we play?'); }, []);
@@ -35,8 +36,9 @@ function PlayScreen({ student, stars, busy, error, onPlay, onShop, onSwitch }) {
     { id: 'spelling', name: 'Spell it', about: `Spelling, level ${levels.spelling}`, bg: CK.sky, art: <Letters list={['f', 's', 'h']} /> },
     ...window.MATH.GAMES.map((g) => ({ ...g, about: `${g.about}, level ${levels.math}`, bg: '#fff0c9', art: <Pic name={{ tray: 'cookie', frog: 'frog', shop: 'kite' }[g.id]} w={82} /> })),
   ];
-  const tile = ({ id, name, about, bg, art }) => (
-    <button type="button" key={id} disabled={busy} onClick={() => onPlay(student, id)} style={{ flex: 1, minWidth: 0, height: 190, padding: 0, border: `7px solid ${CK.ink}`, background: CK.paper, display: 'flex', flexDirection: 'column' }}>
+  const lessons = { id: 'lessons', name: 'Lessons', about: lesson ? `Try ${lesson.name.toLowerCase()}` : 'How spelling works', bg: lesson ? CK.yellow : CK.sky, art: <Letters list={['b', 'b']} />, go: onLessons };
+  const tile = ({ id, name, about, bg, art, go }) => (
+    <button type="button" key={id} disabled={busy} onClick={go || (() => onPlay(student, id))} style={{ flex: 1, minWidth: 0, height: 190, padding: 0, border: `7px solid ${CK.ink}`, background: CK.paper, display: 'flex', flexDirection: 'column' }}>
       <span style={{ flex: 1, width: '100%', minHeight: 0, display: 'grid', placeItems: 'center', background: bg, borderBottom: `6px solid ${CK.ink}` }}>{art}</span>
       <span style={{ width: '100%', padding: '8px 6px 11px', lineHeight: 1.2 }}><span style={{ display: 'block', fontWeight: 800, fontSize: 23 }}>{name}</span><span style={{ fontSize: 16 }}>{about}</span></span>
     </button>
@@ -59,7 +61,7 @@ function PlayScreen({ student, stars, busy, error, onPlay, onShop, onSwitch }) {
             <Dots color="#cf1a14" size={22} />
             <span style={{ position: 'relative', display: 'block', color: '#fff' }}><span style={{ display: 'block', fontWeight: 800, fontSize: 46, lineHeight: 1.15 }}>Start a round</span><span style={{ display: 'block', fontWeight: 700, fontSize: 21, marginTop: 8 }}>{settings.length} questions: {GAME_NAMES[settings.mode]}</span></span>
           </button>
-          <div role="group" aria-label="Words" style={{ display: 'flex', gap: 22 }}>{games.slice(0, 2).map(tile)}</div>
+          <div role="group" aria-label="Words" style={{ display: 'flex', gap: 22 }}>{[...games.slice(0, 2), lessons].map(tile)}</div>
           <div role="group" aria-label="Math" style={{ display: 'flex', gap: 22 }}>{games.slice(2).map(tile)}</div>
         </div>
       </div>

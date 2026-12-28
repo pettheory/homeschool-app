@@ -6,11 +6,11 @@
   const clockOf = (ms) => { const d = new Date(ms); return `${two(d.getHours())}:${two(d.getMinutes())}`; };
 
   // One row per day on which something happened, newest first.
-  function days({ attempts, time }) {
+  function days({ attempts, time, lessons = [] }) {
     const S = window.Students, rows = new Map();
     const on = (ms) => {
       const day = dayOf(ms);
-      if (!rows.has(day)) rows.set(day, { day, seconds: { reading: 0, spelling: 0, math: 0 }, answers: { reading: 0, spelling: 0, math: 0 }, firstTry: 0, learned: [], levels: {} });
+      if (!rows.has(day)) rows.set(day, { day, seconds: { reading: 0, spelling: 0, math: 0 }, answers: { reading: 0, spelling: 0, math: 0 }, firstTry: 0, learned: [], levels: {}, lessons: [], sorted: 0 });
       return rows.get(day);
     };
     for (const t of time) on(t.at).seconds[t.skill] += t.seconds;
@@ -21,6 +21,10 @@
       if (a.level) row.levels[a.skill] = a.level; // the level they ended the day on
     }
     for (const l of S.score(attempts).learned) on(l.at).learned.push(l);
+    for (const l of lessons) {
+      const row = on(l.at), name = window.LESSONS.find(l.lesson)?.name || l.lesson;
+      if (l.part === 'sort') row.sorted++; else if (!row.lessons.includes(name)) row.lessons.push(name);
+    }
     return [...rows.values()].sort((a, b) => (a.day < b.day ? 1 : -1));
   }
 
@@ -28,7 +32,7 @@
   function totals(rows) {
     const sum = (f) => rows.reduce((n, r) => n + f(r), 0);
     return {
-      days: rows.filter((r) => all(r.answers) || all(r.seconds) >= 60).length, // a round opened and closed isn't a day's practice
+      days: rows.filter((r) => all(r.answers) || r.sorted || r.lessons.length || all(r.seconds) >= 60).length, // a round opened and closed isn't a day's practice
       seconds: sum((r) => all(r.seconds)), reading: sum((r) => r.seconds.reading), spelling: sum((r) => r.seconds.spelling), math: sum((r) => r.seconds.math),
       answers: sum((r) => all(r.answers)), firstTry: sum((r) => r.firstTry), learned: sum((r) => r.learned.length),
     };
@@ -64,9 +68,9 @@
 
   function daysFile(name, rows) {
     return table([
-      ['Student', 'Date', 'Minutes', 'Reading minutes', 'Spelling minutes', 'Math minutes', 'Questions answered', 'Reading words', 'Spelling words', 'Math questions', 'Right first time', 'Newly learned', 'Which ones', 'Reading level', 'Spelling level', 'Math level'],
+      ['Student', 'Date', 'Minutes', 'Reading minutes', 'Spelling minutes', 'Math minutes', 'Questions answered', 'Reading words', 'Spelling words', 'Math questions', 'Right first time', 'Newly learned', 'Which ones', 'Reading level', 'Spelling level', 'Math level', 'Lessons', 'Words sorted in lesson exercises'],
       ...[...rows].reverse().map((r) => [name, r.day, minutes(all(r.seconds)), minutes(r.seconds.reading), minutes(r.seconds.spelling), minutes(r.seconds.math), all(r.answers), r.answers.reading, r.answers.spelling, r.answers.math, r.firstTry,
-        r.learned.length, r.learned.map((l) => `${window.Students.label(l.skill, l.word)} (${l.skill})`).join('; '), r.levels.reading, r.levels.spelling, r.levels.math]),
+        r.learned.length, r.learned.map((l) => `${window.Students.label(l.skill, l.word)} (${l.skill})`).join('; '), r.levels.reading, r.levels.spelling, r.levels.math, r.lessons.join('; '), r.sorted]),
     ]);
   }
   function answersFile(name, attempts) {

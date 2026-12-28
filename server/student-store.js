@@ -3,6 +3,7 @@
      <dir>/<id>/attempts.jsonl   one line per answered word, append-only
      <dir>/<id>/time.jsonl       one line per stretch of practice, append-only
      <dir>/<id>/purchases.jsonl  one line per thing bought in the Star shop, append-only
+     <dir>/<id>/lessons.jsonl    one line per lesson taken and per word sorted in its exercise, append-only
    Removing a student moves the folder to <dir>/_archived. The directory is gitignored:
    this repo is public and these are children's records. */
 import fs from 'node:fs';
@@ -19,6 +20,7 @@ const ONE_OF = {
   sensitivity: ['forgiving', 'balanced', 'strict'],
   skill: ['reading', 'spelling', 'math'],
   outcome: ['correct', 'close', 'incorrect'],
+  part: ['lesson', 'sort'],
 };
 const DEFAULT_SETTINGS = { mode: 'all', length: 6, sensitivity: 'forgiving', phoneticCoach: true };
 
@@ -26,6 +28,7 @@ const QUESTION = {
   word: /^[a-z][a-z'-]{0,29}$/i,
   math: /^(\d{1,2}x\d{1,2}|\d{1,3}[+-]\d{1,3}|\d{1,2}\.\d\d-\d{1,2}\.\d\d)$/, // 6x15, 47+28, 5.00-3.35 (src/lib/math.js)
 };
+const LESSON = /^[a-z][a-z-]{0,19}$/; // src/lib/lessons.js
 // Where math starts for a student made before there was math: the same guess as a new student gets.
 export const startMath = (age) => (age ? Math.max(1, Math.min(MAX_LEVEL - 1, age - 5)) : 2);
 
@@ -66,7 +69,19 @@ export function cleanAttempt(input) {
   check(ONE_OF.outcome.includes(a.outcome), 'Unknown outcome.');
   const misses = a.misses ?? 0;
   check(isInt(misses, 0, 99), 'Misses should be a small whole number.');
-  return { word: a.word.toLowerCase(), skill: a.skill, outcome: a.outcome, misses, hinted: !!a.hinted };
+  check(a.slip == null || LESSON.test(a.slip), 'Unknown lesson.');
+  return { word: a.word.toLowerCase(), skill: a.skill, outcome: a.outcome, misses, hinted: !!a.hinted, ...(a.slip && { slip: a.slip }) }; // slip: the lesson it was a mistake for
+}
+
+// { lesson, part: 'lesson' } once it has been taken to the end; { lesson, part: 'sort', word, misses } for each word sorted.
+export function cleanLesson(input) {
+  const { lesson, part, word, misses = 0 } = input || {};
+  check(LESSON.test(String(lesson || '')), 'Unknown lesson.');
+  check(ONE_OF.part.includes(part), 'Unknown part of a lesson.');
+  if (part === 'lesson') return { lesson, part };
+  check(QUESTION.word.test(String(word || '')), 'Unknown word.');
+  check(isInt(misses, 0, 99), 'Misses should be a small whole number.');
+  return { lesson, part, word: word.toLowerCase(), misses };
 }
 
 export function cleanTime(input) {
@@ -162,5 +177,7 @@ export function studentStore(dir, now = Date.now) {
     },
     time: (id) => lines(id, 'time.jsonl'),
     addTime: (id, input) => append(id, 'time.jsonl', { at: now(), ...cleanTime(input) }),
+    lessons: (id) => lines(id, 'lessons.jsonl'),
+    addLesson: (id, input) => append(id, 'lessons.jsonl', { at: now(), ...cleanLesson(input) }),
   };
 }

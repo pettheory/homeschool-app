@@ -103,15 +103,11 @@ neighbor | 🏘️ | neigh-bor | “eigh” says “ay”. | Our neighbor has a 
   ];
 
   const byWord = {};
-  const LEVELS = LEVEL_INFO.map((info) => ({
-    ...info,
-    words: LEVEL_TEXT[info.level].split('\n').map((line) => {
-      const [word, emoji, syl, tip, sentence, say] = line.split('|').map((s) => s.trim());
-      const w = { word, emoji, syllables: syl.split('-'), tip, sentence, level: info.level, saySentence: say === 'say' };
-      byWord[word] = w;
-      return w;
-    }),
-  }));
+  const read = (text, level) => text.trim().split('\n').map((line) => {
+    const [word, emoji, syl, tip, sentence, say] = line.split('|').map((s) => s.trim());
+    return byWord[word] = { word, emoji, syllables: syl.split('-'), tip, sentence, level, saySentence: say === 'say' };
+  });
+  const LEVELS = LEVEL_INFO.map((info) => ({ ...info, words: read(LEVEL_TEXT[info.level], info.level) }));
 
   byWord.jump = { word: 'jump', emoji: '🤸', syllables: ['jump'], tip: 'Short “u” near the front.', sentence: 'How high can you jump?', level: 3 };
 
@@ -159,6 +155,7 @@ neighbor | 🏘️ | neigh-bor | “eigh” says “ay”. | Our neighbor has a 
     levels: LEVELS,
     level: (n) => LEVELS[Math.max(1, Math.min(LEVELS.length, Math.round(n) || 1)) - 1],
     find: (word) => byWord[word] || null,
+    add: (text) => read(text), // a lesson's own words: in no level, but reviewed like any other once spelled
     blanked,
   };
 })();

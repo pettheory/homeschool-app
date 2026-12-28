@@ -2,6 +2,7 @@
    the server keeps the sounds (server/voice-store.js). A line that isn't here still works, and is
    kept once it has been said. test/lines.test.js checks these against the screens. */
 import { WordSounds } from './word-sounds.js';
+import { LESSONS } from './lessons.js';
 
 export const ALWAYS = [
   'What shall we play?', 'Can you read this word for me?',
@@ -29,12 +30,16 @@ export function spellLine(word, intro) {
 export function commonLines(WORDS, MATH) {
   const words = [...new Map([...WORDS.levels, ...WORDS.all()].flatMap((l) => l.words).map((w) => [w.word, w])).values()], sums = MATH.levels.flatMap((l) => l.words);
   const right = (q) => (q.game === 'shop' ? `Yes! The change is ${MATH.money(q.answer)}.` : `Yes! ${q.label} is ${q.answer}.`);
+  const lessons = LESSONS.all, sorts = lessons.flatMap((l) => [...l.two, ...l.one]).map(WORDS.find), { ask, yes, notYet, nearly } = LESSONS.lines;
+  const extra = sorts.filter((w) => !words.includes(w)); // words that are only in a lesson
   const all = [
     ...ALWAYS.map((t) => [t]),
+    ...lessons.flatMap((l) => l.pages.map((p) => [p.says])), ...sorts.map((w) => [ask(w).aloud]), ...[yes, notYet].flatMap((f) => sorts.map((w) => [f(w).aloud])),
     ...words.map((w) => spellLine(w, true)), ...sums.map((q) => [MATH.aloud(MATH.opening(q))]),
     ...words.map((w) => [`Yes! That’s ${w.word}.`]), ...sums.map((q) => [MATH.aloud(right(q))]),
     ...WordSounds.words.flatMap((w) => [[WordSounds.of(w).clueAloud], [WordSounds.of(w).aloud, { speed: 0.85 }]]),
-    ...words.map((w) => spellLine(w, false)), ...words.map((w) => [w.tip]),
+    ...extra.flatMap((w) => [spellLine(w, true), [`Yes! That’s ${w.word}.`]]), ...lessons.flatMap((l) => [...l.two, ...l.one, ...l.also]).map((w) => [nearly(WORDS.find(w)).aloud]),
+    ...[...words, ...extra].map((w) => spellLine(w, false)), ...[...words, ...extra].map((w) => [w.tip]),
   ].map(([text, opts]) => ({ text, speed: opts?.speed }));
   return [...new Map(all.map((l) => [JSON.stringify(l), l])).values()];
 }

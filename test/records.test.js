@@ -104,9 +104,9 @@ describe('a student’s record', () => {
   it('saves files a spreadsheet can read, oldest first', () => {
     const lines = R.daysFile('Ada', rows).split('\r\n');
     expect(lines).toHaveLength(4);
-    for (const l of lines) expect(l.split(',')).toHaveLength(16);
-    expect(lines[1]).toBe('Ada,2026-01-05,2.3,1.5,0.8,,2,1,1,0,1,0,,3,2,');
-    expect(lines[3]).toBe('Ada,2026-01-15,,,,,2,0,2,0,1,1,fish (spelling),,3,');
+    for (const l of lines) expect(l.split(',')).toHaveLength(18);
+    expect(lines[1]).toBe('Ada,2026-01-05,2.3,1.5,0.8,,2,1,1,0,1,0,,3,2,,,0');
+    expect(lines[3]).toBe('Ada,2026-01-15,,,,,2,0,2,0,1,1,fish (spelling),,3,,,0');
     const all = R.answersFile('=Bad, "name"', attempts).split('\r\n');
     expect(all).toHaveLength(6);
     expect(all[2]).toBe(`"'=Bad, ""name""",2026-01-05,10:00,Reading,ship,Not yet,0,No,3`);
@@ -117,7 +117,7 @@ describe('a student’s record', () => {
     const [last] = R.days({ attempts: sums, time: log });
     expect(last).toMatchObject({ seconds: { math: 120 }, answers: { math: 1 }, levels: { math: 5 } });
     expect(R.totals(R.days({ attempts: sums, time: log }))).toMatchObject({ days: 3, seconds: 120, math: 120, answers: 3, learned: 1 });
-    expect(R.daysFile('Ada', [last]).split('\r\n')[1]).toBe('Ada,2026-01-15,2,,,2,1,0,0,1,1,1,6 × 15 (math),,,5');
+    expect(R.daysFile('Ada', [last]).split('\r\n')[1]).toBe('Ada,2026-01-15,2,,,2,1,0,0,1,1,1,6 × 15 (math),,,5,,0');
     expect(R.answersFile('Ada', sums).split('\r\n')[1]).toContain('Math,6 × 15,Right first time');
   });
 });

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { LESSONS } from '../src/lib/lessons.js';
 import { createPageTools, TOOLS, PARTS, INSTRUCTIONS } from '../src/lib/page-tools.js';
 
 const make = (actions = {}, parts = [{ id: 'clue', about: 'The clue.' }, { id: 'stars' }, { id: 'done', about: 'The button.' }]) => {
@@ -60,13 +61,20 @@ describe('running tools', () => {
     T.setPage(next); T.clearPage(page);
     expect(T.describe().screen).toBe('reading');
   });
+  it('a lesson opened in the middle of a round gives the round back when it closes', () => {
+    const { T, page } = make(), lesson = { ...page, title: 'lesson' };
+    T.setPage(lesson); expect(T.describe().screen).toBe('lesson');
+    T.clearPage(lesson); expect(T.describe().screen).toBe('spelling');
+    T.setPage(lesson); T.clearPage(page); T.clearPage(lesson); // both gone at once, the round first
+    expect(T.describe().screen).toBe('none');
+  });
 });
 
 // "Anything that needs to be done on the page, there should be a tool call that can do it."
 describe('every control in the guest game has a tool', () => {
   const src = (f) => fs.readFileSync(path.join(import.meta.dirname, '../src/screens', f), 'utf8');
   const names = TOOLS.map((t) => t.name);
-  const screens = ['spelling.jsx', 'reading.jsx', 'finish.jsx', 'round.jsx', 'cards.jsx', 'setup.jsx', 'math-kit.jsx', 'math-tray.jsx', 'math-frog.jsx', 'math-shop.jsx', 'comic-kit.jsx'];
+  const screens = ['spelling.jsx', 'lesson.jsx', 'sort.jsx', 'reading.jsx', 'finish.jsx', 'round.jsx', 'cards.jsx', 'setup.jsx', 'math-kit.jsx', 'math-tray.jsx', 'math-frog.jsx', 'math-shop.jsx', 'comic-kit.jsx'];
   // The mic, and who listens to it, are replaced by the conversation itself; the shop is only for students, whose rounds
   // have no live conversation; saving again is only offered to them too.
   const EXEMPT = /startMic|switchWay|onShop|onRetrySave|onClick=\{\(\) => onChange\(/; // the last: shared parts, whose users say the tool
@@ -78,7 +86,11 @@ describe('every control in the guest game has a tool', () => {
   it('and every part a screen names is one the AI knows', () => {
     for (const f of screens) for (const [, id] of src(f).matchAll(/<Part id="(\w+)"/g)) expect(PARTS).toContain(id);
   });
+  it('and can open every lesson there is', () => {
+    for (const name of ['open_lesson', 'start_exercise']) expect(TOOLS.find((t) => t.name === name).parameters.properties.lesson.enum).toEqual(LESSONS.all.map((l) => l.id));
+  });
   it('and the AI is told the game decides, not it', () => {
+    expect(INSTRUCTIONS).toMatch(/never say if it is one letter or two before they have answered/);
     expect(INSTRUCTIONS).toMatch(/You do not decide if a spelling is right/);
     expect(INSTRUCTIONS).toMatch(/never fix them yourself/);
     expect(INSTRUCTIONS).toMatch(/You do not decide if a math answer is right/);

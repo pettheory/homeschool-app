@@ -67,9 +67,11 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
 
   // The questions for a round. `mode` is a skill, one math game (tray, frog, shop), "mixed"
   // (reading and spelling) or "all". In a mix, reading and spelling draw from their own levels
-  // and never share a word: reading it first would give the spelling away.
+  // and never share a word: reading it first would give the spelling away. "lesson:double" is the
+  // exercise that goes with that lesson.
   function buildRound({ student, attempts, mode, length, now }) {
     const maths = (count) => pickMath({ student, attempts, count, now }).map((data) => ({ data, mode: 'math' }));
+    if (mode.startsWith('lesson:')) return window.LESSONS.practice({ id: mode.slice(7), attempts, now });
     if (mode === 'math') return maths(length);
     if (window.MATH.GAMES.some((g) => g.id === mode)) return pickWords({ attempts, skill: 'math', level: student.levels.math, count: length, now, game: mode }).map((data) => ({ data, mode: 'math' }));
     const pick = (skill, count, exclude) => pickWords({ attempts, skill, level: student.levels[skill], count, now, exclude })
@@ -128,6 +130,8 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
       record: (id, a) => call(`/${id}/attempts`, 'POST', a).then((d) => d.attempt),
       purchases: (id) => call(`/${id}/purchases`).then((d) => d.purchases),
       buy: (id, item) => call(`/${id}/purchases`, 'POST', { item }), // { purchase, student }
+      lessons: (id) => call(`/${id}/lessons`).then((d) => d.lessons),
+      addLesson: (id, l) => call(`/${id}/lessons`, 'POST', l).then((d) => d.lesson),
       time: (id) => call(`/${id}/time`).then((d) => d.time),
       addTime: (id, t) => call(`/${id}/time`, 'POST', t, { keepalive: true }), // still sent if the page is closing
     },

@@ -56,6 +56,23 @@ describe('student store', () => {
     for (const bad of [{}, { skill: 'maths', seconds: 30 }, { skill: 'reading', seconds: 0 }, { skill: 'reading', seconds: 1.5 }, { skill: 'reading', seconds: 99999 }, { skill: 'reading', seconds: '30' }]) expect(() => s.addTime(id, bad)).toThrow(BadInput);
     expect(() => s.addTime('..', { skill: 'reading', seconds: 30 })).toThrow(NotFound);
   });
+  it('keeps lessons beside the answers, and refuses anything odd', () => {
+    const s = studentStore(dir, () => 123);
+    const { id } = s.create({ name: 'A' });
+    expect(s.lessons(id)).toEqual([]);
+    s.addLesson(id, { lesson: 'double', part: 'lesson', name: 'not stored' });
+    s.addLesson(id, { lesson: 'double', part: 'sort', word: 'Kitten', misses: 1 });
+    expect(s.lessons(id)).toEqual([{ at: 123, lesson: 'double', part: 'lesson' }, { at: 123, lesson: 'double', part: 'sort', word: 'kitten', misses: 1 }]);
+    for (const bad of [{}, { lesson: 'double' }, { lesson: '../x', part: 'lesson' }, { lesson: '=1', part: 'lesson' }, { lesson: 'double', part: 'sort' }, { lesson: 'double', part: 'sort', word: 'kitten', misses: -1 }, { lesson: 'double', part: 'exam' }]) expect(() => s.addLesson(id, bad)).toThrow(BadInput);
+    expect(() => s.lessons('..')).toThrow(NotFound);
+  });
+  it('notes which lesson a mistake belongs to', () => {
+    const s = studentStore(dir, () => 123);
+    const { id } = s.create({ name: 'A' });
+    expect(s.record(id, { word: 'rabbit', skill: 'spelling', outcome: 'correct', misses: 1, slip: 'double' })).toMatchObject({ slip: 'double' });
+    expect(s.record(id, { word: 'rabbit', skill: 'spelling', outcome: 'correct' })).not.toHaveProperty('slip');
+    expect(() => s.record(id, { word: 'rabbit', skill: 'spelling', outcome: 'correct', slip: '<b>' })).toThrow(BadInput);
+  });
   it('notes the level each answer was given at, whatever the browser says', () => {
     const s = studentStore(dir);
     const { id } = s.create({ name: 'A', levels: { reading: 4, spelling: 2 } });

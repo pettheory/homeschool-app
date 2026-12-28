@@ -72,30 +72,32 @@ function RoundPanel({ left, says, mood, win, children }) {
 
 // After a right answer the next question comes by itself. Next goes there at once, and fills up to
 // show how long is left. It waits for Bolt to finish his line, and while a card or the tour is
-// open; pressing anything else starts the wait again.
+// open; pressing anything else starts the wait again. `after`: the wait begins once Bolt has finished,
+// for a page of a lesson; `first`: where a remote starts.
 const WAIT = 5000, MOST = 12000; // ms: the wait, and the longest Bolt can stretch it
 const elsewhere = () => document.hidden || window.PageTools.spot.step >= 0 || !!document.querySelector('.ck [role="dialog"]');
 const talking = () => (window.Live?.on ? window.Live.state.speaking : window.VoiceEngine.talking());
-function NextBtn({ onNext }) {
+function NextBtn({ onNext, wait = WAIT, after, first, tool = 'next_word' }) {
   const { CK, Btn } = window;
   const [waited, setWaited] = React.useState(0);
   const now = React.useRef({}).current;
   now.go = () => { if (!now.gone) { now.gone = true; onNext(); } };
   React.useEffect(() => {
-    let ms = 0, last = Date.now();
+    let ms = 0, last = Date.now(), held = 0;
     const again = () => { ms = 0; setWaited(0); };
     const timer = setInterval(() => {
       const step = Date.now() - last; last += step;
       if (elsewhere()) return;
+      if (after && talking() && (held += step) < 3 * MOST) return;
       ms += Math.min(step, 500); setWaited(ms); // a TV that was asleep doesn't skip ahead
-      if (ms >= WAIT && (ms >= MOST || !talking())) now.go();
+      if (ms >= wait && (after || ms >= MOST || !talking())) now.go();
     }, 200);
     window.addEventListener('keydown', again); window.addEventListener('pointerdown', again);
     return () => { clearInterval(timer); window.removeEventListener('keydown', again); window.removeEventListener('pointerdown', again); };
   }, []);
   return (
-    <Btn bg={CK.red} fg="#fff" h={92} size={28} tool="next_word" autoFocus onClick={() => now.go()} style={{ position: 'relative' }}>
-      Next<span aria-hidden="true" style={{ position: 'absolute', left: 0, bottom: 0, height: 11, width: `${Math.min(100, waited / WAIT * 100)}%`, background: CK.yellow, transition: 'width .2s linear' }} />
+    <Btn bg={CK.red} fg="#fff" h={92} size={28} tool={tool} data-first={first ? '' : undefined} autoFocus onClick={() => now.go()} style={{ position: 'relative' }}>
+      Next<span aria-hidden="true" style={{ position: 'absolute', left: 0, bottom: 0, height: 11, width: `${Math.min(100, waited / wait * 100)}%`, background: CK.yellow, transition: 'width .2s linear' }} />
     </Btn>
   );
 }

@@ -45,5 +45,11 @@ describe('after a right answer', () => {
     pass(4000); expect(next).not.toHaveBeenCalled();
     pass(1200); expect(next).toHaveBeenCalledTimes(1);
   });
+  it('on a page of a lesson, waits its own time from when Bolt has finished', () => {
+    React.act(() => root.render(React.createElement(window.NextBtn, { key: 'lesson', onNext: next, wait: 4000, after: true })));
+    talking = true; pass(20000); expect(next).not.toHaveBeenCalled();
+    talking = false; pass(3800); expect(next).not.toHaveBeenCalled();
+    pass(400); expect(next).toHaveBeenCalledTimes(1);
+  });
   it('does nothing after the page has gone', () => { React.act(() => root.render(null)); pass(20000); expect(next).not.toHaveBeenCalled(); });
 });

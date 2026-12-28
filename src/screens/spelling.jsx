@@ -69,13 +69,18 @@ function SpellingScreen({ word, config, hud, onResult }) {
   const misses = React.useRef(0);
   const hinted = React.useRef(false);
   const gated = React.useRef(false); // the sound-alike question was needed
+  const lesson = window.LESSONS.forWord(word.word), { lines } = window.LESSONS;
+  const [offer, setOffer] = React.useState(false); // show the lesson in the hint's place
+  const [open, setOpen] = React.useState(false); // the lesson, on top of this word
+  const slip = React.useRef(null); // the lesson whose rule they missed
+  const sure = React.useRef(false); // they've been asked if the mic heard that right
   const micSession = React.useRef(0);
   const [way, setWay] = React.useState(window.HomeEars.way); // who listens: the home computer, or this device
   const attempt = React.useRef({ heard: [], waits: [], missed: 0 }); // for comparing the two
   // Refs are the source of truth so back-to-back letters and "done" never see a stale row.
   const entriesRef = React.useRef([]), phaseRef = React.useRef('spell');
   const go = (p) => { phaseRef.current = p; setPhase(p); };
-  const update = (next) => { entriesRef.current = next; setEntries(next); setMarks([]); };
+  const update = (next) => { entriesRef.current = next; setEntries(next); setMarks([]); sure.current = false; };
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
   const tell = (text, spoken = text) => { setSays(text); window.ttsSay(spoken); };
 
@@ -133,16 +138,23 @@ function SpellingScreen({ word, config, hud, onResult }) {
   // ── Checking ───────────────────────────────────────────────────────────────
   function check() {
     if (phaseRef.current !== 'spell') return { result: 'already finished' };
-    const answer = entriesRef.current;
+    const answer = entriesRef.current, near = window.LESSONS.slip(word.word, answer.map((e) => (e ? e.letter : '_')).join(''));
+    if (near && !sure.current && answer.some((e) => e.source === 'voice')) {
+      const { text, aloud } = lines.heard(word, answer.map((e) => e.letter).join(''));
+      sure.current = true; tell(text, aloud);
+      return { result: 'is that what they meant?', bolt_said: text };
+    }
+    if (near) { slip.current = near.id; setMissed(true); setOffer(true); }
     if (!Bank.isFull(target, answer)) {
       const n = target.length;
+      if (near) { misses.current++; const { text, aloud } = lines.nearly(word); tell(text, aloud); return { result: 'not yet', boxes: n, bolt_said: text }; }
       tell(`Not yet. There are ${n} boxes to fill.`);
       return { result: 'not finished', boxes: n };
     }
     stopMic(); noteTry();
-    return settle(Bank.grade(target, answer));
+    return settle(Bank.grade(target, answer), near && lines.nearly(word));
   }
-  function settle(d) {
+  function settle(d, near) {
     if (d.verdict === 'correct') {
       const r = { outcome: gated.current ? 'close' : 'correct', misses: misses.current, hinted: hinted.current };
       const earned = hud.worth({ word: word.word, skill: 'spelling', ...r });
@@ -159,7 +171,8 @@ function SpellingScreen({ word, config, hud, onResult }) {
     }
     misses.current++; setMissed(true); go('spell');
     const extra = entriesRef.current.length > target.length;
-    tell(extra ? 'Not yet. There’s a letter too many.' : 'Not yet. Tap a red box to change it.', 'Not yet. Have another look at the red boxes.');
+    if (near) tell(near.text, near.aloud);
+    else tell(extra ? 'Not yet. There’s a letter too many.' : 'Not yet. Tap a red box to change it.', 'Not yet. Have another look at the red boxes.');
     return { result: 'not yet', boxes_to_change: d.states.flatMap((s, i) => (s === 'wrong' ? [i + 1] : [])) };
   }
   function options({ target: t, heard }) {
@@ -178,7 +191,8 @@ function SpellingScreen({ word, config, hud, onResult }) {
   }
 
   // ── Help ───────────────────────────────────────────────────────────────────
-  const hint = () => { hinted.current = true; tell(word.tip); return { hint: word.tip }; };
+  const hint = () => { hinted.current = true; if (lesson) setOffer(true); tell(word.tip); return { hint: word.tip }; };
+  const openLesson = () => { hinted.current = true; clearTimers(); stopMic(); setOpen(true); };
   const show = () => {
     hinted.current = true; setShown(true); stopMic(); update([]); setSuspects([]); go('spell');
     tell(`It’s spelled ${word.word.split('').join(' ')}. Now you try!`, `${word.word.split('').join(', ')}. Now you try!`);
@@ -186,15 +200,15 @@ function SpellingScreen({ word, config, hud, onResult }) {
   };
   const finish = (outcome) => onResult({
     word: word.word, skill: 'spelling', outcome, misses: misses.current, hinted: hinted.current,
-    demo: entriesRef.current.some((e) => e && e.source === 'demo'),
+    demo: entriesRef.current.some((e) => e && e.source === 'demo'), ...(slip.current && { slip: slip.current }),
   });
   const next = () => finish(gated.current ? 'close' : 'correct');
 
-  handlers.current = { addLetter, takeBack, check, next, phase };
+  handlers.current = { addLetter, takeBack, check, next, phase, open };
   React.useEffect(() => {
     const onKey = (e) => {
       const h = handlers.current, el = document.activeElement;
-      if (e.ctrlKey || e.metaKey || e.altKey || window.PageTools.spot.step >= 0) return;
+      if (h.open || e.ctrlKey || e.metaKey || e.altKey || window.PageTools.spot.step >= 0) return;
       if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
       if (/^[a-z]$/i.test(e.key)) { if (!e.repeat) h.addLetter(e.key, 'hand'); }
       else if (e.key === 'Backspace') { e.preventDefault(); h.takeBack(entriesRef.current.length - 1); }
@@ -222,13 +236,13 @@ function SpellingScreen({ word, config, hud, onResult }) {
     state: () => ({
       word_to_spell: word.word, sentence: word.sentence, boxes: letters.length, letters_in_boxes: letters.map((l) => l || '_').join(' '),
       bolt_said: says, finished: won, word_number: hud.index + 1, words_in_round: hud.words.length, stars: hud.stars,
-      ...(phase === 'confirm' ? { asking_about_box: suspects[0].i + 1, choices: suspects[0].options.map((o) => o.toLowerCase()) } : {}),
+      ...(phase === 'confirm' ? { asking_about_box: suspects[0].i + 1, choices: suspects[0].options.map((o) => o.toLowerCase()) } : {}), ...(lesson && !won ? { lesson_for_this_word: lesson.id } : {}),
     }),
     onSpelledAloud: () => { if (phaseRef.current !== 'won') hinted.current = true; },
     actions: {
       hear_word: () => { if (!live) sayWord(false); return { word: word.word, sentence: word.sentence }; },
       end_round: leave.onExit,
-      ...(won ? { next_word: next } : { give_hint: hint, show_spelling: show, skip_word: () => finish('incorrect') }),
+      ...(won ? { next_word: next } : { give_hint: hint, show_spelling: show, skip_word: () => finish('incorrect'), ...(lesson ? { open_lesson: openLesson } : {}) }),
       ...(spelling ? {
         add_letters: ({ letters: s }) => {
           const list = s.toUpperCase().match(/[A-Z]/g) || [];
@@ -250,6 +264,9 @@ function SpellingScreen({ word, config, hud, onResult }) {
     },
   });
 
+  // The question waits underneath, letters and all.
+  if (open) return <window.LessonScreen lesson={lesson} inRound onTaken={() => hud.onLesson(lesson.id)} onClose={() => { setOpen(false); setSays(ASK); sayWord(false); }} />;
+
   // ── Draw ───────────────────────────────────────────────────────────────────
   const n = letters.length, gap = n > 7 ? 6 : 12, box = Math.min(118, Math.floor((580 - gap * (n - 1)) / n));
   const twoRows = bank.length > 8, usedBlocks = new Set(entries.filter(Boolean).map((e) => e.block));
@@ -270,7 +287,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
         )}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <Part id="hear"><Btn bg={CK.blue} tool="hear_word" h={62} size={21} pad={20} onClick={() => sayWord(false)}><Icon name="hear" />{missed && !won ? 'Hear it' : 'Hear it again'}</Btn></Part>
-          {missed && !won && <LinkBtn tool="give_hint" onClick={hint}>Hint</LinkBtn>}
+          {missed && !won && (offer ? <LinkBtn tool="open_lesson" onClick={openLesson}>Lesson</LinkBtn> : <LinkBtn tool="give_hint" onClick={hint}>Hint</LinkBtn>)}
           {missed && !won && (shown ? <LinkBtn tool="skip_word" onClick={() => finish('incorrect')}>Skip it</LinkBtn> : <LinkBtn tool="show_spelling" onClick={show}>Show me</LinkBtn>)}
         </div>
       </window.RoundPanel>
