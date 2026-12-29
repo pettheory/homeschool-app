@@ -29,6 +29,7 @@ function LetterRow({ word = '', marks = [], gap, b: most = 74, room = 1100 }) {
 }
 
 // `inRound`: opened from a question, which is waiting underneath. Reaching the last page is taking the lesson.
+const PAGE = 10000; // ms a page stays once Bolt has finished, so it can sink in
 function LessonScreen({ lesson, inRound, onPage, onTaken, onClose, onExercise }) {
   const { CK, Bolt, Btn, Icon, Part, Art, NextBtn, SoundButton } = window;
   const [at, setAt] = React.useState(0);
@@ -83,7 +84,7 @@ function LessonScreen({ lesson, inRound, onPage, onTaken, onClose, onExercise })
           <Part id="hear"><Btn bg={CK.blue} h={62} pad={0} tool="hear_word" aria-label="Hear it again" onClick={say}><Icon name="hear" /></Btn></Part>
           <Part id="pages" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             {at > 0 && <Btn h={62} size={20} pad={18} tool="turn_page" onClick={() => turn(-1)}>Back</Btn>}
-            {!end ? <NextBtn key={at} first after wait={sound ? 4000 : 4000 + page.says.split(' ').length * 400} tool="turn_page" onNext={() => turn(1)} />
+            {!end ? <NextBtn key={at} first after wait={PAGE + (sound ? 0 : page.says.split(' ').length * 400)} tool="turn_page" onNext={() => turn(1)} />
               : inRound ? <Btn main h={92} size={24} tool="close_lesson" data-first="" autoFocus onClick={onClose}>Back to my word</Btn>
                 : <Btn main h={92} size={24} tool="start_exercise" data-first="" autoFocus onClick={() => onExercise(lesson.id)}>Try the exercise</Btn>}
           </Part>

@@ -47,6 +47,7 @@ function LetterBlock({ letter, used, onPick, w, h }) {
 const ASK = 'What word did I say?';
 const WAIT = 'Get ready…';
 const MISSED = 'I missed the start! What’s the first letter?';
+const OFFER = 'Want a hint? Tap Hint.';
 const QUIET = 'I stopped listening. Tap “Say it” when you’re ready.';
 
 function SpellingScreen({ word, config, hud, onResult }) {
@@ -68,9 +69,10 @@ function SpellingScreen({ word, config, hud, onResult }) {
   const timers = React.useRef([]);
   const misses = React.useRef(0);
   const hinted = React.useRef(false);
+  const [hints, setHints] = React.useState(0); // the first is about the word; after that, the next letter
   const gated = React.useRef(false); // the sound-alike question was needed
   const [lesson, setLesson] = React.useState(() => window.LESSONS.find(word.lesson) || window.LESSONS.forWord(word.word)); // the one to offer
-  const [offer, setOffer] = React.useState(false); // show the lesson in the hint's place
+  const [offer, setOffer] = React.useState(false); // the lesson is worth a look now
   const [open, setOpen] = React.useState(false); // the lesson, on top of this word
   const slip = React.useRef(null); // the lesson whose rule they missed
   const sure = React.useRef(false); // they've been asked if the mic heard that right
@@ -109,13 +111,14 @@ function SpellingScreen({ word, config, hud, onResult }) {
   // its own session, so words still in the recognizer when a child starts over are dropped.
   // With the mic console open, startRealMic also records this session's audio for replay.
   const handlers = React.useRef({});
-  function startMic() {
+  function startMic(quietly) {
     const session = ++micSession.current;
     spoken.at(entriesRef.current, true);
     attempt.current.way = window.HomeEars.way;
     const cap = { armed: micDebug, word: word.word, getTiles: () => entriesRef.current.filter(Boolean).map((e) => e.letter),
       // One letter on its own can sound like a word (F like "laugh"). Say so, rather than leave it out in silence.
-      onUnclear: (text) => { if (session === micSession.current) attempt.current.missed++; if (session === micSession.current && phaseRef.current === 'spell' && text.split(' ').length < 3 && window.PHON.norm(text) !== window.PHON.norm(word.word)) setSays('I missed that one. Say it again, or tap it.'); },
+      onUnclear: (text) => { if (session === micSession.current && window.PHON.asksHelp(text) && window.PHON.norm(text) !== window.PHON.norm(word.word)) { if (phaseRef.current === 'spell') handlers.current.hint(); return; }
+        if (session === micSession.current) attempt.current.missed++; if (session === micSession.current && phaseRef.current === 'spell' && text.split(' ').length < 3 && window.PHON.norm(text) !== window.PHON.norm(word.word)) setSays('I missed that one. Say it again, or tap it.'); },
       isFull: () => Bank.isFull(target, entriesRef.current),
       // On a TV the mic turns itself off when nobody is talking.
       onQuiet: () => { const now = entriesRef.current; if (session === micSession.current && phaseRef.current === 'spell') setSays(Bank.isFull(target, now) ? 'Tap Done when it looks right.' : now[0] === null ? 'I missed the first letter. Tap “Say it” and tell me, or pick it below.' : QUIET); } };
@@ -125,7 +128,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
       handlers.current.addLetter(L, 'voice');
     }, true, cap);
     setMicOn(!!ctl);
-    if (ctl) setSays(WAIT);
+    if (ctl && quietly !== true) setSays(WAIT);
   }
   function stopMic() { if (window.__micCtl) window.__micCtl.stop(); setMicOn(false); }
   React.useEffect(() => { // letters said before the mic opens are lost, so Bolt says when it has
@@ -195,7 +198,31 @@ function SpellingScreen({ word, config, hud, onResult }) {
   }
 
   // ── Help ───────────────────────────────────────────────────────────────────
-  const hint = () => { hinted.current = true; if (lesson) setOffer(true); tell(word.tip); return { hint: word.tip }; };
+  const stuck = window.useStuck(phase === 'spell' && !missed && !hints && !open && !Bank.isFull(target, entries), entries);
+  React.useEffect(() => { // said aloud only when the mic is off, or it hears him
+    if (!stuck || missed || hints) return;
+    if (micOn) setSays(way === 'home' ? OFFER : 'Want a hint? Just say “hint”.'); else tell(OFFER);
+  }, [stuck]);
+  // First the tip. After that the next letter, so there is always a way on.
+  function hint() {
+    const listening = micOn;
+    if (listening) stopMic(); // or the letters in the hint land in the boxes
+    hinted.current = true; setHints(hints + 1); if (lesson) setOffer(true);
+    let line = word.tip;
+    if (hints) {
+      const row = entriesRef.current, i = target.split('').findIndex((l, n) => row[n]?.letter !== l);
+      line = i < 0 ? (row.length > target.length ? 'There’s a letter too many at the end.' : 'Tap Done, and let’s see!') : window.hintLine(target[i], row.length > i);
+      if (row.length > i) setMarks(row.map((_, n) => (n === i ? 'wrong' : 'normal')));
+    }
+    tell(line, hints ? line : window.tipLine(word));
+    if (listening) carryOn();
+    return { hint: line };
+  }
+  // They were spelling out loud, so the mic opens again once Bolt has finished.
+  const carryOn = () => { timers.current.push(setTimeout(() => {
+    if (phaseRef.current !== 'spell' || handlers.current.open || window.__micCtl || window.Live?.on) return;
+    if (window.VoiceEngine.talking()) carryOn(); else startMic(true);
+  }, 400)); };
   const openLesson = () => { hinted.current = true; clearTimers(); stopMic(); setOpen(true); };
   const show = () => {
     hinted.current = true; setShown(true); stopMic(); update([]); setSuspects([]); go('spell');
@@ -208,7 +235,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
   });
   const next = () => finish(gated.current ? 'close' : 'correct');
 
-  handlers.current = { addLetter, takeBack, check, next, phase, open };
+  handlers.current = { addLetter, takeBack, check, next, hint, phase, open };
   React.useEffect(() => {
     const onKey = (e) => {
       const h = handlers.current, el = document.activeElement;
@@ -225,7 +252,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
   // ── What Bolt can do here ──────────────────────────────────────────────────
   const letters = Array.from({ length: Math.max(target.length, entries.length) }, (_, i) => (entries[i] ? entries[i].letter.toLowerCase() : ''));
   const placed = entries.filter(Boolean).length;
-  const spelling = phase === 'spell', won = phase === 'won', leave = window.counted(hud, won, next);
+  const spelling = phase === 'spell', won = phase === 'won', helping = !won && (missed || stuck || hints > 0), crowded = helping && missed && offer && !!lesson, leave = window.counted(hud, won, next);
   window.usePage({
     title: 'spelling', word: word.word,
     parts: [
@@ -289,9 +316,10 @@ function SpellingScreen({ word, config, hud, onResult }) {
             </Scene>
           </Part>
         )}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <Part id="hear"><Btn bg={CK.blue} tool="hear_word" h={62} size={21} pad={20} onClick={() => sayWord(false)}><Icon name="hear" />{missed && !won ? 'Hear it' : 'Hear it again'}</Btn></Part>
-          {missed && !won && (offer ? <LinkBtn tool="open_lesson" onClick={openLesson}>Lesson</LinkBtn> : <LinkBtn tool="give_hint" onClick={hint}>Hint</LinkBtn>)}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
+          <Part id="hear"><Btn bg={CK.blue} tool="hear_word" h={62} size={21} pad={crowded ? 0 : 20} aria-label="Hear it again" onClick={() => sayWord(false)}><Icon name="hear" />{crowded ? '' : helping ? 'Hear it' : 'Hear it again'}</Btn></Part>
+          {helping && <LinkBtn tool="give_hint" onClick={hint}>{hints ? 'Next letter' : 'Hint'}</LinkBtn>}
+          {helping && offer && lesson && <LinkBtn tool="open_lesson" onClick={openLesson}>Lesson</LinkBtn>}
           {missed && !won && (shown ? <LinkBtn tool="skip_word" onClick={() => finish('incorrect')}>Skip it</LinkBtn> : <LinkBtn tool="show_spelling" onClick={show}>Show me</LinkBtn>)}
         </div>
       </window.RoundPanel>

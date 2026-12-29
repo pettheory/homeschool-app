@@ -2,6 +2,8 @@
    speaks them with Gemini, or with the voice model on this computer when Gemini can't or a
    grown-up picked it (server/voice.js). If neither answers, the browser's own voice says the
    line, so a round never goes quiet. `state.problem` says why Bolt isn't using his own. Loaded before the screens; they speak through window.ttsSay (say.js). */
+import { exact, plain } from './exact-sounds.js';
+
 (function () {
   const PICK = 'boltVoice';
   const state = {
@@ -47,7 +49,7 @@
   if (typeof speechSynthesis !== 'undefined') browserVoice(); // starts loading the list
   function browserSay(text, { speed = 0.96 } = {}) {
     try {
-      const u = new SpeechSynthesisUtterance(String(text).replace(/<break[^>]*\/>/gi, ', ')); // it would read the tags out
+      const u = new SpeechSynthesisUtterance(plain(exact(text)).replace(/<break[^>]*\/>/gi, ', ')); // it would read the tags out
       u.voice = browserVoice(); u.rate = speed; u.pitch = 1.12;
       speechSynthesis.speak(u);
     } catch (e) {}

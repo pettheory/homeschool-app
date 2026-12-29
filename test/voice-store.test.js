@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { keptLines, makeAhead } from '../server/voice-store.js';
-import { remember, lineKey } from '../server/voice.js';
+import { remember, lineKey, recordingKey } from '../server/voice.js';
 
 let dir;
 beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lines-')); });
@@ -36,6 +36,13 @@ describe('lines kept on this computer', () => {
     const env = { GEMINI_API_KEY: 'k' }, k = (a) => lineKey({ text: 'Hi!', ...a }, env);
     expect(k({ model_id: 'kokoro', voice_id: 'af_heart' })).toBe(k({ model_id: 'kokoro' }));
     expect(new Set([k({}), k({ model_id: 'kokoro' }), k({ speed: 0.9 }), k({ voice_id: 'Kore' })]).size).toBe(4);
+  });
+  it('are made again when how they should sound changes, and a recording is the same line in any voice', () => {
+    const k = (text) => lineKey({ text, model_id: 'kokoro' }, {});
+    expect(k('Hi!')).toBe('["kokoro","af_heart",null,null,"Hi!"]'); // as before, so what is kept stays good
+    expect(k('So it’s A Y.')).toContain('<say as=');
+    expect(recordingKey({ text: 'Hi!', model_id: 'kokoro' })).toBe(recordingKey({ text: 'Hi!', model_id: 'eleven_v4', voice_id: 'x' }));
+    expect(recordingKey({ text: 'Hi!', speed: 0.9 })).not.toBe(recordingKey({ text: 'Hi!' }));
   });
   it('never get in the way when the folder can’t be written', async () => {
     const file = path.join(dir, 'x'); fs.writeFileSync(file, '');

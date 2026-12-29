@@ -45,29 +45,29 @@ run | 🏃 | run | Short “u” in the middle, like “bug”. | We like to run
 kit | 🧰 | kit | It starts with K, like “kid”. | The hammer is in the tool kit.
 hug | 🤗 | hug | Short “u” in the middle, like “cup”. | Grandma gives me a big hug.
 fin | 🦈 | fin | Short “i” in the middle, like “pig”. | A shark has a fin on its back.
-fox | 🦊 | fox | X says “ks”. | A red fox ran by.
+fox | 🦊 | fox | It ends with X, like “box”. | A red fox ran by.
 ball | 🏀 | ball | It rhymes with “tall”, and has two L’s. | Dad can bounce the ball. | say
-box | 📦 | box | X says “ks”. | The toy is in the box.
+box | 📦 | box | It ends with X, like “fox”. | The toy is in the box.
 wall | 🧱 | wall | There are two L’s at the end. | We painted my bedroom wall blue.
-mix | 🥣 | mix | The last letter sounds like “ks”. | We mix the pancake batter in a bowl.
+mix | 🥣 | mix | It ends with X, like “fox”. | We mix the pancake batter in a bowl.
 kiss | 😘 | kiss | It starts with K, and has two S’s at the end. | Mom gives me a kiss at bedtime.
 call | 📞 | call | It starts like “cat”, and ends like “ball”. | I call Grandma on the phone.
-chin | 🧔 | chin | “ch” is two letters, one sound. | Dad has a beard on his chin.
+chin | 🧔 | chin | The first sound is spelled C-H. | Dad has a beard on his chin.
 sock | 🧦 | sock | Short “o”, so it ends with C-K. | My sock has a hole in the toe.
-shell | 🐚 | shell | It starts with “sh”, and has two L’s. | I found a pretty shell in the sand.
+shell | 🐚 | shell | It starts with S-H, and has two L’s. | I found a pretty shell in the sand.
 king | 🤴 | king | It starts with K, and ends with “ng”. | The king sat on a gold throne.
 kick | ⚽ | kick | Short “i”, so it ends with C-K. | I can kick the ball very far.
 fly | 🪰 | fly | It ends with Y, which sounds like “eye”. | A fly landed on my sandwich.
-thin | 🍝 | thin | “th” is two letters, one sound. | These noodles are long and thin.
+thin | 🍝 | thin | The first sound is spelled T-H. | These noodles are long and thin.
 sky | 🌤️ | sky | It has a K, and ends like “fly”. | Look up at the big blue sky.
-chick | 🐥 | chick | “ch” comes first, and “ck” comes last. | A baby chick came out of the egg.
+chick | 🐥 | chick | C-H comes first, and C-K comes last. | A baby chick came out of the egg.
 key | 🔑 | key | It starts with K, because E comes next. | This key opens the front door. | say`,
     2: `flag | 🚩 | flag | It starts with F, then L. Then a short “a”. | The flag is waving in the wind.
-fish | 🐟 | fish | “sh” is two letters, one sound. | A fish can swim fast.
+fish | 🐟 | fish | The last sound is spelled S-H. | A fish can swim fast.
 frog | 🐸 | frog | Blend “fr” together. | The frog jumped into the pond.
 nest | 🐣 | nest | Short “e”, then S and T at the end. | The bird laid its eggs in a nest.
-duck | 🦆 | duck | “ck” makes one “k” sound. | The duck swam to us.
-ship | 🚢 | ship | “sh” starts this one. | The ship sailed across the sea.
+duck | 🦆 | duck | The K sound at the end is spelled C-K. | The duck swam to us.
+ship | 🚢 | ship | The first sound is spelled S-H. | The ship sailed across the sea.
 crab | 🦀 | crab | Blend “cr” together. | The crab walked sideways.
 hand | ✋ | hand | Hear the N before the D. | Hold my hand.
 snack | 🍿 | snack | Short “a”, so the end has a C and a K. | We had popcorn for a snack.
@@ -101,7 +101,7 @@ tree | 🌳 | tree | Double E says “ee”. | We climbed the tall tree.
 cake | 🎂 | cake | Magic E makes A say its name. | We ate cake at the party.
 moon | 🌙 | moon | Double O says “oo”. | The moon is full tonight.
 lake | 🛶 | lake | The A says its name, so there’s an E at the end. | We paddled our boat across the lake.
-star | ⭐ | star | “ar” says “are”. | I can see a bright star.
+star | ⭐ | star | It ends with A-R, like “car”. | I can see a bright star.
 sheep | 🐑 | sheep | S and H first. Then two E’s. | The sheep has a thick, warm coat.
 kite | 🪁 | kite | The I says its name, so there’s an E at the end. | The wind lifted my kite up high.
 book | 📖 | book | Double O, but a short sound. | Read me a book, please.
@@ -119,42 +119,42 @@ bone | 🦴 | bone | The O says its name, so there’s an E at the end. | Our do
 roof | 🏠 | roof | Two O’s, like in “moon”. Then just one F. | I hear the rain on the roof.
 dark | 🌑 | dark | A and R in the middle, like in “star”. Then just K. | Turn on a light when it gets dark.
 cube | 🧊 | cube | The U says its name, so there’s an E at the end. | Put an ice cube in my water, please.
-snow | ❄️ | snow | “ow” says “oh” here. | The snow is white and soft.
+snow | ❄️ | snow | The long O is spelled O-W. | The snow is white and soft.
 tooth | 🦷 | tooth | Two O’s, like in “moon”. Then T and H. | My loose tooth came out today!
 globe | 🌍 | globe | The O says its name, so there’s an E at the end. | We found the ocean on the globe.
-rain | 🌧️ | rain | “ai” says “ay”. | The rain made us wet. | say
+rain | 🌧️ | rain | The long A is spelled A-I. | The rain made us wet. | say
 tool | 🔧 | tool | Two O’s, like in “moon”. Then just one L. | Dad needs a tool to fix the sink.
 leaf | 🍃 | leaf | E and A make the long E in the middle. Just one F. | The wind blew a leaf off the tree.
 girl | 👧 | girl | I and R in the middle, like in “bird”. Just one L. | The girl in the red coat waved at me.`,
     3: `play | ⚽ | play | It ends with A-Y, like “day”. | We play ball in the yard after school.
-green | 🟢 | green | Double E says “ee”. | The grass is green.
-train | 🚂 | train | “ai” says “ay”. | The train was very long.
+green | 🟢 | green | The long E is spelled with two E’s. | The grass is green.
+train | 🚂 | train | The long A is spelled A-I, like in “rain”. | The train was very long.
 dream | 💤 | dream | The long E is spelled E-A, like in “team”. | I had a dream that I could fly.
 smile | 😊 | smile | Magic E makes I say its name. | Your smile makes me happy.
 goat | 🐐 | goat | The long O is spelled O-A. | The goat has horns and a little beard.
 snail | 🐌 | snail | A-I in the middle, like in “rain”. | A snail carries its shell on its back.
 mail | 📬 | mail | Letters and cards come in the kind with A-I. | We got a birthday card in the mail. | say
-beach | 🏖️ | beach | “ea” says “ee”. | We built a castle at the beach. | say
+beach | 🏖️ | beach | The long E is spelled E-A, like in “team”. | We built a castle at the beach. | say
 hay | 🌾 | hay | The farm one has an A before the Y. | The horse is eating hay in the barn. | say
-night | 🌃 | night | “igh” says “eye”. | Owls fly at night. | say
+night | 🌃 | night | The long I is spelled I-G-H. | Owls fly at night. | say
 sail | ⛵ | sail | The one on a boat has A-I in the middle. | The wind pushed the sail on our boat. | say
 peach | 🍑 | peach | E-A in the middle, then just C-H. | This peach is sweet and juicy.
-light | 💡 | light | “igh” says “eye”. | Turn on the light.
+light | 💡 | light | The long I is spelled I-G-H. | Turn on the light.
 clay | 🏺 | clay | It starts with C-L and ends with A-Y. | I made a little pot out of clay.
 house | 🏠 | house | Spelled like “mouse”. | Our house has a blue door.
 paint | 🎨 | paint | A-I in the middle, then N and T. | Dip your brush in the red paint.
-mouse | 🐭 | mouse | “ou” says “ow”, silent E. | A mouse ran under the door.
+mouse | 🐭 | mouse | O-U in the middle, like in “out”. The E at the end is silent. | A mouse ran under the door.
 bright | 🔆 | bright | It has I-G-H, like “night”. | The sun is too bright to look at.
 spray | 💦 | spray | Three letters blend at the start, then A-Y. | Dad let me spray him with the hose.
-cloud | ☁️ | cloud | “ou” says “ow”. | That cloud looks like a sheep.
+cloud | ☁️ | cloud | O-U in the middle, like in “out”. | That cloud looks like a sheep.
 rainbow | 🌈 | rain-bow | Two words in one. The long O at the end is O-W. | The sun came out and we saw a rainbow.
-crown | 👑 | crown | “ow” sounds like it does in “cow”. | The king has a gold crown.
+crown | 👑 | crown | O-W in the middle, like in “cow”. | The king has a gold crown.
 chain | ⛓️ | chain | C-H first, then A-I in the middle. | I locked my bike with a chain.
 toy | 🧸 | toy | It’s at the end of the word, so it’s O-Y. | My little brother hugged his favorite toy.
-pouch | 🦘 | pouch | “ou” like in “house”, then just C-H. | The baby kangaroo rides in a pouch.
+pouch | 🦘 | pouch | O-U like in “house”, then just C-H. | The baby kangaroo rides in a pouch.
 boy | 👦 | boy | It ends with O-Y, like “toy”. | The boy is tying his shoes.
 coin | 🪙 | coin | O-I in the middle, like in “join”. | I put a coin in my piggy bank.
-shark | 🦈 | shark | “sh” is first, then “ar”. | The shark has sharp teeth.
+shark | 🦈 | shark | S-H is first, then A-R. | The shark has sharp teeth.
 soil | 🌱 | soil | There’s an L after it, so it’s O-I. | Plant the seeds in the soil.
 paw | 🐾 | paw | Just three letters. It ends with A-W. | The puppy held out its paw to me.
 boil | 🫖 | boil | O-I in the middle, like in “coin”. | The water has to boil before we make tea.
@@ -166,17 +166,17 @@ water | 💧 | wa-ter | Ends with E-R. | Please drink some water.
 crayon | 🖍️ | cray-on | A-Y in the first part, then “on”. | I colored the sun with a yellow crayon.
 stew | 🍲 | stew | It ends with E-W, like “new”. | Grandma made a big pot of stew.
 bird | 🐦 | bird | The middle is I-R, not E-R or U-R. | A bird is building a nest in our tree.
-flower | 🌸 | flow-er | “ow” like in “cow”, and E-R at the end. | The bee landed on a pink flower. | say
+flower | 🌸 | flow-er | O-W like in “cow”, and E-R at the end. | The bee landed on a pink flower. | say
 enjoy | 😋 | en-joy | It ends with O-Y, like “boy”. | I hope you enjoy your dinner!
 queen | 👸 | queen | Q always brings U along. | The queen wore a crown.
 nurse | 🧑‍⚕️ | nurse | U-R in the middle, and a silent E at the end. | The nurse checked how tall I am.
-whale | 🐳 | whale | “wh” is first, and the E is silent. | A whale is bigger than a bus. | say
+whale | 🐳 | whale | W-H is first, and the E at the end is silent. | A whale is bigger than a bus. | say
 birthday | 🎈 | birth-day | Two words in one. I-R in the first, A-Y in the second. | I will be eight on my next birthday.
 lunch | 🥪 | lunch | Short “u”, then N, then just C-H. | I had a sandwich and grapes for lunch.
 noise | 🔊 | noise | O-I in the middle, and S-E at the end. | What was that loud noise?
-school | 🏫 | school | “ch” says “k” here. | We learn math at school.
+school | 🏫 | school | The K sound is spelled C-H here. | We learn math at school.
 coach | 📣 | coach | The long O is spelled O-A, then just C-H. | Our soccer coach cheers for the whole team.
-voice | 🗣️ | voice | The “s” sound at the end is spelled C-E. | The singer has a beautiful voice.
+voice | 🗣️ | voice | The S sound at the end is spelled C-E. | The singer has a beautiful voice.
 branch | 🌿 | branch | Listen for the N, then just C-H. | The squirrel sat on a branch in the tree.
 apple | 🍎 | ap-ple | Double P, then L-E. | I ate an apple for lunch.
 catch | ⚾ | catch | Short “a”, so the end is T-C-H. | Throw the ball and I will catch it.
@@ -188,7 +188,7 @@ hatch | 🐣 | hatch | Short “a”, so it ends with T-C-H. | The eggs will hat
 magic | 🪄 | mag-ic | Just one G, and it ends with C. | She waved her wand and did a magic trick.
 patch | 👖 | patch | There’s a T hiding before the C-H. | Mom sewed a patch over the hole in my jeans.
 knee | 🦵 | knee | It starts with a silent K and ends with two E’s. | I fell down and scraped my knee.
-saucer | 🛸 | sau-cer | A-U in the first part, and then C says “s”. | We drew a flying saucer from outer space.
+saucer | 🛸 | sau-cer | A-U in the first part. Then a C makes the S sound. | We drew a flying saucer from outer space.
 fetch | 🐕 | fetch | Short “e”, so there’s a T before the C-H. | My dog runs to fetch the stick.
 oyster | 🦪 | oy-ster | It starts with O-Y and ends with E-R. | Sometimes there is a pearl inside an oyster.
 write | ✍️ | write | The one you do with a pencil has a silent W. | I can write my whole name. | say
@@ -213,12 +213,12 @@ planet | 🪐 | plan-et | Starts with “plan”. | We live on a planet called E
 drums | 🥁 | drums | Short “u”. There’s no extra beat, so just S. | My sister plays the drums in a band.
 spaceship | 🛸 | space-ship | Two words in one. The first ends with C-E. | The spaceship landed on the moon.
 page | 📖 | page | Long “a”, so it ends with just G-E. | Turn the page and keep reading.
-pencil | ✏️ | pen-cil | C says “s” here. | Write your name with a pencil.
+pencil | ✏️ | pen-cil | The S sound is spelled with a C here. | Write your name with a pencil.
 lobster | 🦞 | lob-ster | It ends with S-T-E-R, like “sister”. | A lobster has two big claws.
 dishes | 🥣 | dish-es | After S-H you hear an extra beat, so add E-S. | I helped Mom wash the dishes.
 puzzle | 🧩 | puzz-le | Short “u”, so two Z’s. Then L-E. | This puzzle has a hundred pieces.
-bridge | 🌉 | bridge | “dge” makes a “j” sound. | We walked across the bridge.
-garden | 🌻 | gar-den | “ar” in the first part. | We grow beans in the garden.
+bridge | 🌉 | bridge | The J sound at the end is spelled D-G-E. | We walked across the bridge.
+garden | 🌻 | gar-den | A-R in the first part. | We grow beans in the garden.
 socks | 🧦 | socks | Short “o”, so C-K. Then just S. | I put on my socks and shoes. | say
 moonlight | 🌕 | moon-light | Two words in one. The second has I-G-H, like “night”. | We took a walk in the moonlight.
 fudge | 🍫 | fudge | Short “u”, so it ends with D-G-E. | Grandma makes the best chocolate fudge.
@@ -239,7 +239,7 @@ open | 🔓 | o-pen | The O says its name, so there’s just one P. | Please ope
 stage | 🎭 | stage | The A says its name, so there’s no D: just G-E. | Our class sang on the big stage.
 monkey | 🐒 | mon-key | It ends with a “key”. | The monkey swung from a branch.
 tractor | 🚜 | trac-tor | The first part ends with C. The second has O-R. | The farmer drove a tractor across the field.
-kitchen | 🍳 | kitch-en | There’s a T hiding before “ch”. | Dad is cooking in the kitchen.
+kitchen | 🍳 | kitch-en | There’s a T hiding before the C-H. | Dad is cooking in the kitchen.
 gifts | 🎁 | gifts | Listen for the F and the T. Then just S. | We wrapped the gifts in shiny paper.
 sparkle | ✨ | spar-kle | A-R in the first part, and L-E at the end. | Fresh snow can sparkle in the sun.
 hedge | 🌿 | hedge | Short “e”, so it ends with D-G-E. | The hedge around our yard needs a trim.
@@ -247,18 +247,18 @@ honey | 🍯 | hon-ey | It has an O, and ends with E-Y, like “monkey”. | Bee
 zebra | 🦓 | ze-bra | The E says its name. The last letter is A. | The zebra has black and white stripes.
 lunches | 🍱 | lunch-es | After C-H you hear an extra beat, so add E-S. | Mom packed our lunches for the trip.
 mirror | 🪞 | mirr-or | Two R’s in the middle, and it ends with O-R. | I brush my hair in front of the mirror.
-dolphin | 🐬 | dol-phin | “ph” says “f”. | The dolphin jumped over a wave.
+dolphin | 🐬 | dol-phin | The F sound is spelled P-H. | The dolphin jumped over a wave.
 glove | 🧤 | glove | It has an O, and a silent E at the end. | I lost one glove in the snow.
 sponge | 🧽 | sponge | You hear a short “u”, but it’s an O. It ends with G-E. | Wipe the table with a wet sponge.
-turtle | 🐢 | tur-tle | “ur” in the first part. | The turtle hid in its shell.
+turtle | 🐢 | tur-tle | U-R in the first part, and L-E at the end. | The turtle hid in its shell.
 judge | 🧑‍⚖️ | judge | J at the start, and D-G-E at the end. | The judge gave our pie first prize.
 orange | 🍊 | or-ange | There’s an N before the last sound, so just G-E. | I peeled an orange for my snack.
-sugar | 🍬 | sug-ar | It starts with S, not “sh”, and ends with A-R. | Candy has a lot of sugar in it.
+sugar | 🍬 | sug-ar | It starts with S, not S-H, and ends with A-R. | Candy has a lot of sugar in it.
 castle | 🏰 | cas-tle | The T is silent. | The king lives in a castle.
 because | 💬 | be-cause | Big Elephants Can Always Understand Small Elephants. | I stayed inside because it was raining.
 fridge | 🧊 | fridge | Short “i”, so it ends with D-G-E. | Please put the milk back in the fridge.
 station | 🚉 | sta-tion | The end sounds like “shun”, but it’s T-I-O-N. | The train stopped at the station.
-thought | 💭 | thought | “ough” says “aw” here. | I thought it was Friday.
+thought | 💭 | thought | The vowel sound is spelled O-U-G-H. | I thought it was Friday.
 lotion | 🧴 | lo-tion | Long “o”, then T-I-O-N, like “station”. | Rub some lotion on your dry hands.`,
     5: `jumping | 🦘 | jump-ing | M and P are two consonants, so just add the ending. | The kangaroo is jumping over the log.
 running | 🏃 | runn-ing | “run” gets one more N before the ending. | Our dog loves running on the grass.
@@ -283,7 +283,7 @@ wrist | ⌚ | wrist | There’s a silent W at the start. | I wear my watch on my
 winner | 🏆 | winn-er | “win” gets one more N before E-R. | The winner of the race got a ribbon.
 princess | 👸 | prin-cess | One C in the middle, and two S’s at the end. | The princess climbed the tower.
 smiling | 😁 | smil-ing | “smile” loses its E before the ending. | Everyone is smiling in this photo.
-mistake | ✏️ | mis-take | “mis” has just one S, and the E at the end is silent. | I erased my mistake and tried again.
+mistake | ✏️ | mis-take | There’s just one S, and the E at the end is silent. | I erased my mistake and tried again.
 ponies | 🐎 | po-nies | Just one N, and the Y turns into I-E-S. | The ponies love to eat carrots.
 unicorn | 🦄 | u-ni-corn | It ends with “corn”. | A unicorn has one horn.
 clapping | 👏 | clapp-ing | “clap” gets one more P before the ending. | Everyone was clapping at the end of the show.
@@ -297,36 +297,36 @@ useless | ☂️ | use-less | “use” keeps its E. There are two S’s at the 
 question | ❓ | ques-tion | Q brings U along, and the end is T-I-O-N. | Raise your hand if you have a question.
 cities | 🏙️ | cit-ies | Starts with C. One T, and the Y turns into I-E-S. | Big cities have tall buildings and busy streets.
 spinning | 🌍 | spinn-ing | “spin” gets one more N before the ending. | Earth is always spinning, but we can’t feel it.
-knight | 🛡️ | knight | Silent K, and “igh” says “eye”. | The knight rode a white horse. | say
+knight | 🛡️ | knight | It starts with a silent K, and the long I is spelled I-G-H. | The knight rode a white horse. | say
 floating | 🎈 | float-ing | “float” has two vowels, so there’s just one T. | A red balloon was floating up to the sky.
 darkness | 🌌 | dark-ness | “dark” comes first, and there are two S’s at the end. | We saw stars shining in the darkness.
 surprise | 🎁 | sur-prise | Listen for an R in both parts. | The party was a big surprise.
 stories | 📖 | stor-ies | There’s an R before the Y, so the Y turns into I-E-S. | Grandpa tells us funny stories at bedtime.
 dancing | 💃 | dan-cing | “dance” drops its E, but keeps its C. | We are dancing to our favorite song.
 cowboys | 🤠 | cow-boys | Two small words together. The Y stays, so just add S. | The cowboys rode their horses home.
-dinosaur | 🦕 | di-no-saur | Ends in “saur”, like the real names. | We saw dinosaur bones.
+dinosaur | 🦕 | di-no-saur | The end is S-A-U-R, like the real names. | We saw dinosaur bones.
 movement | 🦌 | move-ment | “move” keeps its E before the ending. | The deer heard a tiny movement in the grass.
-elephant | 🐘 | el-e-phant | “ph” says “f”. | The elephant has a long trunk.
-rebuild | 🏗️ | re-build | Starts with “re”. There’s a silent U after the B. | A wave hit our sandcastle, so we will rebuild it.
+elephant | 🐘 | el-e-phant | The F sound is spelled P-H. | The elephant has a long trunk.
+rebuild | 🏗️ | re-build | It starts with R-E. There’s a silent U after the B. | A wave hit our sandcastle, so we will rebuild it.
 collection | 🐚 | col-lec-tion | Two L’s, and the end is T-I-O-N. | I have a collection of seashells in a jar.
 cherries | 🍒 | cherr-ies | Two R’s, and then the Y turns into I-E-S. | We picked ripe cherries from the tree.
 island | 🏝️ | is-land | There’s a silent S hiding inside. | We took a boat to the island.
 basement | 🧺 | base-ment | “base” keeps its E before the ending. | We keep the washing machine in the basement.
-weather | 🌦️ | weath-er | “ea” says a short “e” here. | The weather is sunny today. | say
+weather | 🌦️ | weath-er | The short E is spelled E-A here. | The weather is sunny today. | say
 birthdays | 🎂 | birth-days | I-R in the first part. The Y stays, so just add S. | My sister and I both have birthdays in summer.
 enough | 🍕 | e-nough | The end sounds like “uff”, but it’s O-U-G-H. | Is there enough pizza for everyone?
 peaceful | 🕊️ | peace-ful | “peace” keeps both its E’s. Just one L at the end. | The lake is quiet and peaceful in the morning.
 hospital | 🏥 | hos-pit-al | There’s a “pit” in the middle, and it ends with A-L. | Mom is a nurse at the hospital.
 valleys | 🏞️ | vall-eys | Two L’s. There’s an E before the Y, so just add S. | Rivers run through the green valleys.
-ocean | 🌊 | o-cean | The “c” makes a “sh” sound here. | Whales live in the ocean.
+ocean | 🌊 | o-cean | The S-H sound is spelled with a C here. | Whales live in the ocean.
 diamond | 💎 | di-a-mond | The I says its name, and then comes an A. | The diamond sparkled in the light.
 favorite | 💖 | fa-vor-ite | Starts with “favor”. | Blue is my favorite color.
 disappear | 🪄 | dis-ap-pear | “dis” has just one S. After it, there are two P’s. | The magician made the coin disappear.
 library | 📚 | li-brary | Don’t skip the first R. | I borrowed two books from the library.
-mountain | ⛰️ | moun-tain | The end looks like “tain”. | There is snow on the mountain.
+mountain | ⛰️ | moun-tain | The end looks like “tain”, but it sounds like “tin”. | There is snow on the mountain.
 different | 🧦 | diffe-rent | Two F’s, and don’t skip the E after them. | My socks are two different colors.
 believe | 🤞 | be-lieve | There’s a “lie” in the middle. | I believe you can do it.
-treasure | 🪙 | trea-sure | “ea” says a short “e”, and the end is S-U-R-E. | The map led us to the buried treasure.
+treasure | 🪙 | trea-sure | The short E is spelled E-A, and the end is S-U-R-E. | The map led us to the buried treasure.
 straight | 📏 | straight | A-I in the middle, and then a silent G and H. | Use a ruler to draw a straight line. | say
 although | 🧥 | al-though | Just one L, and the end is O-U-G-H. | I wore my coat, although it was sunny.
 vegetable | 🥕 | veg-e-ta-ble | Hear the “e” after “veg”. | A carrot is a vegetable.
@@ -334,30 +334,30 @@ satellite | 🛰️ | sat-el-lite | One T, then two L’s. | The satellite goes 
 beautiful | 🌅 | beau-ti-ful | Big Elephants Are Usually… “beau”. | What a beautiful sunset!`,
     6: `field | 🌾 | field | It sounds like “ee”, so I comes before E. | The farmer grew wheat in the field.
 nation | 🗽 | na-tion | The A says its name, and “shun” is T-I-O-N. | Our nation has fifty states.
-anchor | ⚓ | an-chor | The “k” sound is C-H here. | The sailor dropped the anchor into the sea.
+anchor | ⚓ | an-chor | The K sound is spelled C-H here. | The sailor dropped the anchor into the sea.
 vision | 🦅 | vi-sion | The end buzzes, so it’s S-I-O-N. | An eagle has very sharp vision.
 science | 🔬 | sci-ence | The C after S is silent. | We mixed colors in science class.
 chief | 🧑‍🚒 | chief | I before E, and just one F at the end. | The fire chief let us sit in the truck.
 distance | 🏃 | dis-tance | An A, not an E, comes after the T. | I can run a long distance without stopping.
-trophy | 🏆 | tro-phy | The “f” sound is P-H, and then there’s a Y. | Our team won a shiny gold trophy.
+trophy | 🏆 | tro-phy | The F sound is spelled P-H, and then there’s a Y. | Our team won a shiny gold trophy.
 calendar | 📅 | cal-en-dar | Ends in “dar”. | Mark the date on the calendar.
 solution | 🧩 | so-lu-tion | Just one L, and “shun” is T-I-O-N. | We found the solution to the puzzle.
-shield | 🛡️ | shield | “sh” is first. Then it’s I before E. | The knight held up a strong shield.
+shield | 🛡️ | shield | S-H is first. Then it’s I before E. | The knight held up a strong shield.
 division | ➗ | di-vi-sion | All the vowels are I’s, until the O near the end. | Sharing cookies equally is a kind of division.
-neighbor | 🏘️ | neigh-bor | “eigh” says “ay”. | Our neighbor has a big garden.
+neighbor | 🏘️ | neigh-bor | The long A is spelled E-I-G-H. | Our neighbor has a big garden.
 receive | 📬 | re-ceive | Right after the C, it’s E before I. | I hope to receive a letter from Grandma.
 entrance | 🚪 | en-trance | The end is A-N-C-E, with an A. | The castle has guards at the main entrance.
-fraction | 🍕 | frac-tion | The “k” sound is just a C. The end is T-I-O-N. | One half is a bigger fraction than one third.
+fraction | 🍕 | frac-tion | The K sound is just a C. The end is T-I-O-N. | One half is a bigger fraction than one third.
 ceiling | 🎈 | ceil-ing | It starts with C, so E comes before I. | My balloon floated up to the ceiling. | say
 curious | 🐈 | cu-ri-ous | The end sounds like “us”, but it’s O-U-S. | The curious kitten looked inside the box.
 astronaut | 👩‍🚀 | as-tro-naut | “astro” means star. There’s an A and a U near the end. | The astronaut floated in space.
 photograph | 📷 | pho-to-graph | “photo” means light. The end has P-H, like the start. | Grandpa took a photograph of our family.
-decision | 🤔 | de-ci-sion | The “s” sound is a C. The end is S-I-O-N. | Picking just one flavor is a hard decision.
-niece | 👧 | niece | I before E, and the “s” sound is C-E. | My aunt says I’m her favorite niece.
+decision | 🤔 | de-ci-sion | The S sound is spelled with a C. The end is S-I-O-N. | Picking just one flavor is a hard decision.
+niece | 👧 | niece | I before E, and the S sound is spelled C-E. | My aunt says I’m her favorite niece.
 telescope | 🔭 | tel-e-scope | “tele” means far away. | We saw the moon through a telescope.
 enormous | 🐋 | e-nor-mous | Just one N and one M. The end is O-U-S. | The enormous whale came up for air.
 direction | 🧭 | di-rec-tion | It starts with D-I, and “shun” is T-I-O-N. | A compass shows you which direction is north.
-submarine | 🌊 | sub-ma-rine | “sub” means under. The “ee” sound is just an I. | The submarine dove deep under the sea.
+submarine | 🌊 | sub-ma-rine | “sub” means under. The long E sound is just an I. | The submarine dove deep under the sea.
 chocolate | 🍫 | choc-o-late | Don’t skip the middle O. | Hot chocolate warms me up.
 receipt | 🧾 | re-ceipt | E before I, and then there’s a silent P. | The store gave us a receipt for the shoes.
 structure | 🌉 | struc-ture | “struct” means build. It ends like “picture”. | A bridge has to be a strong structure.
@@ -365,12 +365,12 @@ television | 📺 | tel-e-vi-sion | “tele” means far away. The end is S-I-O-
 invisible | 🕵️ | in-vis-i-ble | It has three I’s, and no A at all. | The spy wrote a note in invisible ink.
 knowledge | 🧠 | knowl-edge | Starts with “know”. | Reading builds your knowledge.
 invention | 💡 | in-ven-tion | “ven” is in the middle, and “shun” is T-I-O-N. | The light bulb was a clever invention.
-delicious | 🥧 | de-li-cious | The “sh” sound is C-I. Then it’s O-U-S. | Grandma’s apple pie is delicious.
+delicious | 🥧 | de-li-cious | The S-H sound is spelled C-I. Then it’s O-U-S. | Grandma’s apple pie is delicious.
 column | 📊 | col-umn | There’s a silent N after the M. | Add up the numbers in the first column.
 achieve | 🏅 | a-chieve | I before E, and a silent E at the end. | You can achieve a lot if you practice.
 microscope | 🦠 | mi-cro-scope | “micro” means very small. The end rhymes with “hope”. | We looked at pond water under a microscope.
 confusion | 😕 | con-fu-sion | The U says its name. The end is S-I-O-N. | The twins caused a lot of confusion at school.
-character | 🦸 | char-ac-ter | The first “k” sound is C-H. The second is just C. | Who is your favorite character in the book?
+character | 🦸 | char-ac-ter | The first K sound is spelled C-H. The second is just C. | Who is your favorite character in the book?
 separate | ✂️ | sep-a-rate | There’s “a rat” in the middle. | Keep the red and blue blocks separate.
 transport | 🚚 | trans-port | “port” means carry. Listen for the N before the S. | Big trucks transport food to the stores.
 attention | 👀 | at-ten-tion | Two T’s near the front, and one more near the end. | Please pay attention to the teacher.
@@ -380,7 +380,7 @@ audience | 👏 | au-di-ence | “aud” means hear. The ending has E’s, not a
 foreign | 🗣️ | for-eign | E comes before I, and there’s a silent G. | Mom is learning to speak a foreign language.
 interview | 🎤 | in-ter-view | “inter” means between. The last letter is a W. | I heard an interview with a famous singer.
 deceive | 🦎 | de-ceive | It means to trick. After the C, it’s E before I. | A chameleon’s colors can deceive hungry birds.
-orchestra | 🎻 | or-ches-tra | The “k” sound is C-H, and the last letter is an A. | My cousin plays the violin in an orchestra.
+orchestra | 🎻 | or-ches-tra | The K sound is spelled C-H, and the last letter is an A. | My cousin plays the violin in an orchestra.
 incredible | 🎪 | in-cred-i-ble | “cred” means believe. The end is I-B-L-E. | The acrobat did an incredible flip.
 government | 🏛️ | gov-ern-ment | Starts with “govern”. Keep the N. | The government makes laws.
 aquarium | 🐠 | a-quar-i-um | It starts with “aqua”, which means water. | We watched the fish at the aquarium.
@@ -390,9 +390,9 @@ definitely | ✅ | def-i-nite-ly | It has “finite” inside. | I will definite
 comfortable | 🛋️ | com-fort-a-ble | There’s a “fort” inside, and the end is A-B-L-E. | This big old couch is so comfortable.
 perceive | 🦉 | per-ceive | It means to notice. It starts with P-E-R. | Owls can perceive tiny sounds in the dark.
 environment | 🌍 | en-vi-ron-ment | “iron” is hiding inside. | Recycling helps the environment.
-biography | 📖 | bi-og-ra-phy | “bio” means life. The “f” sound is P-H. | I read a biography of a famous inventor.
+biography | 📖 | bi-og-ra-phy | “bio” means life. The F sound is spelled P-H. | I read a biography of a famous inventor.
 atmosphere | 🌤️ | at-mos-phere | It has “sphere” inside, which means a ball. | The atmosphere is the air all around Earth.
-restaurant | 🍽️ | res-tau-rant | “tau” in the middle. | We ate dinner at a restaurant.
+restaurant | 🍽️ | res-tau-rant | T-A-U is in the middle. | We ate dinner at a restaurant.
 embarrass | 😳 | em-bar-rass | Two R’s and two S’s. | I didn’t mean to embarrass you.
 conceited | 🦚 | con-ceit-ed | It means too proud. After the C, it’s E before I. | The conceited peacock kept showing off.
 necessary | ❗ | nec-es-sary | One C, two S’s: one collar, two sleeves. | Sleep is necessary for good health.

@@ -112,6 +112,9 @@
     return words > 3 && got.length * 2 < words ? [] : got;
   }
 
+  // "Hint", "can I have a clue please?": they are asking for help, not answering.
+  const asksHelp = (text) => /^\W*((can|could|may) i (have|get) |i (need|want) |give me |gimme )?(a |some |another )?(hint|clue|help)( me)?( please)?\W*$/i.test(text || '');
+
   // ── String helpers ─────────────────────────────────────────────────────
   function norm(s) { return (s || '').toLowerCase().replace(/[^a-z]/g, ''); }
   function lev(a, b) {
@@ -227,7 +230,7 @@
   }
 
   window.PHON = {
-    GROUPS, confusable, partners, spokenToLetter, parseLetters, lettersFrom,
+    GROUPS, confusable, partners, spokenToLetter, parseLetters, lettersFrom, asksHelp,
     norm, lev, align, evalReading, evalSpelling,
     makeConfusableSpelling, makeWrongSpelling,
   };

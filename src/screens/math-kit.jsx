@@ -22,6 +22,7 @@ function useMath({ q, hud, onResult, grade, hint, show, heard, typing = true, li
   const [micOn, setMicOn] = React.useState(false);
   const live = window.useLiveOn(), micReady = window.useMicReady();
   const facts = React.useRef({ misses: 0, hinted: false, gated: false, demo: false });
+  const stuck = window.useStuck(phase === 'play' && !missed, put + says);
   const tell = (text) => { setSays(text); window.ttsSay(M.aloud(text)); };
 
   const now = React.useRef({}); // the latest render's functions, for the mic, keys and timers
@@ -78,7 +79,7 @@ function useMath({ q, hud, onResult, grade, hint, show, heard, typing = true, li
   const skip = () => finish('incorrect');
   const repeat = () => tell(M.opening(q));
 
-  now.current = { type, check, next, phase, takeBack: () => takeBack(put.length - 1), hear: (text) => (heard ? heard(text) : hearNumber(text)) };
+  now.current = { type, check, next, phase, takeBack: () => takeBack(put.length - 1), hear: (text) => (window.PHON.asksHelp(text) ? giveHint() : heard ? heard(text) : hearNumber(text)) };
   React.useEffect(() => {
     const onKey = (e) => {
       const h = now.current, el = document.activeElement;
@@ -96,7 +97,7 @@ function useMath({ q, hud, onResult, grade, hint, show, heard, typing = true, li
   // A pretend spoken answer, for the testing panel: said, then checked. Never saved.
   const standIn = (text) => { facts.current.demo = true; setPhase('play'); hearNumber(text); setTimeout(() => { if (now.current.phase === 'play') now.current.check(); }, 700); };
   return {
-    q, hud: leave, phase, won, put, setPut, size, choices, says, setSays, tell, missed, shown, win, micOn, micReady, live, typing, facts,
+    q, hud: leave, phase, won, put, setPut, size, choices, says, setSays, tell, missed, stuck, shown, win, micOn, micReady, live, typing, facts,
     startMic, stopMic, type, takeBack, hearNumber, choose, check, giveHint, showMe, next, skip, repeat, standIn, now,
     mood: won ? 'cheer' : (micOn && micReady) || live ? 'listen' : 'happy',
     // What Bolt can do in every math game. The answer itself is never in \`state\`.
@@ -173,13 +174,13 @@ function DoneButton({ m, ready, full = m.put.length >= m.size }) {
     </Part>
   </>);
 }
-// Hear it again is always there; the rest waits for a miss, one thing at a time.
-function HelpLinks({ m, hint = m.missed, style }) {
+// Hear it again is always there; the rest waits for a miss, one thing at a time. A hint also comes after a while.
+function HelpLinks({ m, hint, style }) {
   const { Btn, Icon, LinkBtn, Part } = window;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 2, height: 52, ...style }}>
       <Part id="hear"><Btn h={48} pad={0} tool="hear_word" aria-label="Hear the question again" onClick={m.repeat} style={{ borderWidth: 5, boxShadow: 'none' }}><Icon name="hear" size={24} /></Btn></Part>
-      {hint && !m.won && <LinkBtn tool="give_hint" onClick={m.giveHint}>Hint</LinkBtn>}
+      {(hint || m.missed || m.stuck) && !m.won && <LinkBtn tool="give_hint" onClick={m.giveHint}>Hint</LinkBtn>}
       {m.missed && !m.won && (m.shown ? <LinkBtn tool="skip_word" onClick={m.skip}>Skip it</LinkBtn> : <LinkBtn tool="show_answer" onClick={m.showMe}>Show me</LinkBtn>)}
     </div>
   );

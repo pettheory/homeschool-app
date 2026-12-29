@@ -110,3 +110,9 @@ describe('reading — homophones the recognizer may spell differently', () => {
       expect(window.PHON.evalReading(heard, target, 0.9).verdict).toBe('correct');
     });
 });
+
+describe('asking for help out loud', () => {
+  it.each(['hint', 'Hint.', 'help', 'a clue', 'give me a hint', 'can I have a hint please', 'I need help', 'another hint'])('"%s" is asking', (said) => { expect(window.PHON.asksHelp(said)).toBe(true); });
+  it.each(['', 'helping', 'H I N T', 'the hint of mint', 'he', 'I', 'can I have a snack'])('"%s" isn’t', (said) => { expect(window.PHON.asksHelp(said)).toBe(false); });
+  it('and is never taken for letters', () => { for (const said of ['hint', 'help', 'give me a hint', 'can I have a clue please']) expect(window.PHON.lettersFrom([said])).toEqual([]); });
+});

@@ -17,6 +17,21 @@ beforeEach(() => {
 });
 afterEach(() => { React.act(() => root.unmount()); vi.useRealTimers(); });
 
+describe('when nothing has happened for a while', () => {
+  let stuck;
+  const Player = ({ on = true, letters }) => { stuck = window.useStuck(on, letters); return null; };
+  const show = (props) => React.act(() => root.render(React.createElement(Player, props)));
+  it('there’s a hint after 20 seconds, not counting Bolt’s own talking', () => {
+    show({ letters: 0 }); talking = true; pass(30000); expect(stuck).toBe(false);
+    talking = false; pass(18000); expect(stuck).toBe(false);
+    pass(3000); expect(stuck).toBe(true);
+  });
+  it('each new letter starts the wait again, and an answer ends it', () => {
+    show({ letters: 0 }); pass(15000); show({ letters: 1 }); pass(15000); expect(stuck).toBe(false);
+    show({ letters: 1, on: false }); pass(60000); expect(stuck).toBe(false);
+  });
+});
+
 describe('after a right answer', () => {
   it('goes on by itself after 5 seconds, once', () => {
     pass(4600); expect(next).not.toHaveBeenCalled();

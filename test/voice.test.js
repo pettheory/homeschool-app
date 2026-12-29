@@ -22,6 +22,10 @@ describe('who speaks for Bolt', () => {
     expect(voiceSettings({ ...KEYS, ELEVENLABS_MODEL: 'eleven_v3' }).chosen.provider).toBe('gemini');
     expect(voiceSettings({ ...KEYS, BOLT_VOICE: 'elevenlabs' }).chosen.provider).toBe('elevenlabs');
   });
+  it('is somebody else for what teaches only if that is asked for', () => {
+    expect(voiceSettings(KEYS).lesson).toBeUndefined();
+    expect(voiceSettings({ ...KEYS, LESSON_VOICE: 'elevenlabs', ELEVENLABS_MODEL: 'eleven_v3' })).toMatchObject({ chosen: { provider: 'gemini' }, lesson: { provider: 'elevenlabs', model: 'eleven_v4', ready: true } });
+  });
   it('never carries a key in what the browser is told', () => {
     expect(JSON.stringify(voiceSettings(KEYS))).not.toMatch(/g-key|e-key/);
   });
@@ -34,6 +38,17 @@ describe('pauses and pace', () => {
     expect(markup(line, 'eleven_v3')).toBe('because. [short pause] be, cause. [pause] because. [pause] ');
     expect(markup(line, 'eleven_multilingual_v2')).toBe(line);
     expect(markup(line, 'kokoro')).toBe('because. [pause:0.6s] be, cause. [pause:0.8s] because. [pause:0.7s] ');
+  });
+  it('and so are exact sounds, for the voices that take them', () => {
+    const word = 'station. <say as="ʃʌn">shun</say>.';
+    expect(markup(word, 'kokoro')).toBe('station. [shun](/ʃˈʌn/).');
+    expect(markup(word, 'eleven_v4')).toBe('station. /ˈʃʌn/.');
+    for (const model of ['gemini-3.8-flash-lite-tts', 'eleven_v3', 'eleven_multilingual_v2']) expect(markup(word, model)).toBe('station. shun.');
+  });
+  it('and the letter A is never read as the word', async () => {
+    const { calls, fetcher } = fake({});
+    await speak({ text: 'So it’s A-Y.', model_id: 'kokoro' }, KEYS, fetcher);
+    expect(calls[0].body.input).toBe('So it’s [ay](/ˈA/) Y.');
   });
   it('go into Gemini’s direction, not the words it reads', () => {
     expect(styleFor()).not.toMatch(/slow/);

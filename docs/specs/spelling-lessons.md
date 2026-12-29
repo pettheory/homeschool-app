@@ -29,7 +29,7 @@ Word Lab points back at its lesson.
 
 ## How it works
 - **A lesson explains and never marks.** Six short pages, each a word or two with the letters that matter
-  coloured in and named. A page turns by itself a few seconds after Bolt finishes; Back, Next and tapping a word
+  coloured in and named. A page turns by itself 10 seconds after Bolt finishes, so it can sink in; Back, Next and tapping a word
   to hear it are always there. The last page waits.
 - **The exercise asks and doesn't lecture.** Four words to sort by ear ("One B, or two?", "CK, or just K?", by
   voice, tap or remote), then four others to spell, half of each kind, so doubling everything doesn't work. A miss brings the
@@ -48,9 +48,27 @@ Word Lab points back at its lesson.
 - Sorting isn't spelling: it earns no stars and never moves a word up. The spelling that follows does both.
 - A lesson's words come from its own level or an earlier one, so they're met in rounds too. Double letters has words
   of its own, in no level. Once spelled, they come back for review like any other word.
-- A hint never says which letters are right.
+- What a lesson says when a spelling is wrong never says which letters are right. **Hints** can: see below.
 - Each lesson says honestly that some words, like lemon, yak and toilet, break the rule.
 - Records are append-only: `lessons.jsonl` beside `attempts.jsonl`. An answer notes the lesson it slipped on (`slip`).
+
+## Hints while spelling
+- **When.** A **Hint** link comes after a miss, or after 20 seconds with no new letter (Bolt offers it once). Saying "hint" or
+  "can I have a clue?" to the mic works at any time, in reading and math too, and is never marked as an answer.
+- **What.** The first is about the word's tricky part ("The F sound is spelled P-H."). After that the link is **Next letter**: the
+  next one, or the one that belongs in the first box that's wrong. So there is always a way on.
+- Bolt closes the mic while he gives a hint, or his letters would land in the boxes, and opens it again afterwards.
+- A word done with a hint counts, and comes round again sooner (`stars.js`), as before.
+
+## Saying sounds right
+A voice handed "sta — tion" says "stah tee-on", and "A Y" comes out as "a Y". So nothing is left to guess:
+- `src/lib/exact-sounds.js` has the exact sound of every word part and letter name. Rounds say the parts as they
+  sound ("hope… ing"), not as they are written. Kokoro and ElevenLabs v4 are given the sounds; other voices read
+  the parts as `word-sounds.js` spells them.
+- Tips name letters with hyphens ("P-H") and never write a sound in quotes ("“ai” says “ay”" was read as "A I says eye").
+- `LESSON_VOICE=elevenlabs` in `.env` records what teaches (lessons, word parts, tips, clues) in that voice, ahead of time and only
+  for the levels in use. Recordings are kept in `.data/voice`, never in this repo. Until a line is recorded, Bolt's
+  usual voice says it. **Off** until the owner decides: see ElevenLabs in `live-helper.md`.
 
 ## Adding a lesson
 Add it to `src/lib/lesson-text.js`, where the format is explained. Everything else follows from it: the buttons, what
@@ -63,5 +81,8 @@ sound. Each word needs a line in `words.js` and `word-sounds.js`. `test/lessons.
 - [x] In the browser with a made-up student: lesson, exercise, a lesson opened from a question and back, the end of
       the round, Progress and records; with a remote's keys only as well.
 - [x] In the browser: all 96 pages fit, with the letters and names in place.
+- [x] In the browser, with a pretend mic: a hint offered after a while and asked for out loud, the next letter, and a
+      page turning 10 seconds after Bolt. Parts and letters checked in Kokoro's own phonemes, and by Whisper.
+- [ ] On the TV: saying "hint" from the couch.
 - [ ] On the TV: saying "one" and "two", and letters like "C K", from the couch.
 - [ ] A child takes the lesson and does the exercise, and the grown-up says what to change before the next one.

@@ -67,6 +67,7 @@ function ReadingScreen({ word, config, hud, onResult }) {
 
   async function hear(text, confidence = 0.9) {
     if (phaseRef.current !== 'read') return { result: 'already finished' };
+    if (window.PHON.asksHelp(text) && window.PHON.norm(text) !== window.PHON.norm(word.word)) { setMicOn(false); return soundOut(); }
     go('think'); setMicOn(false);
     let v = shape(window.PHON.evalReading(word.word, text, confidence), text);
     // Guardrail: the AI judge may only ever grade READING. window.EvalPolicy is the single
@@ -98,7 +99,7 @@ function ReadingScreen({ word, config, hud, onResult }) {
     setClue(n);
     if (n === 1) { setSays(sound.clue); window.ttsSay(sound.clueAloud); return { clue: sound.clueAloud }; }
     setSays(sound.parts[0].like ? 'Put the start and the end together.' : 'Say the parts, then push them together.');
-    window.ttsSay(sound.aloud, { speed: 0.85 });
+    window.ttsSay(sound.exact, { speed: 0.85 });
     return { parts: sound.aloud };
   };
   const finish = (outcome) => onResult({ word: word.word, skill: 'reading', outcome, misses: misses.current, hinted: hinted.current, demo: demo.current });

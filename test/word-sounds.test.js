@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import '../src/lib/words.js';
 import { WordSounds as S } from '../src/lib/word-sounds.js';
+import { LESSONS } from '../src/lib/lessons.js';
+import { known } from '../src/lib/exact-sounds.js';
 
-const words = [...new Set([...window.WORDS.levels, ...window.WORDS.all()].flatMap((l) => l.words).map((w) => w.word))];
+const words = [...new Set([...window.WORDS.levels, ...window.WORDS.all()].flatMap((l) => l.words).map((w) => w.word).concat(LESSONS.all.flatMap((l) => l.ways.flatMap((w) => w.words))))];
 const text = (p) => p.runs.map((r) => r.text).join(''), said = (s, word) => new RegExp(`\\b${word}\\b`, 'i').test(s);
 
 describe('the reading clues', () => {
@@ -19,9 +21,10 @@ describe('the reading clues', () => {
     // Reading the word is the player's part.
     for (const line of [s.clue, s.clueAloud, s.aloud]) expect(said(line, word)).toBe(false);
     if (s.parts[0].like) expect(s.parts).toHaveLength(2);
+    else for (const p of s.parts) expect(known(p.aloud), p.aloud).toBeTruthy(); // so no voice has to guess
   });
   it('spells letters out and says words', () => {
-    expect(S.of('elephant')).toMatchObject({ clue: '“ph” makes the sound at the start of “fun”.', clueAloud: 'The P, H makes the sound at the start of fun.', aloud: 'el... uh... funt.' });
+    expect(S.of('elephant')).toMatchObject({ clue: '“ph” makes the sound at the start of “fun”.', clueAloud: 'The P, H makes the sound at the start of fun.', aloud: 'el… uh… funt.' });
     expect(S.of('train').aloud).toBe('It starts like tree, and it rhymes with rain.');
     expect(S.of('island').parts[1]).toMatchObject({ says: 'lund', aloud: 'lunned' });
   });

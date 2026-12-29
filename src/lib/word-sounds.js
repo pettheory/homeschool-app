@@ -5,6 +5,8 @@
    word | parts, with the tricky letters in [ ] | sounds | clue
    Sounds are one for each part; `lund=lunned` shows the first and says the second. `like tree, rain` is for words of one beat: starts like "tree",
    rhymes with "rain". In a clue, {ph} is letters, so Bolt spells them out; “fun” is a word. */
+import { say, plain } from './exact-sounds.js';
+
 const TEXT = `
 jump | j-[u]mp | like jam, bump | {u} makes the sound at the start of “up”.
 cat | c-[a]t | like cup, hat | {a} makes the sound at the start of “apple”.
@@ -130,7 +132,7 @@ green | gr-[ee]n | like grass, queen | {ee} makes the sound in “see”.
 train | tr-[ai]n | like tree, rain | {ai} makes the sound in “day”.
 dream | dr-[ea]m | like drum, team | {ea} makes the sound in “see”.
 smile | sm-[i]l[e] | like small, pile | {e} at the end is silent. It makes {i} say its name.
-goat | g-[oa]t | like gum, boat | {oa} makes the sound in “no”.
+goat | g-[oa]t | like gum, boat | {oa} makes the sound in “so”.
 snail | sn-[ai]l | like snow, mail | {ai} makes the sound in “day”.
 mail | m-[ai]l | like moon, pail | {ai} makes the sound in “day”.
 beach | b-[ea]ch | like ball, teach | {ea} makes the sound in “see”.
@@ -398,8 +400,7 @@ necessary | ne[c]-es-sar-y | ness uh sair ee | {c} makes the sound at the start 
 rhythm | r[hy]th-m | rith um | {h} is silent, and {y} makes the sound at the start of “in”.
 accommodate | ac-com-mo-d[a]t[e] | uh kom uh date | {e} at the end is silent. It makes the last {a} say its name.`;
 
-// "The" keeps a voice from reading the letter A as the word "a".
-const letters = (s) => `the ${s.toUpperCase().split('').join(', ')}`;
+const letters = (s) => s.toUpperCase().split('').join(', ');
 const sentence = (s) => s.replace(/(^|\. )[a-z]/g, (c) => c.toUpperCase());
 const all = {};
 const add = (text) => text.trim().split('\n').forEach((line) => {
@@ -413,11 +414,32 @@ const add = (text) => text.trim().split('\n').forEach((line) => {
       says: says[i][0], aloud: says[i].at(-1), like: !!like,
     })),
     clue: clue.replace(/\{(\w+)\}/g, '“$1”'),
-    clueAloud: sentence(clue.replace(/\{(\w+)\}/g, (_, t) => letters(t)).replace(/[“”]/g, '')),
-    aloud: like ? `It starts like ${like[0]}, and it rhymes with ${like[1]}.` : `${says.map((t) => t.at(-1)).join('... ')}.`,
+    clueAloud: sentence(clue.replace(/(\b(?:first|last) )?\{(\w+)\}/g, (_, which, t) => (which || 'the ') + letters(t)).replace(/[“”]/g, '')),
+    // Without the tags, for whatever isn’t a voice.
+    get aloud() { return plain(this.exact); },
+    exact: like ? `It starts like ${like[0]}, and it rhymes with ${like[1]}.` : `${says.map((t) => say(t.at(-1))).join('… ')}.`,
   };
 });
 add(TEXT);
+// The double letters lesson's own words, which are in no level.
+add(`
+kitten | ki[tt]-en | kit un | {tt} is just one sound, like the end of “cat”.
+puppy | pu[pp]-y | pup ee | {pp} is just one sound, like the end of “cup”.
+dinner | di[nn]-er | din ur | {nn} is just one sound, like the end of “fun”.
+hammer | ha[mm]-er | ham ur | {mm} is just one sound, like the end of “jam”.
+button | bu[tt]-on | but un | {tt} is just one sound, like the end of “cat”.
+summer | su[mm]-er | sum ur | {mm} is just one sound, like the end of “ham”.
+ladder | la[dd]-er | lad ur | {dd} is just one sound, like the end of “bed”.
+muffin | mu[ff]-in | muff in | {ff} is just one sound, like the end of “off”.
+penny | pe[nn]-y | pen ee | {nn} is just one sound, like the end of “ten”.
+paper | p[a]-per | pay pur | {a} says its name here, as in “cake”.
+tiger | t[i]-ger | tie gur | {i} says its name here, as in “ice”.
+baby | b[a]-by | bay bee | {a} says its name here, as in “cake”.
+robot | r[o]-bot | roh bot | {o} says its name here, as in “go”.
+music | m[u]-sic | mew zick | {u} says its name here, as in “cube”.
+pilot | p[i]-lot | pie lut | {i} says its name here, as in “ice”.
+spider | sp[i]-der | spy dur | {i} says its name here, as in “ice”.
+pony | p[o]-ny | poh nee | {o} says its name here, as in “go”.`);
 
 export const WordSounds = { of: (word) => all[word], words: Object.keys(all), add }; // add: words from a school book
 if (typeof window !== 'undefined') window.WordSounds = WordSounds;

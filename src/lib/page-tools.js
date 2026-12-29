@@ -27,7 +27,7 @@ export const TOOLS = [
   { name: 'clear_letters', description: 'Empty all the boxes.', parameters: none },
   { name: 'check_answer', description: 'Have the game check the spelling or the math answer. The only way to find out if it is right.', parameters: none },
   { name: 'choose_letter', description: 'Answer "which letter did you mean?" when two letters sound alike.', parameters: args({ letter: text('The one letter the player meant.') }) },
-  { name: 'give_hint', description: 'Get a hint. For reading, the first is a clue about the tricky letters and the next is how each part sounds; in math it also changes the picture.', parameters: none },
+  { name: 'give_hint', description: 'Get a hint. For reading, the first is a clue about the tricky letters and the next is how each part sounds; for spelling, the first is a tip and after that the next letter; in math it also changes the picture.', parameters: none },
   { name: 'show_spelling', description: 'Show how the word is spelled. Always use this before spelling the word out loud.', parameters: none },
   { name: 'submit_reading', description: 'Reading only: hand in what the player read out loud, to be checked.', parameters: args({ heard: text('Exactly the word or words you heard, even if wrong.') }) },
   { name: 'enter_number', description: 'Math: put the player’s answer in the boxes. Exactly the number they said, even if wrong. The game may ask which of two sound-alike numbers they meant.', parameters: args({ number: { type: 'integer' } }) },

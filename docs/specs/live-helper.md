@@ -43,8 +43,9 @@ only (owner's decision, 2026-12-23), so the switch goes back to Gemini on every 
 Grown-ups testing, in guest rounds only. Checked 2026-12-23:
 - **Google** bars the Gemini API from apps directed at, or likely to be used by, under-18s.
 - **OpenAI** wants a parent's consent and zero data retention before under-13s' personal data.
-- **ElevenLabs** bars under-18 apps without its written approval. It is no longer Bolt's normal voice: Gemini is, by the
-  owner's decision, with a grown-up present the whole time.
+- **ElevenLabs** bars "apps, products, or experiences" for under-18s without its written approval (checked again
+  2026-12-29; it makes no exception for sound recorded ahead of time). It is no longer Bolt's normal voice: Gemini is, by the
+  owner's decision, with a grown-up present the whole time. Recording lessons with it is built and off (`LESSON_VOICE`).
 
 Opening this to students is the owner's decision, and needs those settled first.
 

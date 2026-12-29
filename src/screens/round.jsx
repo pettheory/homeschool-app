@@ -102,8 +102,25 @@ function NextBtn({ onNext, wait = WAIT, after, first, tool = 'next_word' }) {
   );
 }
 
+// True once nothing has happened for a while: time to say there's a hint. Bolt talking, a card or the tour
+// don't count. `still`: anything that changes while they are getting on with it.
+const PONDER = 20000;
+function useStuck(on, still) {
+  const [stuck, setStuck] = React.useState(false);
+  React.useEffect(() => {
+    if (!on || stuck) return undefined;
+    let ms = 0, last = Date.now();
+    const timer = setInterval(() => {
+      const step = Date.now() - last; last += step;
+      if (!elsewhere() && !talking() && (ms += Math.min(step, 1000)) >= PONDER) setStuck(true);
+    }, 500);
+    return () => clearInterval(timer);
+  }, [on, still, stuck]);
+  return stuck;
+}
+
 const ROW = { position: 'absolute', top: 614, height: 150 };
 // The header's buttons once an answer is right: leaving then still counts it, as Next would.
 const counted = (hud, won, next) => (won ? { ...hud, onExit: () => { next(); hud.onExit(); }, onSwitch: () => { next(); hud.onSwitch(); } } : hud);
 
-Object.assign(window, { counted, NextBtn, RoundHeader, headerParts, RoundPanel, WinBadge, ROUND_ROW: ROW });
+Object.assign(window, { counted, useStuck, NextBtn, RoundHeader, headerParts, RoundPanel, WinBadge, ROUND_ROW: ROW });

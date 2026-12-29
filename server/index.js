@@ -11,7 +11,7 @@ import { studentRoutes } from './student-routes.js';
 import { liveRoutes } from './live-routes.js';
 import { familyDoor } from './family.js';
 import { hearing } from './hear.js';
-import { speak, speakOrLocal, remember, resting, lineKey, voiceSettings } from './voice.js';
+import { speak, speakOrLocal, remember, resting, lineKey, recordingKey, voiceSettings } from './voice.js';
 import { keptLines, makeAhead } from './voice-store.js';
 
 dotenv.config();
@@ -58,21 +58,31 @@ app.get('/api/config', async (_req, res) => {
 // With prepare, the line is made and kept for when it's needed, and no sound comes back.
 const kept = keptLines(process.env.VOICE_CACHE || path.join(process.cwd(), '.cache', 'voice'));
 const sayKept = remember(speak, 200, kept);
+// What teaches can have a voice of its own (LESSON_VOICE in .env), made once and kept for good.
+const recorded = keptLines(process.env.VOICE_RECORDINGS || path.join(process.cwd(), '.data', 'voice'), Infinity);
+const recording = (line) => (voiceSettings().lesson ? recorded.get(recordingKey(line)) : null);
 const logVoice = (said, ms) => { if (!said.again) logCall({ service: 'voice', model: said.model, ok: true, ms, ...(said.chars == null ? { usage: said.usage } : { chars: said.chars }) }); };
 const ahead = makeAhead({
   // While the chosen voice isn't working, having the stand-in's version is enough.
   ready: (line) => {
-    const { chosen, local } = voiceSettings();
+    const { chosen, local, lesson } = voiceSettings();
+    if (line.teaches && lesson && (recorded.has(recordingKey(line)) || !resting(lesson.model))) return recorded.has(recordingKey(line));
     return kept.has(lineKey(line)) || (resting(line.model_id || chosen.model) && kept.has(lineKey({ ...line, model_id: local.model, voice_id: local.voice })));
   },
-  make: async (line) => { const began = Date.now(), said = await speakOrLocal(line, process.env, fetch, Date.now, sayKept); logVoice(said, Date.now() - began); return said; },
-  pause: (said) => (said.again || said.model === voiceSettings().local.model ? 0 : 7000),
+  make: async (line) => {
+    const began = Date.now(), { lesson } = voiceSettings(), own = line.teaches && lesson;
+    const said = await speakOrLocal(own ? { ...line, model_id: lesson.model, voice_id: lesson.voice } : line, process.env, fetch, Date.now, sayKept);
+    if (own && !said.problem) recorded.set(recordingKey(line), said);
+    logVoice(said, Date.now() - began);
+    return said;
+  },
+  pause: (said) => (said.again || said.model === voiceSettings().local.model ? 0 : said.model.startsWith('gemini') ? 7000 : 1000),
 });
-// Body: { lines: [{ text, speed?, model_id?, voice_id? }] }: what the page will want soon. They are made
+// Body: { lines: [{ text, speed?, teaches?, model_id?, voice_id? }] }: what the page will want soon. They are made
 // while nobody is playing. Asking again replaces the list; lines already made are skipped.
 app.post('/api/tts/ahead', (req, res) => {
   const lines = (Array.isArray(req.body?.lines) ? req.body.lines : []).filter((l) => typeof l?.text === 'string' && l.text && l.text.length <= 1000).slice(0, 5000)
-    .map(({ text, speed, model_id, voice_id }) => ({ text, speed, model_id, voice_id }));
+    .map(({ text, speed, teaches, model_id, voice_id }) => ({ text, speed, teaches: !!teaches, model_id, voice_id }));
   ahead.ask(lines);
   res.status(202).json({ asked: lines.length });
 });
@@ -81,7 +91,8 @@ app.post('/api/tts', async (req, res) => {
   if (!text) return res.status(400).json({ error: 'There was nothing to say.' });
   try {
     const ask = { ...req.body, text };
-    const said = await ahead.first(() => (req.body.stand_in ? speakOrLocal(ask, process.env, fetch, Date.now, sayKept) : speak(ask)));
+    const own = req.body.stand_in && recording(ask);
+    const said = own ? { ...own, again: true } : await ahead.first(() => (req.body.stand_in ? speakOrLocal(ask, process.env, fetch, Date.now, sayKept) : speak(ask)));
     const ms = Date.now() - began;
     // What was really spoken, by which model, so that is never a guess.
     console.log(`[tts] model=${said.model} voice=${said.voice} ${ms}ms text="${said.text.slice(0, 60)}"${said.again ? ' (kept)' : req.body.prepare ? ' (ahead of time)' : ''}${said.problem ? ` (standing in: ${said.problem})` : ''}`);

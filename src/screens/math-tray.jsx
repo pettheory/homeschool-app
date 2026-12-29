@@ -96,7 +96,7 @@ function TrayScreen({ word: q, config, hud, onResult }) {
             <div key={i} style={{ flex: 1, height: 58, border: `5px solid ${CK.ink}`, background: bg, display: 'grid', placeItems: 'center' }}><Sum size={q.a * n > 99 || n > 9 ? 23 : 25}>{name(n)} = {totals || m.won ? q.a * n : '?'}</Sum></div>
           ))}</div>
         ) : <div style={{ height: 58, border: `5px dashed ${CK.ink}`, display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 20 }}>{m.won ? q.done : 'Tap an arrow to cut'}</div>}
-        <HelpLinks m={m} hint={cut > 0 || m.missed} />
+        <HelpLinks m={m} hint={cut > 0} />
       </div>
       <NumberRow m={m} />
       <DoneButton m={m} ready={m.put.length > 0} />
