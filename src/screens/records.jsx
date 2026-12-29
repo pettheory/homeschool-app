@@ -28,9 +28,9 @@ function RecordsScreen({ student, onBack }) {
   const file = (kind) => `word-lab-${student.name.replace(/[^\p{L}\p{N}]+/gu, '-')}-${kind}-${R.dayOf(Date.now())}.csv`;
   const tiles = [
     [count(sum.days, 'day'), 'practised'],
-    [R.spell(sum.seconds), sum.seconds ? `reading ${R.spell(sum.reading)}, spelling ${R.spell(sum.spelling)}` : 'no time saved'],
-    [count(sum.answers, 'word'), sum.answers ? `${Math.round((sum.firstTry / sum.answers) * 100)}% right first time` : 'answered'],
-    [count(sum.learned, 'word'), 'newly learned'],
+    [R.spell(sum.seconds), sum.seconds ? `${[['reading', sum.reading], ['spelling', sum.spelling], ['math', sum.math]].filter(([, n]) => n).map(([k, n]) => `${k} ${R.spell(n)}`).join(', ')}` : 'no time saved'],
+    [count(sum.answers, 'question'), sum.answers ? `${Math.round((sum.firstTry / sum.answers) * 100)}% right first time` : 'answered'],
+    [count(sum.learned, 'thing'), 'newly learned'],
   ];
   const th = { textAlign: 'left', fontWeight: 700, fontSize: 16, padding: '12px 14px', position: 'sticky', top: 0, background: CK.yellow, borderBottom: `5px solid ${CK.ink}` };
   const td = { padding: '11px 14px', fontSize: 17, lineHeight: 1.35, verticalAlign: 'top', borderTop: `2px solid ${CK.ink}`, fontVariantNumeric: 'tabular-nums' };
@@ -45,23 +45,23 @@ function RecordsScreen({ student, onBack }) {
           <Btn h={50} size={17} pad={16} disabled={!rows.length} onClick={() => saveFile(file('days'), R.daysFile(student.name, rows))}>Day by day</Btn>
           <Btn h={50} size={17} pad={16} disabled={!sum.answers} onClick={() => saveFile(file('answers'), R.answersFile(student.name, data.attempts.filter((a) => R.dayOf(a.at) >= from)))}>Every answer</Btn>
         </div>
-        <dl style={{ display: 'grid', gridTemplateColumns: '1fr 1.5fr 1.2fr 1fr', gap: 16, margin: '20px 0' }}>
+        <dl style={{ display: 'grid', gridTemplateColumns: '1fr 1.9fr 1.2fr 1fr', gap: 16, margin: '20px 0' }}>
           {tiles.map(([big, small]) => <div key={small} style={{ ...window.COMIC_PANEL, border: `5px solid ${CK.ink}`, padding: '12px 18px' }}><dt style={{ fontWeight: 800, fontSize: 27, lineHeight: 1.2 }}>{big}</dt><dd style={{ margin: '3px 0 0', fontSize: 16 }}>{small}</dd></div>)}
         </dl>
         <div tabIndex={0} role="region" aria-label="Day by day" style={{ ...window.COMIC_PANEL, height: 400, overflowY: 'auto' }}>
           {rows.length ? (
             <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0 }}>
-              <thead><tr>{['Day', 'Time', 'Reading', 'Spelling', 'Right first time', 'Newly learned'].map((h) => <th key={h} scope="col" style={th}>{h}</th>)}</tr></thead>
+              <thead><tr>{['Day', 'Time', 'Reading', 'Spelling', 'Math', 'Right first time', 'Newly learned'].map((h) => <th key={h} scope="col" style={th}>{h}</th>)}</tr></thead>
               <tbody>{rows.map((r) => {
-                const n = r.answers.reading + r.answers.spelling;
-                const part = (skill) => (r.answers[skill] || r.seconds[skill] ? <>{R.spell(r.seconds[skill])}, {count(r.answers[skill], 'word')}{r.levels[skill] ? <span style={{ display: 'block', fontSize: 15, color: CK.soft }}>Level {r.levels[skill]}</span> : null}</> : '–');
+                const n = r.answers.reading + r.answers.spelling + r.answers.math;
+                const part = (skill) => (r.answers[skill] || r.seconds[skill] ? <>{R.spell(r.seconds[skill])}, {count(r.answers[skill], skill === 'math' ? 'question' : 'word')}{r.levels[skill] ? <span style={{ display: 'block', fontSize: 15, color: CK.soft }}>Level {r.levels[skill]}</span> : null}</> : '–');
                 return (
                   <tr key={r.day}>
                     <th scope="row" style={{ ...td, textAlign: 'left', fontWeight: 700, whiteSpace: 'nowrap' }}>{longDay(r.day)}</th>
-                    <td style={{ ...td, fontWeight: 700, whiteSpace: 'nowrap' }}>{R.spell(r.seconds.reading + r.seconds.spelling)}</td>
-                    <td style={td}>{part('reading')}</td><td style={td}>{part('spelling')}</td>
+                    <td style={{ ...td, fontWeight: 700, whiteSpace: 'nowrap' }}>{R.spell(r.seconds.reading + r.seconds.spelling + r.seconds.math)}</td>
+                    <td style={td}>{part('reading')}</td><td style={td}>{part('spelling')}</td><td style={td}>{part('math')}</td>
                     <td style={td}>{n ? `${r.firstTry} of ${n}` : '–'}</td>
-                    <td style={{ ...td, fontFamily: CK.letters }}>{r.learned.map((l) => l.word).join(', ') || '–'}</td>
+                    <td style={{ ...td, fontFamily: CK.letters }}>{r.learned.map((l) => S.label(l.skill, l.word)).join(', ') || '–'}</td>
                   </tr>
                 );
               })}</tbody>

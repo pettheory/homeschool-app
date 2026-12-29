@@ -80,7 +80,7 @@ function ReadingScreen({ word, config, hud, onResult }) {
   const skip = () => finish(misses.current ? 'incorrect' : 'skipped');
   const next = () => finish(verdict);
   const standIn = (text, confidence) => { demo.current = true; hear(text, confidence); };
-  const won = phase === 'won', long = word.word.length;
+  const won = phase === 'won', long = word.word.length, leave = window.counted(hud, won, next);
 
   window.usePage({
     title: 'reading', word: null,
@@ -95,14 +95,14 @@ function ReadingScreen({ word, config, hud, onResult }) {
       word_number: hud.index + 1, words_in_round: hud.words.length, stars: hud.stars,
     }),
     actions: {
-      end_round: hud.onExit,
+      end_round: leave.onExit,
       ...(won ? { next_word: next } : { submit_reading: ({ heard }) => hear(heard), give_hint: soundOut, skip_word: skip }),
     },
   });
 
   return (
     <window.ComicPage>
-      <window.RoundHeader title="Read it" hud={hud} />
+      <window.RoundHeader title="Read it" hud={leave} />
       <window.RoundPanel says={says} mood={won ? 'cheer' : micOn || live ? 'listen' : 'happy'} win={win}
         left={(
           <Part id="word" style={{ position: 'absolute', left: 39, top: 149, width: 580, height: 426, overflow: 'hidden', background: CK.sky }}>

@@ -8,6 +8,7 @@
 // 1 · tolerance engine + content + engine profiles (plain JS, load first)
 import './lib/phonetics.js';
 import './lib/words.js';
+import './lib/math.js'; // the math games' questions, checks and listening
 import './lib/word-art.js'; // comic drawings for some of the words
 import './lib/voice.js'; // Bolt's voice: Gemini, or this computer's
 import './lib/judge.js'; // reading evaluation: real OpenAI/Gemini judge (with PHON fallback)
@@ -28,8 +29,14 @@ import './screens/profile.jsx';
 import './screens/round.jsx';
 import './screens/spelling.jsx';
 import './screens/reading.jsx';
+import './screens/math-kit.jsx';
+import './screens/math-tray.jsx';
+import './screens/math-frog.jsx';
+import './screens/math-shop.jsx';
 import './screens/finish.jsx';
 import './screens/students.jsx';
+import './screens/play.jsx';
+import './screens/star-shop.jsx';
 import './screens/records.jsx';
 import './screens/setup.jsx';
 import './screens/cards.jsx';

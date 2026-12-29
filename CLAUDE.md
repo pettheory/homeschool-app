@@ -1,7 +1,7 @@
 # Word Lab — project guide for Claude
 
-Browser voice tutor that helps a 9–10 yo practise **reading** and **spelling**. A
-parent/dev configures a session; the child plays mostly hands-free by voice.
+Browser voice tutor that helps a 9–10 yo practise **reading**, **spelling** and
+**math**. A parent/dev configures a session; the child plays mostly hands-free by voice.
 
 ## Stack & run
 - **Vite + React** SPA (`src/`) + an **Express** backend seam (`server/`) for the real
@@ -25,7 +25,10 @@ parent/dev configures a session; the child plays mostly hands-free by voice.
   rounds only. `live-cost.js` holds the price list. See `docs/specs/live-helper.md`.
 - `src/lib/play-time.js` + `records.js` — practice time and each student's day-by-day record. See
   `docs/specs/learning-records.md`.
-- `src/lib/students.js` — levels, review schedule, stars. `src/lib/word-art.js` — the drawings.
+- `src/lib/math.js` — the math questions, their answers and how spoken numbers are heard (`window.MATH`).
+  The games are `src/screens/math-*.jsx`. See `docs/specs/math-game.md`.
+- `src/lib/students.js` — levels and building rounds. `stars.js` (review schedule, stars) and `shop-items.js`
+  (prices) are shared with the server. See `docs/specs/star-shop.md`. `word-art.js` — the drawings.
 - `src/screens/comic-kit.jsx` — the look. See `docs/specs/comic-look.md`.
 - `server/index.js` — `/api/config`, `/api/tts`, `/api/judge`, `/api/transcribe`, `/api/capture`,
   `/api/students`, `/api/live`. Reads keys from `.env`; **never** sends keys to the browser.
@@ -39,6 +42,8 @@ parent/dev configures a session; the child plays mostly hands-free by voice.
   sound-alike confirm gate — never by realtime or an LLM. A model that mishears B/P/D and then
   *asserts* right/wrong mis-teaches and can confuse the child; the deterministic engine never
   declares a wrong answer, it asks ("did you mean B or P?").
+- **Math is never graded by an AI either**: `math.js` works it out, and numbers that sound alike (15/50) are asked about.
+- **Stars never become money** (owner's decision, 2026-12-24). Milestones can earn cash, through FamilyOS and a parent.
 - In spelling, AI may **voice Bolt** (TTS) and, in guest rounds, **talk**: explain, hint, press the
   page's buttons. It never evaluates the child's letters: it passes them on unchanged and relays what
   `check_answer` returns. See `docs/specs/realtime-reading-only.md` and `live-helper.md`.

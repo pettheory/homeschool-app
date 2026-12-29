@@ -37,15 +37,21 @@ const star = (cx, cy, R, r) => Array.from({ length: 10 }, (_, i) => {
   const a = (Math.PI / 5) * i - Math.PI / 2, d = i % 2 ? r : R;
   return `${(cx + d * Math.cos(a)).toFixed(1)},${(cy + d * Math.sin(a)).toFixed(1)}`;
 }).join(' ');
-function Bolt({ size = 120, mood = 'happy', a = CK.yellow, b = '#f0a81f' }) {
+// What Bolt has on, from the Star shop. App provides the current student's.
+const Wearing = React.createContext([]);
+function Bolt({ size = 120, mood = 'happy', a = CK.yellow, b = '#f0a81f', wearing }) {
+  const own = React.useContext(Wearing), on = wearing || own;
+  const wear = (...ids) => <g dangerouslySetInnerHTML={{ __html: ids.filter((id) => on.includes(id)).map((id) => window.WordArt.pic(id)[1]).join('') }} />;
   return (
     <svg width={size} height={size} viewBox="0 0 140 140" role="img" aria-label="Bolt the star"
       style={{ display: 'block', flex: 'none', overflow: 'visible', animation: mood === 'cheer' ? 'ckNod .5s ease-in-out 4' : mood === 'listen' ? 'ckListen 1.4s ease-in-out infinite' : 'none' }}>
+      {wear('cape')}
       <polygon points={star(70, 74, 62, 32)} fill={b} stroke={CK.ink} strokeWidth="7" strokeLinejoin="round" />
       <polygon points={star(68, 70, 53, 27)} fill={a} stroke={a} strokeWidth="5" strokeLinejoin="round" />
       <circle cx="57" cy="66" r="6" fill={CK.ink} /><circle cx="83" cy="66" r="6" fill={CK.ink} />
       <circle cx="59" cy="64" r="2" fill="#fff" /><circle cx="85" cy="64" r="2" fill="#fff" />
       {mood === 'cheer' ? <path d="M57 79 Q70 100 83 79 Z" fill={CK.ink} /> : <path d="M58 80 Q70 91 82 80" fill="none" stroke={CK.ink} strokeWidth="5" strokeLinecap="round" />}
+      {wear('shades', 'bow', 'hat', 'crown')}
     </svg>
   );
 }
@@ -130,8 +136,14 @@ function Waves() {
     </svg>
   );
 }
-// Never labelled with the word: when spelling, that's the answer.
+// Any drawing by name, for decoration.
+function Pic({ name, w, h = w * .9, style }) {
+  const [box, svg] = window.WordArt.pic(name);
+  return <svg width={w} height={h} viewBox={box} aria-hidden="true" style={{ display: 'block', flex: 'none', overflow: 'visible', ...style }} dangerouslySetInnerHTML={{ __html: svg }} />;
+}
+// Never labelled with the word: when spelling, that's the answer. Math questions bring their own `art`.
 function Art({ word, size }) {
+  if (word.art) return <Pic name={word.art} w={size} />;
   if (window.WordArt.has(word.word)) {
     return <svg width={size} height={size * .9} viewBox="0 0 200 180" role="img" aria-label="Picture clue" style={{ display: 'block', flex: 'none', overflow: 'visible' }} dangerouslySetInnerHTML={{ __html: window.WordArt.svg(word.word) }} />;
   }
@@ -152,12 +164,12 @@ function Scene({ word, size = 300, children }) {
 }
 // A small finished panel: the picture and its word.
 function WordPanel({ word, w = 128, h = 92, size = 21, art = 52 }) {
-  const { bg } = SCENES[window.WordArt.scene(word.word)];
+  const { bg } = SCENES[window.WordArt.scene(word.art || word.word)], text = word.done || word.word;
   const night = bg === SCENES.night.bg;
   return (
     <div style={{ width: w, height: h, border: `5px solid ${CK.ink}`, background: bg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, overflow: 'hidden', flex: 'none' }}>
       <Art word={word} size={art} />
-      <span style={{ font: `700 ${word.word.length > 9 ? size - 5 : size}px/1.1 ${CK.letters}`, color: night ? '#fff' : CK.ink }}>{word.word}</span>
+      <span style={{ font: `700 ${text.length > 13 ? size - 7 : text.length > 9 ? size - 5 : size}px/1.1 ${CK.letters}`, color: night ? '#fff' : CK.ink, whiteSpace: 'nowrap' }}>{text}</span>
     </div>
   );
 }
@@ -269,4 +281,4 @@ function SoundButton() {
 }
 
 const PANEL = { border: `7px solid ${CK.ink}`, background: CK.paper };
-Object.assign(window, { Bolt, Icon, StarIcon, Btn, LinkBtn, Segmented, Field, Toggle, Notice, Dots, Art, Scene, WordPanel, Stars, usePage, Part, ComicPage, PageHead, TourBtn, SoundButton, placeBubble, COMIC_PANEL: PANEL });
+Object.assign(window, { Wearing, Bolt, Pic, CK_SCENES: SCENES, Icon, StarIcon, Btn, LinkBtn, Segmented, Field, Toggle, Notice, Dots, Art, Scene, WordPanel, Stars, usePage, Part, ComicPage, PageHead, TourBtn, SoundButton, placeBubble, COMIC_PANEL: PANEL });

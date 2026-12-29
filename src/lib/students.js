@@ -1,44 +1,24 @@
 /* students.js — student profiles (window.Students): the review schedule, round
    building and progress maths as pure functions, plus a small client for
    /api/students. The rules are described in docs/specs/student-profiles.md. */
+import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent } from './stars.js';
+
 (function () {
-  const DAY = 86400000;
-  const INTERVAL_DAYS = [0, 1, 3, 7, 14, 30];
-  const LEARNED_BOX = 4;
-  const SKILLS = ['reading', 'spelling'];
+  const SKILLS = ['reading', 'spelling', 'math'];
+  // Where a skill's questions come from. Both have levels, level(n).words and find(key).
+  const bank = (skill) => (skill === 'math' ? window.MATH : window.WORDS);
   const AVATARS = ['🦊', '🐼', '🦉', '🐙', '🦖', '🐢', '🦄', '🐝', '🐳', '🦁', '🐸', '🚀'];
 
   const clampLevel = (n) => Math.max(1, Math.min(window.WORDS.levels.length, Math.round(n) || 1));
 
-  // A starting guess from age. Spelling starts one level below reading.
+  // A starting guess from age. Spelling and math start one level below reading.
   function suggestLevels(age) {
-    if (!age) return { reading: 3, spelling: 2 };
-    const reading = clampLevel(age - 4);
-    return { reading, spelling: clampLevel(reading - 1) };
+    if (!age) return { reading: 3, spelling: 2, math: 2 };
+    const reading = clampLevel(age - 4), below = clampLevel(reading - 1);
+    return { reading, spelling: below, math: below };
   }
-
-  const succeeded = (a) => a.outcome === 'correct' || a.outcome === 'close';
-  const clean = (a) => succeeded(a) && !a.misses && !a.hinted;
-
-  // Move one word's record forward by one attempt.
-  function step(s, a) {
-    if (clean(a)) {
-      s.clean++;
-      // Early practice never promotes: only a word that was due can move up.
-      if (s.seen === 0 || a.at >= s.dueAt) {
-        s.box = s.seen === 0 ? 2 : Math.min(s.box + 1, INTERVAL_DAYS.length - 1);
-        s.dueAt = a.at + INTERVAL_DAYS[s.box] * DAY;
-      }
-    } else {
-      s.trouble++;
-      s.box = succeeded(a) ? 1 : 0;
-      s.dueAt = a.at + INTERVAL_DAYS[s.box] * DAY;
-    }
-    s.seen++;
-    s.lastAt = a.at;
-    return s;
-  }
-  const newWord = () => ({ box: 0, dueAt: 0, seen: 0, clean: 0, trouble: 0, lastAt: 0 });
+  // What to call a saved word or math fact: "fish", "6 × 15".
+  const label = (skill, key) => (skill === 'math' && window.MATH.find(key)?.label) || key;
 
   // Replay attempts (oldest first) into { word: { box, dueAt, seen, clean, trouble, lastAt } }.
   function wordStates(attempts, skill) {
@@ -47,34 +27,13 @@
     return states;
   }
 
-  // Stars, the currency. Always worked out from the saved answers, never stored, so the
-  // total can't drift from what the child did. A word pays once a day per skill, so there is
-  // nothing to gain by replaying it, and a wrong answer never takes stars away.
-  const STARS = { first: 3, helped: 1, learned: 5 };
-  function score(attempts) {
-    const states = {}, paid = new Set(), won = new Map(), learned = [];
-    let stars = 0, last = 0;
-    for (const a of attempts) {
-      const key = `${a.skill} ${a.word}`;
-      const s = states[key] || (states[key] = newWord());
-      const due = s.seen === 0 || a.at >= s.dueAt;
-      step(s, a);
-      last = 0;
-      if (succeeded(a)) {
-        const today = `${key} ${new Date(a.at).toDateString()}`;
-        if (!paid.has(today)) last = clean(a) && due ? STARS.first : STARS.helped;
-        if (s.box >= LEARNED_BOX && !s.learned) { s.learned = true; last += STARS.learned; learned.push({ word: a.word, skill: a.skill, at: a.at }); }
-        paid.add(today);
-        won.delete(a.word); won.set(a.word, a.at); // newest last
-      }
-      stars += last;
-    }
-    return { stars, last, words: [...won.keys()], learned };
-  }
-
   // Choose `count` words for one skill: due reviews (weakest first, up to 60% so there is
   // always something new), then new words at the child's level, then whatever is weakest.
-  function pickWords({ attempts, skill, level, count, now, exclude = [] }) {
+  // `game` keeps to one of the math games; those have fewer questions, so a long round can
+  // run on into the levels next door.
+  function pickWords({ attempts, skill, level, count, now, exclude = [], game }) {
+    const { levels, find } = bank(skill), fits = (w) => !game || w.game === game;
+    const at = (n) => bank(skill).level(n).words.filter(fits);
     const states = wordStates(attempts, skill);
     const taken = new Set(exclude);
     const picked = [];
@@ -86,33 +45,47 @@
       }
     };
     const weakest = (a, b) => states[a.word].box - states[b.word].box || states[a.word].dueAt - states[b.word].dueAt;
-    const seen = Object.keys(states).map((w) => window.WORDS.find(w)).filter(Boolean);
+    const seen = Object.keys(states).map(find).filter((w) => w && fits(w));
     const due = seen.filter((w) => states[w.word].dueAt <= now).sort(weakest);
-    const fresh = window.WORDS.level(level).words.filter((w) => !states[w.word]);
+    const fresh = at(level).filter((w) => !states[w.word]);
 
     take(due, Math.ceil(count * 0.6));
     take(fresh, count);
     take(due, count);
     take(seen.filter((w) => states[w.word].dueAt > now).sort(weakest), count);
-    take(window.WORDS.level(level).words, count);
+    [...levels].sort((a, b) => Math.abs(a.level - level) - Math.abs(b.level - level)).forEach((l) => take(at(l.level), count));
     return picked;
   }
 
-  // The words for a round. In a mix, reading and spelling draw from their own levels and
-  // never share a word: reading it first would give the spelling away.
+  // A mix of the math games: turns are shared out, starting with the least played.
+  function pickMath({ student, attempts, count, now }) {
+    const played = (id) => attempts.filter((a) => a.skill === 'math' && window.MATH.find(a.word)?.game === id).length;
+    const order = window.MATH.GAMES.map(({ id }) => ({ id, n: played(id) })).sort((a, b) => a.n - b.n);
+    const each = order.map(({ id }, i) => pickWords({ attempts, skill: 'math', level: student.levels.math, count: Math.floor((count + order.length - 1 - i) / order.length), now, game: id }));
+    return Array.from({ length: count }, (_, i) => each[i % order.length][Math.floor(i / order.length)]);
+  }
+
+  // The questions for a round. `mode` is a skill, one math game (tray, frog, shop), "mixed"
+  // (reading and spelling) or "all". In a mix, reading and spelling draw from their own levels
+  // and never share a word: reading it first would give the spelling away.
   function buildRound({ student, attempts, mode, length, now }) {
+    const maths = (count) => pickMath({ student, attempts, count, now }).map((data) => ({ data, mode: 'math' }));
+    if (mode === 'math') return maths(length);
+    if (window.MATH.GAMES.some((g) => g.id === mode)) return pickWords({ attempts, skill: 'math', level: student.levels.math, count: length, now, game: mode }).map((data) => ({ data, mode: 'math' }));
     const pick = (skill, count, exclude) => pickWords({ attempts, skill, level: student.levels[skill], count, now, exclude })
       .map((data) => ({ data, mode: skill }));
-    if (mode !== 'mixed') return pick(mode, length);
-    const spelling = pick('spelling', Math.floor(length / 2));
-    const reading = pick('reading', Math.ceil(length / 2), spelling.map((q) => q.data.word));
-    return reading.flatMap((r, i) => (spelling[i] ? [r, spelling[i]] : [r]));
+    if (mode !== 'mixed' && mode !== 'all') return pick(mode, length);
+    const n = mode === 'all' ? 3 : 2, share = (i) => Math.floor((length + n - 1 - i) / n);
+    const spelling = pick('spelling', share(1));
+    const reading = pick('reading', share(0), spelling.map((q) => q.data.word));
+    const math = mode === 'all' ? maths(share(2)) : [];
+    return reading.flatMap((r, i) => [r, spelling[i], math[i]].filter(Boolean));
   }
 
   function summarize({ student, attempts, skill, now }) {
     const states = wordStates(attempts, skill);
     const level = student.levels[skill];
-    const words = window.WORDS.level(level).words;
+    const words = bank(skill).level(level).words;
     const boxOf = (w) => (states[w.word] ? states[w.word].box : -1);
     const learned = words.filter((w) => boxOf(w) >= LEARNED_BOX).length;
     const strong = words.filter((w) => boxOf(w) >= 3).length;
@@ -127,7 +100,7 @@
       firstTry: recent.length ? Math.round((recent.filter(clean).length / recent.length) * 100) : null,
       trouble: Object.entries(states).filter(([, s]) => s.trouble > 0 && s.box < 3)
         .sort(([, a], [, b]) => b.trouble - a.trouble).slice(0, 8).map(([word, s]) => ({ word, ...s })),
-      readyForNext: level < window.WORDS.levels.length && strong >= Math.ceil(words.length * 0.8),
+      readyForNext: level < bank(skill).levels.length && strong >= Math.ceil(words.length * 0.8),
     };
   }
 
@@ -145,7 +118,7 @@
 
   window.Students = {
     AVATARS, SKILLS, LEARNED_BOX, INTERVAL_DAYS, STARS, MAX_STUDENTS: 4,
-    clampLevel, suggestLevels, clean, wordStates, score, pickWords, buildRound, summarize,
+    bank, label, clampLevel, suggestLevels, clean, wordStates, score, spent, pickWords, buildRound, summarize,
     api: {
       list: () => call('').then((d) => d.students),
       create: (s) => call('', 'POST', s).then((d) => d.student),
@@ -153,6 +126,8 @@
       archive: (id) => call(`/${id}`, 'DELETE'),
       attempts: (id) => call(`/${id}/attempts`).then((d) => d.attempts),
       record: (id, a) => call(`/${id}/attempts`, 'POST', a).then((d) => d.attempt),
+      purchases: (id) => call(`/${id}/purchases`).then((d) => d.purchases),
+      buy: (id, item) => call(`/${id}/purchases`, 'POST', { item }), // { purchase, student }
       time: (id) => call(`/${id}/time`).then((d) => d.time),
       addTime: (id, t) => call(`/${id}/time`, 'POST', t, { keepalive: true }), // still sent if the page is closing
     },

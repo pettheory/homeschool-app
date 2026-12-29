@@ -66,9 +66,10 @@ describe('running tools', () => {
 describe('every control in the guest game has a tool', () => {
   const src = (f) => fs.readFileSync(path.join(import.meta.dirname, '../src/screens', f), 'utf8');
   const names = TOOLS.map((t) => t.name);
-  const screens = ['spelling.jsx', 'reading.jsx', 'finish.jsx', 'round.jsx', 'cards.jsx', 'setup.jsx'];
-  // The mic is replaced by the conversation itself; these are for grown-ups, not the game.
-  const EXEMPT = /startMic|onBack|onRetrySave|phoneticCoach|voicelab|costs/;
+  const screens = ['spelling.jsx', 'reading.jsx', 'finish.jsx', 'round.jsx', 'cards.jsx', 'setup.jsx', 'math-kit.jsx', 'math-tray.jsx', 'math-frog.jsx', 'math-shop.jsx'];
+  // The mic is replaced by the conversation itself; the shop is only for students, whose rounds
+  // have no live conversation; the rest are for grown-ups, not the game.
+  const EXEMPT = /startMic|onShop|onBack|onRetrySave|phoneticCoach|voicelab|costs/;
   it.each(screens)('%s', (f) => {
     const code = src(f);
     for (const [, name] of code.matchAll(/(?:data-)?tool="(\w+)"/g)) expect(names).toContain(name);
@@ -80,5 +81,7 @@ describe('every control in the guest game has a tool', () => {
   it('and the AI is told the game decides, not it', () => {
     expect(INSTRUCTIONS).toMatch(/You do not decide if a spelling is right/);
     expect(INSTRUCTIONS).toMatch(/never fix them yourself/);
+    expect(INSTRUCTIONS).toMatch(/You do not decide if a math answer is right/);
+    expect(INSTRUCTIONS).toMatch(/exactly that number, even if you think it is wrong/);
   });
 });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Word Lab — Reading &amp; Spelling</title>
+<title>Word Lab — Reading, Spelling &amp; Math</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Lexend:wght@400;700;800&display=swap" rel="stylesheet" />
@@ -57,7 +57,8 @@
     } catch (e) {}
   }
 
-  // Best-effort real ASR. Reading: one-shot -> cb(transcript, confidence).
+  // Best-effort real ASR. Reading and math: one-shot -> cb(transcript, confidence).
+  // `capture.toast` replaces the line shown while listening.
   // Spelling: CONTINUOUS — stays hot across pauses by auto-restarting the recognizer
   // on `onend` (Chrome ends a session after a few seconds of silence). Returns a
   // controller { stop() } and stashes it on window.__micCtl so the screen can stop it.
@@ -69,7 +70,7 @@
   // Interim text still streams to the Mic Console for visibility.
   window.startRealMic = function (cb, isSpelling, capture) {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { toast('This browser can’t listen. Try Chrome, or tap the letters when spelling.'); return null; }
+    if (!SR) { toast('This browser can’t listen. Try Chrome, or tap your answer.'); return null; }
     if (window.__micCtl) { try { window.__micCtl.stop(); } catch (e) {} } // only one mic at a time
 
     let active = true;   // false once stopped or fatally errored
@@ -172,7 +173,7 @@
       if (!isSpelling || !active) { active = false; if (window.__micCtl === ctl) window.__micCtl = null; micLog('stop', 'mic off'); return; }
       // Bail out if the recognizer keeps dying instantly (broken/denied mic) instead of looping forever.
       if (Date.now() - startedAt < 500) {
-        if (++quickFails >= 5) { active = false; toast('The mic keeps dropping. Try again, or tap the letters when spelling.'); if (window.__micCtl === ctl) window.__micCtl = null; micLog('stop', 'gave up (mic keeps dropping)'); return; }
+        if (++quickFails >= 5) { active = false; toast('The mic keeps dropping. Try again, or tap your answer.'); if (window.__micCtl === ctl) window.__micCtl = null; micLog('stop', 'gave up (mic keeps dropping)'); return; }
       } else { quickFails = 0; }
       emitted = 0; // fresh session: results index resets, letters keep appending
       micLog('restart', 'recognizer session ended — restarting (mic stays hot)');
@@ -184,7 +185,7 @@
       get active() { return active; },
     };
 
-    toast(isSpelling ? 'Listening… spell out loud (mic stays on)' : 'Listening… read the word out loud');
+    toast((capture && capture.toast) || (isSpelling ? 'Listening… spell out loud (mic stays on)' : 'Listening… read the word out loud'));
     safeStart();
     startCapture(); // no-op unless spelling + armed
     window.__micCtl = ctl;

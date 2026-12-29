@@ -10,7 +10,7 @@
     const S = window.Students, rows = new Map();
     const on = (ms) => {
       const day = dayOf(ms);
-      if (!rows.has(day)) rows.set(day, { day, seconds: { reading: 0, spelling: 0 }, answers: { reading: 0, spelling: 0 }, firstTry: 0, learned: [], levels: {} });
+      if (!rows.has(day)) rows.set(day, { day, seconds: { reading: 0, spelling: 0, math: 0 }, answers: { reading: 0, spelling: 0, math: 0 }, firstTry: 0, learned: [], levels: {} });
       return rows.get(day);
     };
     for (const t of time) on(t.at).seconds[t.skill] += t.seconds;
@@ -24,13 +24,13 @@
     return [...rows.values()].sort((a, b) => (a.day < b.day ? 1 : -1));
   }
 
-  const both = (x) => x.reading + x.spelling;
+  const all = (x) => x.reading + x.spelling + x.math;
   function totals(rows) {
     const sum = (f) => rows.reduce((n, r) => n + f(r), 0);
     return {
-      days: rows.filter((r) => both(r.answers) || both(r.seconds) >= 60).length, // a round opened and closed isn't a day's practice
-      seconds: sum((r) => both(r.seconds)), reading: sum((r) => r.seconds.reading), spelling: sum((r) => r.seconds.spelling),
-      answers: sum((r) => both(r.answers)), firstTry: sum((r) => r.firstTry), learned: sum((r) => r.learned.length),
+      days: rows.filter((r) => all(r.answers) || all(r.seconds) >= 60).length, // a round opened and closed isn't a day's practice
+      seconds: sum((r) => all(r.seconds)), reading: sum((r) => r.seconds.reading), spelling: sum((r) => r.seconds.spelling), math: sum((r) => r.seconds.math),
+      answers: sum((r) => all(r.answers)), firstTry: sum((r) => r.firstTry), learned: sum((r) => r.learned.length),
     };
   }
 
@@ -60,21 +60,21 @@
   };
   const table = (rows) => rows.map((r) => r.map(cell).join(',')).join('\r\n');
   const minutes = (s) => (s ? Math.round(s / 6) / 10 : null); // blank when none was saved
-  const SUBJECT = { reading: 'Reading', spelling: 'Spelling' };
+  const SUBJECT = { reading: 'Reading', spelling: 'Spelling', math: 'Math' };
 
   function daysFile(name, rows) {
     return table([
-      ['Student', 'Date', 'Minutes', 'Reading minutes', 'Spelling minutes', 'Words answered', 'Reading words', 'Spelling words', 'Right first time', 'Words learned', 'Which words', 'Reading level', 'Spelling level'],
-      ...[...rows].reverse().map((r) => [name, r.day, minutes(both(r.seconds)), minutes(r.seconds.reading), minutes(r.seconds.spelling), both(r.answers), r.answers.reading, r.answers.spelling, r.firstTry,
-        r.learned.length, r.learned.map((l) => `${l.word} (${l.skill})`).join('; '), r.levels.reading, r.levels.spelling]),
+      ['Student', 'Date', 'Minutes', 'Reading minutes', 'Spelling minutes', 'Math minutes', 'Questions answered', 'Reading words', 'Spelling words', 'Math questions', 'Right first time', 'Newly learned', 'Which ones', 'Reading level', 'Spelling level', 'Math level'],
+      ...[...rows].reverse().map((r) => [name, r.day, minutes(all(r.seconds)), minutes(r.seconds.reading), minutes(r.seconds.spelling), minutes(r.seconds.math), all(r.answers), r.answers.reading, r.answers.spelling, r.answers.math, r.firstTry,
+        r.learned.length, r.learned.map((l) => `${window.Students.label(l.skill, l.word)} (${l.skill})`).join('; '), r.levels.reading, r.levels.spelling, r.levels.math]),
     ]);
   }
   function answersFile(name, attempts) {
     const S = window.Students;
     const result = (a) => (S.clean(a) ? 'Right first time' : a.outcome === 'incorrect' ? 'Not yet' : 'Right with help');
     return table([
-      ['Student', 'Date', 'Time', 'Subject', 'Word', 'Result', 'Misses first', 'Used a hint', 'Level'],
-      ...attempts.map((a) => [name, dayOf(a.at), clockOf(a.at), SUBJECT[a.skill], a.word, result(a), a.misses, a.hinted ? 'Yes' : 'No', a.level]),
+      ['Student', 'Date', 'Time', 'Subject', 'Question', 'Result', 'Misses first', 'Used a hint', 'Level'],
+      ...attempts.map((a) => [name, dayOf(a.at), clockOf(a.at), SUBJECT[a.skill], S.label(a.skill, a.word), result(a), a.misses, a.hinted ? 'Yes' : 'No', a.level]),
     ]);
   }
 
