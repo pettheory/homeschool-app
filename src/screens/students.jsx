@@ -153,7 +153,7 @@ function SkillProgress({ skill, sum, busy, lesson, book, onLevelUp }) {
         {book && <p style={{ fontSize: 17, lineHeight: 1.4 }}>School book: <b>{sum.book.learned} of {sum.book.total}</b> learned</p>}
         <p style={{ fontSize: 17, lineHeight: 1.4 }}>{sum.firstTry == null ? '' : <><b>{sum.firstTry}%</b> right first time lately. </>}{sum.due ? <><b>{sum.due}</b> {sum.due === 1 ? `${one} is` : `${many} are`} ready to review.</> : 'Nothing to review right now.'}</p>
         {sum.trouble.length > 0 && <p style={{ fontSize: 17, lineHeight: 1.45 }}>Needs more practice: <span style={{ font: `700 19px/1.45 ${CK.letters}` }}>{sum.trouble.slice(0, 4).map((t) => window.Students.label(skill, t.word)).join(', ')}</span></p>}
-        {lesson && <p style={{ fontSize: 17, lineHeight: 1.4 }}>The lesson on <b>{lesson.name.toLowerCase()}</b> could help.</p>}
+        {lesson && <p style={{ fontSize: 17, lineHeight: 1.4 }}>The lesson <b>“{lesson.name}”</b> could help.</p>}
       </>)}
       {sum.readyForNext && <div style={{ marginTop: 'auto' }}><Btn bg={CK.yellow} h={48} size={18} pad={18} disabled={busy} onClick={onLevelUp}>Move to level {sum.level + 1}</Btn></div>}
     </div>

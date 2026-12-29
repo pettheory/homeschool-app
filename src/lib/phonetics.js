@@ -154,10 +154,13 @@
   // "red" perfectly may come back as "read". Add any lesson word that has a sound-alike.
   const HOMOPHONES = [
     ['knight', 'night'], ['ate', 'eight'], ['their', 'there', 'theyre'], ['to', 'two', 'too'],
-    ['flower', 'flour'], ['bee', 'be'], ['sea', 'see'], ['hour', 'our'],
-    ['red', 'read'], ['sun', 'son'], ['rain', 'reign', 'rein'], ['beach', 'beech'],
-    ['weather', 'whether'], ['light', 'lite'], ['mouse', 'mousse'], ['fish', 'phish'],
-    ['favorite', 'favourite'], ['neighbor', 'neighbour'],
+    ['flower', 'flour'], ['bee', 'be'], ['sea', 'see'], ['hour', 'our'], ['red', 'read'],
+    ['sun', 'son'], ['rain', 'reign', 'rein'], ['beach', 'beech'], ['weather', 'whether'],
+    ['light', 'lite'], ['mouse', 'mousse'], ['fish', 'phish'], ['favorite', 'favourite'],
+    ['neighbor', 'neighbour'], ['jam', 'jamb'], ['ball', 'bawl'], ['key', 'quay'],
+    ['bell', 'belle'], ['mail', 'male'], ['hay', 'hey'], ['sail', 'sale'], ['blue', 'blew'],
+    ['write', 'right', 'rite', 'wright'], ['socks', 'sox'], ['raining', 'reigning', 'reining'],
+    ['straight', 'strait'], ['ceiling', 'sealing'],
   ];
   function homophoneMatch(a, b) {
     return HOMOPHONES.some((group) => group.includes(a) && group.includes(b));
@@ -170,9 +173,12 @@
   //  unclear  = low ASR confidence / too different to judge fairly -> re-listen
   //             (never costs the child anything)
   //  incorrect= clearly a different word -> gentle, with a "sound it out" path
+  // Recognizers write number words as digits: "3" for "three".
+  const NUMBERS = 'zero one two three four five six seven eight nine ten eleven twelve'.split(' ');
+  const inWords = (s) => (s || '').replace(/\d+/g, (n) => ` ${NUMBERS[Number(n)] || n} `);
   function evalReading(target, heard, asrConfidence) {
     const conf = asrConfidence == null ? 1 : asrConfidence;
-    const a = norm(target), b = norm(heard);
+    const a = norm(target), b = norm(inWords(heard));
     if (!b) return { verdict: 'unclear', reason: 'silence' };
     if (a === b || homophoneMatch(a, b)) return { verdict: 'correct' };
     if (conf < 0.45) return { verdict: 'unclear', reason: 'low-confidence' };

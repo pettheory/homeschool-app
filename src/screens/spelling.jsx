@@ -69,7 +69,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
   const misses = React.useRef(0);
   const hinted = React.useRef(false);
   const gated = React.useRef(false); // the sound-alike question was needed
-  const lesson = window.LESSONS.forWord(word.word), { lines } = window.LESSONS;
+  const [lesson, setLesson] = React.useState(() => window.LESSONS.find(word.lesson) || window.LESSONS.forWord(word.word)); // the one to offer
   const [offer, setOffer] = React.useState(false); // show the lesson in the hint's place
   const [open, setOpen] = React.useState(false); // the lesson, on top of this word
   const slip = React.useRef(null); // the lesson whose rule they missed
@@ -144,19 +144,19 @@ function SpellingScreen({ word, config, hud, onResult }) {
     spoken.at(entriesRef.current, true);
     const answer = entriesRef.current, near = window.LESSONS.slip(word.word, answer.map((e) => (e ? e.letter : '_')).join(''));
     if (near && !sure.current && answer.some((e) => e.source === 'voice')) {
-      const { text, aloud } = lines.heard(word, answer.map((e) => e.letter).join(''));
+      const { text, aloud } = near.lines.heard(word, answer.map((e) => e.letter).join(''));
       sure.current = true; tell(text, aloud);
       return { result: 'is that what they meant?', bolt_said: text };
     }
-    if (near) { slip.current = near.id; setMissed(true); setOffer(true); }
+    if (near) { slip.current = near.id; setLesson(near); setMissed(true); setOffer(true); }
     if (!Bank.isFull(target, answer)) {
       const n = target.length;
-      if (near) { misses.current++; const { text, aloud } = lines.nearly(word); tell(text, aloud); return { result: 'not yet', boxes: n, bolt_said: text }; }
+      if (near) { misses.current++; const { text, aloud } = near.lines.nearly(word); tell(text, aloud); return { result: 'not yet', boxes: n, bolt_said: text }; }
       tell(`Not yet. There are ${n} boxes to fill.`);
       return { result: 'not finished', boxes: n };
     }
     stopMic(); noteTry();
-    return settle(Bank.grade(target, answer), near && lines.nearly(word));
+    return settle(Bank.grade(target, answer), near && near.lines.nearly(word));
   }
   function settle(d, near) {
     if (d.verdict === 'correct') {

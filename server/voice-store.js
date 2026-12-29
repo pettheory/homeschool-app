@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 
-export function keptLines(dir, most = 3000) {
+export function keptLines(dir, most = 6000) {
   const file = (key) => path.join(dir, createHash('sha256').update(key).digest('hex').slice(0, 32));
   const quietly = (fn) => { try { return fn(); } catch (e) { return null; } }; // a broken store only makes Bolt slower
   quietly(() => fs.mkdirSync(dir, { recursive: true }));

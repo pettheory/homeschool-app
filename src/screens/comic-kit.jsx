@@ -87,12 +87,13 @@ function Btn({ children, main, bg = CK.paper, fg = CK.ink, h = 64, size = 22, pa
 function LinkBtn({ children, tool, size = 19, style, ...rest }) {
   return <button type="button" className="ck-link" data-tool={tool} {...rest} style={{ fontSize: size, ...style }}>{children}</button>;
 }
-function Segmented({ options, value, onChange, tool, label, size = 18, h = 52, disabled }) {
+// `fill`: right across the page, so a remote's Up finds it from anywhere below.
+function Segmented({ options, value, onChange, tool, label, size = 18, h = 52, disabled, fill }) {
   return (
-    <div role="group" aria-label={label} style={{ display: 'inline-flex', border: `5px solid ${CK.ink}` }}>
+    <div role="group" aria-label={label} style={{ display: fill ? 'flex' : 'inline-flex', border: `5px solid ${CK.ink}` }}>
       {options.map((o, i) => (
         <button type="button" key={o.value} data-tool={tool} aria-pressed={value === o.value} disabled={disabled} onClick={() => onChange(o.value)}
-          style={{ height: h, padding: '0 18px', border: 0, borderLeft: i ? `5px solid ${CK.ink}` : 0, background: value === o.value ? CK.yellow : CK.paper, fontWeight: 700, fontSize: size, whiteSpace: 'nowrap' }}>{o.label}</button>
+          style={{ flex: fill ? 1 : undefined, height: h, padding: '0 18px', border: 0, borderLeft: i ? `5px solid ${CK.ink}` : 0, background: value === o.value ? CK.yellow : CK.paper, fontWeight: 700, fontSize: size, whiteSpace: 'nowrap' }}>{o.label}</button>
       ))}
     </div>
   );

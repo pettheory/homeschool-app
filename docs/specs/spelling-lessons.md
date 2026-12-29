@@ -14,20 +14,30 @@ two are separate and point at each other: a lesson ends with its exercise, and w
 Word Lab points back at its lesson.
 
 ## Scope
-- **In:** the first lesson, double letters (short vowel, two letters: rabbit; long vowel, one: paper); its
-  exercise; pointing back at the lesson; a record of both.
-- **Out:** more lessons (next: silent E; ck, tch and dge; silent letters); lessons for reading or math; lessons
-  written by a grown-up in the app; voice control inside a lesson, where the pages turn by themselves.
+- **In:** the lessons below, each with its exercise; pointing back at the lesson; a record of both.
+- **Out:** lessons for reading or math; lessons written by a grown-up in the app; voice control inside a lesson,
+  where the pages turn by themselves.
+
+| Level | Lessons |
+|---|---|
+| 1 | C or K at the start · Short E or short I |
+| 2 | Silent E · CK or K · Double F, L or S |
+| 3 | AI or AY · OI or OY · TCH or CH |
+| 4 | Double letters · S or ES · DGE or GE |
+| 5 | Drop the E · Double it before ING · Y to IES |
+| 6 | IE or EI · TION or SION |
 
 ## How it works
 - **A lesson explains and never marks.** Six short pages, each a word or two with the letters that matter
   coloured in and named. A page turns by itself a few seconds after Bolt finishes; Back, Next and tapping a word
   to hear it are always there. The last page waits.
-- **The exercise asks and doesn't lecture.** Four words to sort by ear ("One B, or two?", by voice, tap or
-  remote), then four others to spell, half of each kind, so doubling everything doesn't work. A miss brings the
+- **The exercise asks and doesn't lecture.** Four words to sort by ear ("One B, or two?", "CK, or just K?", by
+  voice, tap or remote), then four others to spell, half of each kind, so doubling everything doesn't work. A miss brings the
   reason ("The A is short, like in cat"), not the answer. Words that went wrong or are due are spelled first.
-- **Pointing back.** In any spelling round, a word that is right except for a doubled letter gets the rule's own
-  question ("Is it short, or does it say its name?") and a **Lesson** link; the word waits underneath. The end of
+- **Which one next.** The lessons page shows one level at a time and opens at the one worth trying: one their
+  spelling needs, then one that goes with their school book, then the next new one at their spelling level.
+- **Pointing back.** In any spelling round, a word that is right except for what a lesson teaches ("rabit", "duk")
+  gets the rule's own question ("Is it short, or does it say its name?") and a **Lesson** link; the word waits underneath. The end of
   the round offers the lesson too. After two mistakes of its kind in the last six answers it covers, it is
   suggested on the student's page and to the grown-up on Progress, until it has been taken.
 
@@ -36,18 +46,22 @@ Word Lab points back at its lesson.
 - **The mic gets the benefit of the doubt.** It can miss a letter said twice. When letters came from the mic, Bolt
   first says what he heard ("I heard just one B. Press Done again if that's right."); only then does it count.
 - Sorting isn't spelling: it earns no stars and never moves a word up. The spelling that follows does both.
-- The lesson's own words are in no level. Once spelled, they come back for review like any other word.
-- The lesson says honestly that some words, like lemon, break the rule.
+- A lesson's words come from its own level or an earlier one, so they're met in rounds too. Double letters has words
+  of its own, in no level. Once spelled, they come back for review like any other word.
+- A hint never says which letters are right.
+- Each lesson says honestly that some words, like lemon, yak and toilet, break the rule.
 - Records are append-only: `lessons.jsonl` beside `attempts.jsonl`. An answer notes the lesson it slipped on (`slip`).
 
 ## Adding a lesson
-Add it to `TEXT` in `src/lib/lessons.js` with its words, and its id to `LESSON_IDS` in `src/lib/page-tools.js`. A
-lesson that isn't about one letter or two needs its own kind of sorting question, and its own `slip`.
+Add it to `src/lib/lesson-text.js`, where the format is explained. Everything else follows from it: the buttons, what
+Bolt says, what he listens for, and which mistakes point back at it. It suits any rule with two ways to spell one
+sound. Each word needs a line in `words.js` and `word-sounds.js`. `test/lessons.test.js` checks the rest.
 
 ## Acceptance criteria (verifiable)
 - [x] `npm test`: every word fits the rule and is complete; which mistakes count; when a lesson is suggested; the
       exercise's mix; records; every line made ahead of time; every button has a tool.
 - [x] In the browser with a made-up student: lesson, exercise, a lesson opened from a question and back, the end of
       the round, Progress and records; with a remote's keys only as well.
-- [ ] On the TV: saying "one" and "two" from the couch.
+- [x] In the browser: all 96 pages fit, with the letters and names in place.
+- [ ] On the TV: saying "one" and "two", and letters like "C K", from the couch.
 - [ ] A child takes the lesson and does the exercise, and the grown-up says what to change before the next one.

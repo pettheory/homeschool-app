@@ -40,7 +40,6 @@ A line that can't be used is skipped, with a warning in the browser's console, a
 3. Never reorder or remove a part a student is on: their setting is its place in the book.
 
 ## Open
-- Lessons for more of the rules books teach, such as CK or K, TCH or CH, and dropping the E.
 - Moving on to the next part by itself.
 - Words that need a capital, such as days and months.
 - Matching the math games to a math book.

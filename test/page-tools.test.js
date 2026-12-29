@@ -90,7 +90,7 @@ describe('every control in the guest game has a tool', () => {
     for (const name of ['open_lesson', 'start_exercise']) expect(TOOLS.find((t) => t.name === name).parameters.properties.lesson.enum).toEqual(LESSONS.all.map((l) => l.id));
   });
   it('and the AI is told the game decides, not it', () => {
-    expect(INSTRUCTIONS).toMatch(/never say if it is one letter or two before they have answered/);
+    expect(INSTRUCTIONS).toMatch(/never say which letters are right before they have answered/);
     expect(INSTRUCTIONS).toMatch(/You do not decide if a spelling is right/);
     expect(INSTRUCTIONS).toMatch(/never fix them yourself/);
     expect(INSTRUCTIONS).toMatch(/You do not decide if a math answer is right/);

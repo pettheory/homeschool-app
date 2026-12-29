@@ -8,7 +8,7 @@ const all = W.levels.flatMap((l) => l.words);
 describe('leveled words', () => {
   it('has six levels with enough words for several rounds', () => {
     expect(W.levels.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6]);
-    for (const l of W.levels) expect(l.words.length).toBeGreaterThanOrEqual(12);
+    for (const l of W.levels) expect(l.words.length).toBeGreaterThanOrEqual(50);
   });
   it('never repeats a word', () => {
     expect(new Set(all.map((w) => w.word)).size).toBe(all.length);

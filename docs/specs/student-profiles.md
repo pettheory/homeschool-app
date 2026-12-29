@@ -43,6 +43,7 @@ Each word+skill (or math question) sits in a box 0–5, due again after 0, 1, 3,
 - Right after a miss or hint: box 1. Not right: box 0.
 - Practising again before a word is due never promotes it, so replaying a round can't fake mastery.
 - Learned = box 4 or higher.
+- Ready for the next level: 80% of the level solid, or 20 words solid with nine in ten lately right first time.
 
 ## Acceptance criteria (verifiable)
 - [x] Unit tests: store validation, path-traversal ids, archive, review scheduling, round building.

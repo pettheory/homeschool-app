@@ -20,8 +20,8 @@ describe('themes', () => {
     expect(contrast(t.main, '#ffffff')).toBeGreaterThan(4.5);
     for (const behind of [t.page, t.now, ...(t.dot ? [t.dot, t.scene.bg] : [])]) expect(contrast(behind, '#111111')).toBeGreaterThan(7);
   });
-  it('each one but the plain one has new words from level 2 up', () => {
-    for (const t of THEMES.slice(1)) for (const level of [2, 3, 4, 5]) expect(t.words.some((w) => window.WORDS.find(w).level === level)).toBe(true);
+  it('each one but the plain one has new words at every level', () => {
+    for (const t of THEMES.slice(1)) for (const level of [1, 2, 3, 4, 5, 6]) expect(t.words.some((w) => window.WORDS.find(w).level === level)).toBe(true);
   });
   it('changes every Monday, on the family’s own clock, and goes round them all', () => {
     const week = [28, 29, 30, 31, 32, 33, 34].map((d) => themeOfWeek(on(2026, 12, d)).id);

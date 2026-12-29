@@ -69,6 +69,12 @@ describe('tolerance engine — evalReading', () => {
     expect(PHON.evalReading('cat', 'cat').verdict).toBe('correct');
     expect(PHON.evalReading('night', 'knight').verdict).toBe('correct');
   });
+  it('knows a number word when the recognizer writes digits', () => {
+    expect(PHON.evalReading('three', '3').verdict).toBe('correct');
+    expect(PHON.evalReading('eight', 'ate').verdict).toBe('correct');
+    expect(PHON.evalReading('three', '10').verdict).not.toBe('correct');
+    expect(PHON.evalReading('three', '300').verdict).toBe('unclear'); // not one of ours: listen again
+  });
   it('silence / empty is unclear (never penalised)', () => {
     expect(PHON.evalReading('cat', '').verdict).toBe('unclear');
   });

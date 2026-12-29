@@ -70,7 +70,7 @@ describe('school books', () => {
     const b = await load(), has = (list, w) => list.some((l) => l.text.includes(w));
     b.use(['aa:2', '', undefined]);
     expect(b.inUse.map((w) => w.word)).toEqual(['zibble', 'wun']);
-    const lines = commonLines(window.WORDS, window.MATH, b.inUse);
+    const lines = commonLines(window.WORDS, window.MATH, { levels: { spelling: [1] }, more: b.inUse });
     expect(has(lines, 'zibble')).toBe(true);
     expect(has(lines, 'bloop')).toBe(false);
   });

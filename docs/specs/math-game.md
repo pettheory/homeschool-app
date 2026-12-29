@@ -37,8 +37,8 @@ review and records as reading and spelling. All three concepts are built (owner'
 
 ## How a question is saved
 Its key says it all: `6x15`, `47+28`, `52-17`, `5.00-3.35` (paid, then price). Any well-formed key can be
-read back, so a question can leave the list without spoiling old records. Each level has 8 trays, 8 frog
-jumps and 6 shop questions. A long round of one game runs on into the levels next door.
+read back, so a question can leave the list without spoiling old records. Each level has 10 to 20 trays,
+24 frog jumps and 16 shop questions, easier ones first. A long round of one game runs on into the levels next door.
 
 ## Scope
 - **In:** the three games, their levels and questions, guest rounds, review, stars, records, and the tools

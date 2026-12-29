@@ -10,7 +10,7 @@ import { ALWAYS, commonLines, spellLine } from '../src/lib/lines.js';
 
 const dir = path.join(import.meta.dirname, '../src/screens');
 const screens = fs.readdirSync(dir).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
-const lines = commonLines(window.WORDS, window.MATH), has = (text) => lines.some((l) => l.text === text);
+const lines = commonLines(window.WORDS, window.MATH), all = new Set(lines.map((l) => l.text)), has = (text) => all.has(text);
 
 describe('the lines made ahead of time', () => {
   it.each(ALWAYS)('%s is still said by a screen', (line) => { expect(screens).toContain(line); });
@@ -25,12 +25,23 @@ describe('the lines made ahead of time', () => {
   it('cover the lessons, and the exercise that goes with each', () => {
     for (const l of LESSONS.all) {
       for (const p of l.pages) expect(has(p.says)).toBe(true);
-      for (const w of [...l.two, ...l.one].map(window.WORDS.find)) for (const text of [...['ask', 'yes', 'notYet', 'nearly'].map((k) => LESSONS.lines[k](w).aloud), spellLine(w, true)[0], `Yes! That’s ${w.word}.`, w.tip]) expect(has(text)).toBe(true);
+      for (const w of l.ways.flatMap((x) => x.words).map(window.WORDS.find)) for (const text of [...['ask', 'yes', 'notYet', 'nearly'].map((k) => l.lines[k](w).aloud), spellLine(w, true)[0], `Yes! That’s ${w.word}.`, w.tip]) expect(has(text)).toBe(true);
     }
+  });
+  it('are only the ones students here will meet, so there’s time to make them', () => {
+    const some = commonLines(window.WORDS, window.MATH, { levels: { reading: [5], spelling: [4], math: [4] } }), said = new Set(some.map((l) => l.text));
+    const [easy, spelling, reading] = [1, 4, 5].map((n) => window.WORDS.level(n).words.filter((w) => !window.WORDS.all().some((l) => l.words.some((g) => g.word === w.word))).at(-1)); // not in the guests' lists
+    expect(said.has(spellLine(spelling, true)[0])).toBe(true);
+    expect(said.has(spellLine(reading, true)[0])).toBe(false); // they only read these
+    expect(said.has(WordSounds.of(reading.word).clueAloud)).toBe(true);
+    expect(said.has(`Yes! That’s ${easy.word}.`)).toBe(false);
+    expect(said.has(LESSONS.find('dge').pages[0].says)).toBe(true);
+    expect(said.has(LESSONS.find('c-k').pages[0].says)).toBe(false);
+    expect(some.length).toBeLessThan(2000); // and three students at levels of their own fit in what the server takes
+    expect(commonLines(window.WORDS, window.MATH, { levels: { reading: [2, 4, 6], spelling: [2, 4, 6], math: [2, 4, 6] } }).length).toBeLessThan(5000);
   });
   it('start with what is heard first, once each', () => {
     expect(lines[0].text).toBe('What shall we play?');
     expect(new Set(lines.map((l) => JSON.stringify(l))).size).toBe(lines.length);
-    expect(lines.length).toBeLessThan(1500);
   });
 });

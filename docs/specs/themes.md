@@ -30,7 +30,7 @@ Comic (the plain look), Princess, Space and Ocean. Each has colours, visitors, s
 ## Adding a theme
 1. Add it to `THEMES`. Never reuse or remove an id: students have it saved.
 2. Three visitors, each with a drawing in `src/lib/word-art.js`.
-3. Words at levels 2 to 5 at least, each with a line in `words.js` and `word-sounds.js`.
+3. Words at every level, each with a line in `words.js` and `word-sounds.js`.
 `test/themes.test.js` checks all of that, and that writing can be read on the colours.
 
 ## Open

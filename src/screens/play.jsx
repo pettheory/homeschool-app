@@ -36,7 +36,7 @@ function PlayScreen({ student, stars, busy, error, lesson, onTheme, onPlay, onSh
     { id: 'spelling', name: 'Spell it', about: book ? book.name : `Spelling, level ${levels.spelling}`, bg: sky, art: <Letters list={['f', 's', 'h']} /> },
     ...window.MATH.GAMES.map((g) => ({ ...g, about: `${g.about}, level ${levels.math}`, bg: '#fff0c9', art: <Pic name={{ tray: 'cookie', frog: 'frog', shop: 'kite' }[g.id]} w={82} /> })),
   ];
-  const lessons = { id: 'lessons', name: 'Lessons', about: lesson ? `Try ${lesson.name.toLowerCase()}` : 'How spelling works', bg: lesson ? CK.yellow : sky, art: <Letters list={['b', 'b']} />, go: onLessons };
+  const lessons = { id: 'lessons', name: 'Lessons', about: lesson ? `Try “${lesson.name}”` : 'How spelling works', bg: lesson ? CK.yellow : sky, art: <Letters list={['b', 'b']} />, go: onLessons };
   const tile = ({ id, name, about, bg, art, go }) => (
     <button type="button" key={id} disabled={busy} onClick={go || (() => onPlay(student, id))} style={{ flex: 1, minWidth: 0, height: 190, padding: 0, border: `7px solid ${CK.ink}`, background: CK.paper, display: 'flex', flexDirection: 'column' }}>
       <span style={{ flex: 1, width: '100%', minHeight: 0, display: 'grid', placeItems: 'center', background: bg, borderBottom: `6px solid ${CK.ink}` }}>{art}</span>

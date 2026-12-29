@@ -26,22 +26,31 @@ export function spellLine(word, intro) {
   return [`${intro ? 'Spell the word… <break time="0.6s" /> ' : ''}${w}.${syl}${sentence} <break time="0.8s" /> ${w}.`, { speed: 0.9 }];
 }
 
-// Every line as { text, speed }, the most useful first. `more`: the words students' school books are on.
-export function commonLines(WORDS, MATH, more = []) {
-  const words = [...new Map([...WORDS.levels, ...WORDS.all()].flatMap((l) => l.words).map((w) => [w.word, w])).values()], sums = MATH.levels.flatMap((l) => l.words);
+// Every line as { text, speed }, the most useful first. `levels`: the ones wanted for each skill, or all of
+// them. `more`: the words students' school books are on.
+export function commonLines(WORDS, MATH, { levels = {}, more = [] } = {}) {
+  const at = (bank, skill) => bank.levels.filter((l) => !levels[skill] || levels[skill].includes(l.level)), wordsAt = (skill) => at(WORDS, skill).flatMap((l) => l.words);
+  const guests = WORDS.all().flatMap((l) => l.words), sums = at(MATH, 'math').flatMap((l) => l.words), lessons = LESSONS.all.filter((l) => !levels.spelling || levels.spelling.includes(l.level));
+  const once = (list) => [...new Map(list.map((w) => [w.word, w])).values()], inLessons = (l) => l.ways.flatMap((w) => w.words).map(WORDS.find);
+  const spelling = once([...wordsAt('spelling'), ...more, ...guests, ...lessons.flatMap(inLessons)]), reading = once([...wordsAt('reading'), ...more, ...guests]).filter((w) => WordSounds.of(w.word));
   const right = (q) => (q.game === 'shop' ? `Yes! The change is ${MATH.money(q.answer)}.` : `Yes! ${q.label} is ${q.answer}.`);
-  const lessons = LESSONS.all, sorts = lessons.flatMap((l) => [...l.two, ...l.one]).map(WORDS.find), { ask, yes, notYet, nearly } = LESSONS.lines;
-  const extra = [...new Set([...sorts, ...more])].filter((w) => !words.includes(w)); // words that are only in a lesson, or a book
   const all = [
     ...ALWAYS.map((t) => [t]),
-    ...lessons.flatMap((l) => l.pages.map((p) => [p.says])), ...sorts.map((w) => [ask(w).aloud]), ...[yes, notYet].flatMap((f) => sorts.map((w) => [f(w).aloud])),
-    ...words.map((w) => spellLine(w, true)), ...sums.map((q) => [MATH.aloud(MATH.opening(q))]),
-    ...words.map((w) => [`Yes! That’s ${w.word}.`]), ...sums.map((q) => [MATH.aloud(right(q))]),
-    ...[...new Set([...WordSounds.words, ...more.map((w) => w.word)])].flatMap((w) => [[WordSounds.of(w).clueAloud], [WordSounds.of(w).aloud, { speed: 0.85 }]]),
-    ...extra.flatMap((w) => [spellLine(w, true), [`Yes! That’s ${w.word}.`]]), ...lessons.flatMap((l) => [...l.two, ...l.one, ...l.also]).map((w) => [nearly(WORDS.find(w)).aloud]),
-    ...[...words, ...extra].map((w) => spellLine(w, false)), ...[...words, ...extra].map((w) => [w.tip]),
+    ...spelling.map((w) => spellLine(w, true)), ...sums.map((q) => [MATH.aloud(MATH.opening(q))]),
+    ...lessons.flatMap((l) => l.pages.map((p) => [p.says])), ...lessons.flatMap((l) => inLessons(l).flatMap((w) => [[l.lines.ask(w).aloud], [l.lines.yes(w).aloud]])),
+    ...spelling.map((w) => [`Yes! That’s ${w.word}.`]), ...sums.map((q) => [MATH.aloud(right(q))]),
+    ...reading.flatMap((w) => [[WordSounds.of(w.word).clueAloud], [WordSounds.of(w.word).aloud, { speed: 0.85 }]]),
+    ...lessons.flatMap((l) => inLessons(l).flatMap((w) => [[l.lines.notYet(w).aloud], [l.lines.nearly(w).aloud]])),
+    ...spelling.flatMap((w) => [spellLine(w, false), [w.tip]]),
   ].map(([text, opts]) => ({ text, speed: opts?.speed }));
   return [...new Map(all.map((l) => [JSON.stringify(l), l])).values()];
 }
 
-if (typeof window !== 'undefined') Object.assign(window, { spellLine, commonLines: () => commonLines(window.WORDS, window.MATH, window.BOOKS?.inUse) });
+// Only what the students here will meet: six levels of everything would take hours to make. A line
+// that isn't ready is made when it's first needed, and kept.
+let levels = { reading: [], spelling: [], math: [3] };
+export function linesFor(students) {
+  if (students.length) levels = Object.fromEntries(['reading', 'spelling', 'math'].map((skill) => [skill, [...new Set(students.map((s) => s.levels[skill]))]]));
+}
+
+if (typeof window !== 'undefined') Object.assign(window, { spellLine, linesFor, commonLines: () => commonLines(window.WORDS, window.MATH, { levels, more: window.BOOKS?.inUse }) });

@@ -45,7 +45,7 @@ export default function App() {
       setStudents(await Promise.all(list.map(withScore)));
     } catch (e) { setError(`Couldn’t load the students. ${e.message}`); }
   };
-  useEffect(() => { window.BOOKS.use((students || []).map((s) => s.settings.book)); }, [students]);
+  useEffect(() => { window.BOOKS.use((students || []).map((s) => s.settings.book)); window.linesFor(students || []); }, [students]);
   async function enter(s) { const full = await withScore(s); setStudents([full]); setStudent(full); setScreen('games'); }
   async function choose(pick) {
     unlockAudio(); setStarting(true); setError('');
@@ -141,6 +141,8 @@ export default function App() {
   }
   const openLesson = (id) => { unlockAudio(); setLesson({ id, page: 0 }); setScreen('lesson'); };
 
+  const nextLesson = () => (student ? window.LESSONS.suggested({ attempts: student.attempts, done: student.lessons, book: window.BOOKS.find(student.settings.book)?.lessons, level: student.levels.spelling }) : null);
+
   const asAttempt = (r) => ({ at: Date.now(), word: r.word, skill: r.skill, outcome: r.outcome, misses: r.misses, hinted: r.hinted, ...(r.slip && { slip: r.slip }) });
   function handleResult(r) {
     const skipped = r.outcome === 'skipped';
@@ -160,7 +162,7 @@ export default function App() {
   useEffect(() => {
     const next = screen === 'play' && queue[index + 1];
     if (next?.mode === 'spelling') window.ttsPrepare(...window.spellLine(next.data, true));
-    if (next?.mode === 'sort') window.ttsPrepare(window.LESSONS.lines.ask(next.data).aloud);
+    if (next?.mode === 'sort') window.ttsPrepare(window.LESSONS.find(next.data.lesson).lines.ask(next.data).aloud);
     if (next?.mode === 'math') window.ttsPrepare(window.MATH.aloud(window.MATH.opening(next.data)));
   }, [screen, round, index]);
 
@@ -199,8 +201,8 @@ export default function App() {
       return <window.StudentsScreen students={students} error={error} busy={starting} onRetry={loadStudents} onPlay={openStudent}
         onAdd={() => show('edit')()} onEdit={show('edit')} onProgress={show('progress')} onGuest={goSetup} onCards={() => setScreen('cards')} />;
     }
-    if (screen === 'games') return <window.PlayScreen student={student} stars={own} busy={starting} error={error} lesson={window.LESSONS.suggested({ attempts: student.attempts, done: student.lessons, book: window.BOOKS.find(student.settings.book)?.lessons })} onPlay={playAs} onTheme={pickTheme} onShop={() => setScreen('shop')} onLessons={() => { setError(''); setScreen('lessons'); }} onSwitch={goHome} />;
-    if (screen === 'lessons') return <window.LessonsScreen progress={student ? window.LESSONS.progress({ attempts: student.attempts, done: student.lessons }) : []} busy={starting} error={error} onLesson={openLesson} onExercise={exercise} onBack={student ? () => setScreen('games') : goSetup} />;
+    if (screen === 'games') return <window.PlayScreen student={student} stars={own} busy={starting} error={error} lesson={nextLesson()} onPlay={playAs} onTheme={pickTheme} onShop={() => setScreen('shop')} onLessons={() => { setError(''); setScreen('lessons'); }} onSwitch={goHome} />;
+    if (screen === 'lessons') return <window.LessonsScreen progress={student ? window.LESSONS.progress({ attempts: student.attempts, done: student.lessons }) : []} next={nextLesson()?.id} from={(window.LESSONS.find(lesson.id) || nextLesson())?.level ?? student?.levels.spelling} busy={starting} error={error} onLesson={openLesson} onExercise={exercise} onBack={student ? () => setScreen('games') : goSetup} />;
     if (screen === 'lesson') return <window.LessonScreen lesson={window.LESSONS.find(lesson.id)} onPage={(page) => setLesson((l) => ({ ...l, page }))} onTaken={() => tookLesson(lesson.id)} onExercise={exercise} onClose={() => setScreen('lessons')} />;
     if (screen === 'shop') return <window.StarShopScreen student={student} stars={own} onBuy={buy} onWear={wear} onBack={() => setScreen('games')} />;
     if (screen === 'edit') return <window.StudentForm student={subject} onSaved={goHome} onArchived={goHome} onCancel={goHome} />;

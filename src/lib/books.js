@@ -60,7 +60,7 @@ export function createBooks({ get = () => fetch('api/books').then((r) => (r.ok ?
   };
   return {
     load: () => (loading ||= get().then((text) => {
-      const read = readBooks(text, WORDS); books = read.books;
+      const read = readBooks(text, WORDS); books = read.books.sort((x, y) => (x.age || 99) - (y.age || 99)); // in any order in the file
       if (read.problems.length) console.warn(`School books:\n${read.problems.join('\n')}`);
     }).catch(() => { loading = null; })), // practice goes on without them
     get all() { return books; },

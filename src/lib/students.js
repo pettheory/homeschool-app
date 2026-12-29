@@ -4,6 +4,7 @@
 import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent } from './stars.js';
 
 (function () {
+  const ENOUGH = 20, SURE = 90; // words or questions known well, and % right first time lately, that show a level is easy
   const SKILLS = ['reading', 'spelling', 'math'];
   // Where a skill's questions come from. Both have levels, level(n).words and find(key).
   const bank = (skill) => (skill === 'math' ? window.MATH : window.WORDS);
@@ -94,7 +95,7 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
     const learned = words.filter((w) => boxOf(w) >= LEARNED_BOX).length;
     const strong = words.filter((w) => boxOf(w) >= 3).length;
     const mine = attempts.filter((a) => a.skill === skill);
-    const recent = mine.slice(-20);
+    const recent = mine.slice(-20), firstTry = recent.length ? Math.round((recent.filter(clean).length / recent.length) * 100) : null;
     return {
       level, total: words.length, learned,
       started: words.filter((w) => states[w.word]).length,
@@ -102,10 +103,11 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
       book: { total: book.length, learned: book.filter((w) => boxOf(w) >= LEARNED_BOX).length, started: book.filter((w) => states[w.word]).length },
       due: Object.values(states).filter((s) => s.dueAt <= now).length,
       attempts: mine.length,
-      firstTry: recent.length ? Math.round((recent.filter(clean).length / recent.length) * 100) : null,
+      firstTry,
       trouble: Object.entries(states).filter(([, s]) => s.trouble > 0 && s.box < 3)
         .sort(([, a], [, b]) => b.trouble - a.trouble).slice(0, 8).map(([word, s]) => ({ word, ...s })),
-      readyForNext: level < bank(skill).levels.length && strong >= Math.ceil(words.length * 0.8),
+      // Nearly all of the level, or enough of it when nearly everything lately was right first time.
+      readyForNext: level < bank(skill).levels.length && (strong >= Math.ceil(words.length * 0.8) || (strong >= ENOUGH && firstTry >= SURE)),
     };
   }
 

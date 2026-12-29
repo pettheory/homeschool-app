@@ -102,6 +102,13 @@ describe('progress summary', () => {
     expect(sum(solid(6)).readyForNext).toBe(false);
     expect(sum(solid(words.length)).readyForNext).toBe(true);
   });
+  it('or once enough words are solid and nearly everything is right first time', () => {
+    const words = window.WORDS.level(2).words, solid = (n) => words.slice(0, n).flatMap((w) => [at(0, w.word), at(3, w.word)]);
+    const ready = (attempts) => S.summarize({ student, attempts, skill: 'spelling', now: T0 + 5 * DAY }).readyForNext, hard = words.slice(20, 26).map((w) => at(4, w.word, 'correct', { misses: 2 }));
+    expect(ready(solid(12))).toBe(false);
+    expect(ready(solid(20))).toBe(true);
+    expect(ready([...solid(20), ...hard])).toBe(false); // the new ones are still hard work
+  });
   it('lists trouble words and forgets them once they are solid', () => {
     const miss = at(0, 'duck', 'incorrect');
     const sum = (attempts) => S.summarize({ student, attempts, skill: 'spelling', now: T0 + 60 * DAY }).trouble.map((t) => t.word);

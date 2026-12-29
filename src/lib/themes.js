@@ -12,13 +12,13 @@ export const THEMES = [
     guests: [['frog', 'hop'], ['kite', 'fly'], ['sun', 'rise']], bits: ['star', 'spark', 'ring'], colours: ['#e5261f', '#ffd400', '#1f8fff', '#35b85a'], words: [] },
   { id: 'princess', name: 'Princess', about: 'Crowns and castles', page: '#fff4fa', dot: '#ffe1f0', scene: { bg: '#ffdcec', dot: '#ffbfdc' }, main: '#c2256e', mainDot: '#a81a5c', now: '#ff9ccb', nowDot: '#ff86be',
     guests: [['princess', 'hop'], ['castle', 'rise'], ['butterfly', 'fly']], bits: ['heart', 'spark', 'crown'], colours: ['#ff5fa8', '#ffd400', '#c9a2ff', '#ffffff'],
-    words: ['ring', 'crown', 'queen', 'castle', 'dragon', 'princess', 'diamond', 'unicorn', 'knight', 'beautiful'] },
+    words: ['king', 'ball', 'kiss', 'ring', 'dress', 'song', 'bell', 'crown', 'queen', 'royal', 'flower', 'rainbow', 'magic', 'castle', 'dragon', 'candle', 'mirror', 'sparkle', 'garden', 'princess', 'diamond', 'unicorn', 'knight', 'beautiful', 'ponies', 'dancing', 'shield', 'entrance', 'orchestra', 'occasion'] },
   { id: 'space', name: 'Space', about: 'Rockets and planets', page: '#f4f3ff', dot: '#e3e0ff', scene: { bg: '#d5d2ff', dot: '#bab5ff' }, main: '#3a2fa0', mainDot: '#2f2588', now: '#a9a2ff', nowDot: '#968eff',
     guests: [['rocket', 'land'], ['planet', 'rise'], ['moon', 'fly']], bits: ['star', 'spark', 'ring'], colours: ['#ffd400', '#ffffff', '#ff9d2e', '#8f86ff'],
-    words: ['star', 'moon', 'sun', 'night', 'light', 'planet', 'comet', 'rocket', 'astronaut', 'telescope', 'satellite', 'science'] },
+    words: ['sun', 'sky', 'jet', 'star', 'moon', 'dark', 'globe', 'night', 'light', 'bright', 'cloud', 'quiet', 'saucer', 'planet', 'comet', 'rocket', 'spaceship', 'moonlight', 'satellite', 'spinning', 'floating', 'darkness', 'astronaut', 'telescope', 'science', 'atmosphere'] },
   { id: 'ocean', name: 'Ocean', about: 'Fish and bubbles', page: '#effaff', dot: '#d6f1fb', scene: { bg: '#c5eefa', dot: '#a0dff2' }, main: '#0a6795', mainDot: '#07567d', now: '#7fd8f0', nowDot: '#64cbe7',
     guests: [['fish', 'fly'], ['turtle', 'hop'], ['ship', 'rise']], bits: ['ring', 'ring', 'star'], colours: ['#ffffff', '#7fd8f0', '#ffd400', '#ff9d2e'],
-    words: ['fish', 'ship', 'crab', 'shark', 'whale', 'beach', 'water', 'dolphin', 'turtle', 'ocean', 'octopus', 'island'] },
+    words: ['fin', 'shell', 'net', 'fish', 'ship', 'crab', 'swim', 'shark', 'whale', 'beach', 'water', 'sail', 'oyster', 'dolphin', 'turtle', 'lobster', 'shells', 'sailboat', 'ocean', 'octopus', 'island', 'swimming', 'treasure', 'submarine', 'aquarium', 'anchor', 'enormous'] },
 ];
 export const WEEKLY = 'week'; // a new one every Monday, in this order
 export const THEME_IDS = [WEEKLY, ...THEMES.map((t) => t.id)];

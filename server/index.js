@@ -71,7 +71,7 @@ const ahead = makeAhead({
 // Body: { lines: [{ text, speed?, model_id?, voice_id? }] }: what the page will want soon. They are made
 // while nobody is playing. Asking again replaces the list; lines already made are skipped.
 app.post('/api/tts/ahead', (req, res) => {
-  const lines = (Array.isArray(req.body?.lines) ? req.body.lines : []).filter((l) => typeof l?.text === 'string' && l.text && l.text.length <= 1000).slice(0, 1500)
+  const lines = (Array.isArray(req.body?.lines) ? req.body.lines : []).filter((l) => typeof l?.text === 'string' && l.text && l.text.length <= 1000).slice(0, 5000)
     .map(({ text, speed, model_id, voice_id }) => ({ text, speed, model_id, voice_id }));
   ahead.ask(lines);
   res.status(202).json({ asked: lines.length });
