@@ -15,7 +15,7 @@ returns them there. It feels like one app, and each project keeps its own code a
 
 ## Scope
 - **In:** a door for FamilyOS's home server, a child's address, matching children to players, the way back.
-- **Out:** sending the day's school work, goals or milestones to FamilyOS; live conversation; typing with a remote.
+- **Out:** sending the day's school work or goals to FamilyOS (milestones: [milestones.md](milestones.md)); live conversation; typing with a remote.
 
 ## Approach
 - **The door** (`server/family.js`). The same server also listens on port 2420, on this computer only, once

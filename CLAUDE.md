@@ -51,6 +51,8 @@ Browser voice tutor that helps a 9–10 yo practise **reading**, **spelling** an
   `/api/students`, `/api/live`. Reads keys from `.env`; **never** sends keys to the browser.
 - `server/family.js` + `src/lib/family.js` — opened from a child's page in FamilyOS, at `/learn/:kid/` on port 2420 (`window.Family`).
   It serves `dist/`, so `npm run build` is what updates the TV. API addresses in `src/` are relative. See `docs/specs/familyos.md`.
+- `server/milestones.js` — what a student has reached, and telling FamilyOS once so a parent can approve it there. Off per student
+  until a grown-up turns it on; never a name, an answer or an amount. See `docs/specs/milestones.md`.
 - `service.json` — the FamilyOS integration: how its home server runs Word Lab and which folders it backs
   up. Keep it true.
 - Config/keys in `.env` (gitignored; template `.env.example`).

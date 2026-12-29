@@ -2,6 +2,7 @@
    keeps it that way, so another website open in the browser can't read these records. */
 import express from 'express';
 import { studentStore, BadInput, NotFound } from './student-store.js';
+import { milestonesOf } from './milestones.js';
 
 export function studentRoutes(dir) {
   const store = studentStore(dir);
@@ -28,5 +29,6 @@ export function studentRoutes(dir) {
   router.post('/:id/time', handle((req) => ({ time: store.addTime(req.params.id, req.body) })));
   router.get('/:id/lessons', handle((req) => ({ lessons: store.lessons(req.params.id) })));
   router.post('/:id/lessons', handle((req) => ({ lesson: store.addLesson(req.params.id, req.body) })));
+  router.get('/:id/milestones', handle((req) => ({ milestones: milestonesOf(store, store.get(req.params.id)) })));
   return router;
 }

@@ -70,14 +70,14 @@ was sent.
   needs `learning:write`.
 
 ## Acceptance criteria (verifiable)
-- [ ] `npm test`: 80% and just under; an earlier level finished after moving up; words that slip; when it was
+- [x] `npm test`: 80% and just under; an earlier level finished after moving up; words that slip; when it was
       reached; each subject apart; 3 and 4 days, short days, and a week that ends on Saturday.
-- [ ] `npm test`, against a fake FamilyOS the test starts: the exact request; sent once, also after a restart and
+- [x] `npm test`, against a fake FamilyOS the test starts: the exact request; sent once, also after a restart and
       when the answer got lost; waiting while it is off, refuses or answers nonsense; off by default; nothing
       without a link; no name, answer or amount in anything sent.
-- [ ] A child's address can't switch it on or read it.
-- [ ] Saving an answer is the same with FamilyOS off.
-- [ ] `npm run build` passes. In the browser, with a made-up student and a fake FamilyOS: switch on, see it sent.
+- [x] A child's address can't switch it on or read it.
+- [x] Saving an answer is the same with FamilyOS off (tried in the browser run below).
+- [x] `npm run build` passes. In the browser, with a made-up student and a fake FamilyOS: switch on, see it sent.
 
 ## Notes / open questions
 - FamilyOS records milestones already, but a parent can't approve or pay one yet (its plan item H11). Until then
