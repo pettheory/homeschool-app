@@ -64,3 +64,14 @@ any new lib (e.g. `window.LetterBank`), match the arcade-kit styling of existing
 - Keyboard listener must not swallow keys when the Voice Lab/demo inputs are focused —
   gate on `document.activeElement`.
 - Keep block size touch-friendly (this runs on tablets).
+
+## Saying the word again (added 2026-12-29)
+A child asked for one letter often says the whole word again. After "ridge" (box 1 left open), saying
+"bridge" filled the box with B and then hung R, I and D on the end, because every letter was taken as
+carrying on. `LetterBank.listener` now decides, only when a letter comes and the boxes are full:
+- **They started over** when what they said since matches the start of the row, or when they tapped
+  "Say it" (or Done) on a full row and say it differently. The new go takes the old one's place.
+- **Otherwise it is a letter too many**, and shows as one, up to three. That stays on purpose: dropping it
+  would mark "bridgee" right.
+
+It compares what was said with what was said before, and never fills in a letter nobody said.

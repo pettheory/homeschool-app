@@ -55,6 +55,49 @@
 
   const isFull = (target, entries) => entries.length >= target.length && !entries.includes(null);
 
+  // Letters from the mic. A child who is asked for one letter often says the whole word again, so
+  // when a letter comes and the boxes are full, this looks at whether they started over: then the
+  // new go takes the old one's place. Anything else is a letter too many, and is shown (up to three).
+  // It only compares what was said with what was said before; it never fills in a letter for them.
+  function listener(bank, target) {
+    let goes = [], over = null; // the row as it was at each letter, and what has been said since; newest first
+    const count = (row) => row.filter(Boolean).length;
+    const spoken = (said) => missedStart(target, [...said].reduce((row, l) => push(bank, row, l, 'voice'), []));
+    const fits = (row, said) => [...said].every((l, i) => i >= row.length || !row[i] || row[i].letter === l);
+    const like = (row, said) => fits(row, said) || fits(row.filter(Boolean), said);
+
+    function startedOver({ row, said, fresh }) {
+      if (!count(row) || said.length < 2) return false;
+      if ((fresh || row.length >= target.length) && like(row, said)) return true;
+      if (fresh) return isFull(target, row) || (count(row) > 1 && spoken(said).length >= target.length);
+      return count(row) > 1 && said.length >= target.length && like(row, said);
+    }
+    // While they say the same again nothing moves. From the first difference on, only the new go counts.
+    function newRow({ row, said }) {
+      if (row.length > target.length) return spoken(said);
+      if (said.length <= row.length && fits(row, said)) return row.reduce((r, e, i) => (e || i >= said.length ? r : push(bank, r, said[i], 'voice')), row);
+      return said.length <= count(row) && like(row, said) ? row : spoken(said);
+    }
+    // The row was changed some other way, or (`fresh`) they are about to have another go at it.
+    const at = (row, fresh = false) => { goes = [{ row, said: '', fresh }]; over = null; };
+    function add(row, letter) {
+      const L = String(letter || '').toUpperCase();
+      if (!/^[A-Z]$/.test(L)) return row;
+      goes.forEach((g) => { g.said += L; });
+      if (!over && isFull(target, row)) over = goes.find(startedOver);
+      if (over) {
+        const next = newRow(over);
+        if (over.said.length >= count(next)) at(next);
+        return next;
+      }
+      const next = count(row) >= target.length + 3 ? row : missedStart(target, push(bank, row, L, 'voice', undefined, target));
+      goes.unshift({ row: next, said: '' });
+      return next;
+    }
+    at([]);
+    return { at, add };
+  }
+
   // Take one letter back, leaving a gap so the letters after it stay where they are.
   function remove(entries, index) {
     if (!entries[index]) return entries;
@@ -93,5 +136,5 @@
     return { verdict, states, hasMissing, suspects };
   }
 
-  window.LetterBank = { buildBank, claim, push, missedStart, isFull, remove, replace, grade };
+  window.LetterBank = { buildBank, claim, push, missedStart, listener, isFull, remove, replace, grade };
 })();

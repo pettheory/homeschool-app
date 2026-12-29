@@ -101,3 +101,62 @@ describe('when the mic missed the start of a word', () => {
     expect(say('friend', 'riend', 'hand')).toBe('RIEND');
   });
 });
+
+describe('saying the word again', () => {
+  // Letters as the mic hears them; "|" is a tap on “Say it”, "-" takes the first letter back.
+  const say = (word, heard) => {
+    const B = window.LetterBank, bank = B.buildBank(word, () => 0.5), spoken = B.listener(bank, word.toUpperCase());
+    let row = [];
+    for (const l of heard) {
+      if (l === '|') spoken.at(row, true);
+      else if (l === '-') { row = B.remove(row, 0); spoken.at(row); }
+      else row = spoken.add(row, l);
+    }
+    const blocks = row.filter((e) => e && e.block != null).map((e) => e.block);
+    expect(new Set(blocks).size).toBe(blocks.length); // no block used twice
+    return row.map((e) => (e ? e.letter : '_')).join('');
+  };
+  it('the whole word after a missed first letter doesn’t add the rest on the end', () => {
+    expect(say('bridge', 'ridge|bridge')).toBe('BRIDGE');
+    expect(say('bridge', 'ridgebridge')).toBe('BRIDGE');
+    expect(say('bridge', 'ridge|b')).toBe('BRIDGE');
+    expect(say('friend', 'riendffriend')).toBe('FRIEND');
+    expect(say('train', 'ain|train')).toBe('TRAIN');
+    expect(say('bridge', 'bridge-|bridge')).toBe('BRIDGE');
+  });
+  it('nor does the first letter being missed again', () => {
+    expect(say('bridge', 'ridge|ridge')).toBe('_RIDGE');
+    expect(say('bridge', 'ridge|ridge|b')).toBe('BRIDGE');
+  });
+  it('a new go takes the place of the old one', () => {
+    expect(say('bridge', 'brige|bridge')).toBe('BRIDGE');
+    expect(say('bridge', 'prige|bridge')).toBe('BRIDGE');
+    expect(say('bridge', 'krudge|bridge')).toBe('BRIDGE');
+    expect(say('bridge', 'brige|ridge')).toBe('_RIDGE');
+    expect(say('bridge', 'bridge|brige')).toBe('BRIGE');
+    expect(say('bridge', 'bridgerid|bridge')).toBe('BRIDGE');
+  });
+  it('also without tapping, and more than once', () => {
+    expect(say('bridge', 'bridgebridge')).toBe('BRIDGE');
+    expect(say('bridge', 'bridgebridgebridge')).toBe('BRIDGE');
+    expect(say('bridge', 'bribridge')).toBe('BRIDGE');
+    expect(say('moon', 'oonmoon')).toBe('MOON');
+    expect(say('apple', 'ppleapple')).toBe('APPLE');
+  });
+  it('carrying on is still carrying on', () => {
+    expect(say('bridge', 'bri|dge')).toBe('BRIDGE');
+    expect(say('banana', 'ban|ana')).toBe('BANANA');
+    expect(say('church', 'chur|ch')).toBe('CHURCH');
+    expect(say('cocoa', 'co|coa')).toBe('COCOA');
+  });
+  it('a letter too many still shows, up to three', () => {
+    expect(say('bridge', 'bridgee')).toBe('BRIDGEE');
+    expect(say('bridge', 'bridges')).toBe('BRIDGES');
+    expect(say('bridge', 'bridge|bridges')).toBe('BRIDGES');
+    expect(say('bridge', 'brid|gee')).toBe('BRIDGEE');
+    expect(say('kick', 'kickk')).toBe('KICKK');
+    expect(say('cat', 'c|att')).toBe('CATT');
+    expect(say('cocoa', 'cocoaa')).toBe('COCOAA');
+    expect(say('bridge', 'bridgexxxxxx')).toBe('BRIDGEXXX');
+  });
+});

@@ -79,8 +79,9 @@ function SpellingScreen({ word, config, hud, onResult }) {
   const attempt = React.useRef({ heard: [], waits: [], missed: 0 }); // for comparing the two
   // Refs are the source of truth so back-to-back letters and "done" never see a stale row.
   const entriesRef = React.useRef([]), phaseRef = React.useRef('spell');
+  const [spoken] = React.useState(() => Bank.listener(bank, target)); // tells carrying on from saying it again
   const go = (p) => { phaseRef.current = p; setPhase(p); };
-  const update = (next) => { entriesRef.current = next; setEntries(next); setMarks([]); sure.current = false; };
+  const update = (next, said) => { if (!said) spoken.at(next); entriesRef.current = next; setEntries(next); setMarks([]); sure.current = false; };
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
   const tell = (text, spoken = text) => { setSays(text); window.ttsSay(spoken); };
 
@@ -90,10 +91,11 @@ function SpellingScreen({ word, config, hud, onResult }) {
   // ── Letters. Every source ends up here. ────────────────────────────────────
   const addLetter = (L, source, block) => {
     if (phaseRef.current !== 'spell') return; // a late mic result, or a key pressed too early
-    if (entriesRef.current.filter(Boolean).length >= target.length + 3) return;
-    const next = Bank.push(bank, entriesRef.current, L, source, block, target), moved = Bank.missedStart(target, next);
-    update(moved);
-    setSays(moved[0] === null && source === 'voice' ? MISSED : ASK);
+    const row = entriesRef.current, said = source === 'voice';
+    if (!said && row.filter(Boolean).length >= target.length + 3) return;
+    const next = said ? spoken.add(row, L) : Bank.push(bank, row, L, source, block);
+    update(next, said);
+    setSays(next[0] === null && said ? MISSED : ASK);
   };
   const takeBack = (i) => { if (phaseRef.current === 'spell') { update(Bank.remove(entriesRef.current, i)); setSays(ASK); } };
   const noteTry = () => {
@@ -109,6 +111,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
   const handlers = React.useRef({});
   function startMic() {
     const session = ++micSession.current;
+    spoken.at(entriesRef.current, true);
     attempt.current.way = window.HomeEars.way;
     const cap = { armed: micDebug, word: word.word, getTiles: () => entriesRef.current.filter(Boolean).map((e) => e.letter),
       // One letter on its own can sound like a word (F like "laugh"). Say so, rather than leave it out in silence.
@@ -138,6 +141,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
   // ── Checking ───────────────────────────────────────────────────────────────
   function check() {
     if (phaseRef.current !== 'spell') return { result: 'already finished' };
+    spoken.at(entriesRef.current, true);
     const answer = entriesRef.current, near = window.LESSONS.slip(word.word, answer.map((e) => (e ? e.letter : '_')).join(''));
     if (near && !sure.current && answer.some((e) => e.source === 'voice')) {
       const { text, aloud } = lines.heard(word, answer.map((e) => e.letter).join(''));
@@ -184,7 +188,7 @@ function SpellingScreen({ word, config, hud, onResult }) {
   function choose(letter) {
     const [now, ...rest] = suspects;
     const next = Bank.replace(bank, entriesRef.current, now.i, letter, 'hand');
-    entriesRef.current = next; setEntries(next);
+    entriesRef.current = next; setEntries(next); spoken.at(next, true);
     setSuspects(rest);
     if (rest.length) return { result: 'one more to choose', box: rest[0].i + 1 };
     return settle(Bank.grade(target, next));
