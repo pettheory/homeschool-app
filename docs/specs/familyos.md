@@ -21,7 +21,8 @@ returns them there. It feels like one app, and each project keeps its own code a
 - **The door** (`server/family.js`). The same server also listens on port 2420, on this computer only, once
   `FAMILYOS_KEY` is in `.env`. FamilyOS passes `/learn/:kid/…` on with that key; anything without it is
   refused. It serves the built app from `dist/`, so **`npm run build` is what puts a change on the TV**.
-- **What a child's address reaches.** The list is short: that child's own answers, time and purchases, what Bolt wears, and Bolt's voice. Other students, AI
+- **What a child's address reaches.** The list is short: that child's own answers, time and purchases, what
+  Bolt wears, and Bolt's voice (only the one chosen for this home). Other students, AI
   conversations, costs and recordings are only on Word Lab's own address, and so are names and levels.
 - **Who's who.** The first visit asks once which player this is. Picking one keeps their stars and progress;
   "Start new" makes one with the name from FamilyOS and levels from their age. The link is `familyId` in the

@@ -14,6 +14,12 @@ const digest = (s) => createHash('sha256').update(String(s)).digest();
 const OPEN = new Set(['GET /api/books', 'GET /api/config', 'POST /api/tts', 'POST /api/tts/ahead', 'POST /api/hear', 'POST /api/hear/notes']);
 const OWN = /^\/api\/students\/([a-f0-9]{12})(\/(?:attempts|purchases|time|lessons))?$/;
 
+// Bolt's voice is the one chosen for this home. Asking for another, which could cost money, is for a grown-up.
+function usualVoice(body) {
+  for (const ask of [body, ...(Array.isArray(body?.lines) ? body.lines : [])]) if (ask && typeof ask === 'object') { delete ask.model_id; delete ask.voice_id; delete ask.voice_settings; }
+  body.stand_in = true;
+}
+
 // `app` is Word Lab's own server, `students` the records folder, `pages` the built app (npm run build).
 export function familyDoor({ key, hub, app, students, pages, fetcher = fetch }) {
   const door = express(), kid = express.Router(), store = studentStore(students), want = digest(`Bearer ${key}`);
@@ -58,7 +64,10 @@ export function familyDoor({ key, hub, app, students, pages, fetcher = fetch }) 
   // Everything else goes to Word Lab's own server, if it's on the list. What isn't named here is closed.
   kid.use(express.json({ limit: '100kb' }), (req, res, next) => {
     const [, id, part] = OWN.exec(req.path) || [];
-    if (OPEN.has(`${req.method} ${req.path}`)) return app(req, res, next);
+    if (OPEN.has(`${req.method} ${req.path}`)) {
+      if (req.path.startsWith('/api/tts')) usualVoice(req.body ||= {});
+      return app(req, res, next);
+    }
     if (id && id === store.ofFamily(res.locals.kid)?.id) {
       if (part && ['GET', 'POST'].includes(req.method)) return app(req, res, next);
       if (!part && req.method === 'PUT') { req.body = { wearing: req.body?.wearing }; return app(req, res, next); } // names and levels are for a grown-up

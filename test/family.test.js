@@ -16,7 +16,7 @@ beforeEach(async () => {
   fs.writeFileSync(path.join(pages, 'index.html'), '<h1>Word Lab</h1>'); fs.writeFileSync(path.join(pages, 'assets', 'a.js'), '1');
   const app = express(); app.use(express.json());
   app.use('/api/students', studentRoutes(students));
-  app.get('/api/config', (_q, r) => r.json({ voice: 1 })); app.post('/api/tts', (q, r) => r.send(`said ${q.body.text}`));
+  app.get('/api/config', (_q, r) => r.json({ voice: 1 })); app.post('/api/tts', (q, r) => r.send(`said ${q.body.text}`)); app.post('/api/tts/ahead', (q, r) => r.json(q.body));
   app.all('/api/live/open', (_q, r) => r.json({ secret: 1 })); app.all('/api/capture', (_q, r) => r.json({ saved: 1 }));
   asked = []; hub = { kids: [{ id: 'P1', displayName: 'Ada' }, { id: 'P2', name: 'Ben' }] };
   const fetcher = async (url, o) => { asked.push([url, o.headers.authorization]); if (!hub) throw new Error('down'); return { ok: true, json: async () => hub }; };
@@ -84,6 +84,11 @@ describe('a child’s address', () => {
     expect((await call('GET', `${at}/purchases`)).json.purchases).toEqual([]);
     expect((await call('GET', '/learn/P1/api/config')).json.voice).toBe(1);
     expect((await call('POST', '/learn/P1/api/tts', { text: 'hi' })).text).toBe('said hi');
+  });
+  it('gets the voice chosen for this home, whatever it asks for', async () => {
+    const other = { model_id: 'eleven_v4', voice_id: 'x', voice_settings: {} };
+    const { text } = await call('POST', '/learn/P1/api/tts/ahead', { lines: [{ text: 'hi', speed: 0.9, ...other }, null, 'x'], ...other });
+    expect(JSON.parse(text)).toEqual({ lines: [{ text: 'hi', speed: 0.9 }, null, 'x'], stand_in: true });
   });
   it('changes what Bolt wears, never a name, a level or the link', async () => {
     const r = await call('PUT', `/learn/P1/api/students/${mine.id}`, { name: 'X', levels: { reading: 6 }, familyId: null, wearing: [] });
