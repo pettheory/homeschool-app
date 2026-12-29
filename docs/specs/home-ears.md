@@ -45,6 +45,7 @@ children 85%, across a room 87% and 81%, in noise too 76%. Most misses are pairs
 F/S). A letter takes 0.3 to 0.7 seconds to land after it is said. Real voices on the TV box are still to come.
 
 ## Notes / open questions
-- How the letter reader starts with the computer, if this way wins.
+- The letter reader starts with `hearing/start.sh`, which also starts it again if it stops. Whatever starts
+  the home's other programs can run it.
 - Practice voices are made up. If children's letters are heard worse than grown-ups', a few minutes of the
   family's own letters would help most; that means keeping recordings on this computer, which is the owner's call.
