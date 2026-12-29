@@ -17,7 +17,7 @@ export default function App() {
   const [student, setStudent] = useState(null); // who is playing; null = guest
   const [subject, setSubject] = useState(null); // who the edit/progress screen is about
   const [starting, setStarting] = useState(false);
-  const [guest, setGuest] = useState({ mode: 'spelling', listId: 'pictures', mathLevel: 3, phoneticCoach: true, sensitivity: 'forgiving', length: 6 });
+  const [guest, setGuest] = useState({ mode: 'spelling', listId: 'pictures', mathLevel: 3, phoneticCoach: true, sensitivity: 'forgiving', length: 6, theme: window.THEMES.WEEKLY });
   const [mode, setMode] = useState(null); // the student's last pick on their own page; null = their usual round
   const [lesson, setLesson] = useState({ id: null, page: 0 }); // the lesson that is open
   const [drill, setDrill] = useState(null); // a guest's round is this lesson's exercise
@@ -109,7 +109,7 @@ export default function App() {
       await finishSaving(); // the next round depends on the last one's answers
       const attempts = await S.api.attempts(s.id);
       setTesting(false); setStudent(s); setMode(pick);
-      begin(S.buildRound({ student: s, attempts, mode: pick || s.settings.mode, length: s.settings.length, now: Date.now() }), attempts);
+      begin(S.buildRound({ student: s, attempts, mode: pick || s.settings.mode, length: s.settings.length, now: Date.now(), first: window.THEMES.for(s.settings.theme).words }), attempts);
     } catch (e) {
       setError(`Couldn’t start the round. ${e.message}`); setScreen(F ? 'games' : 'who');
     }
@@ -174,6 +174,10 @@ export default function App() {
     const { purchase, student: saved } = await S.api.buy(student.id, item);
     setStudent((s) => ({ ...s, ...saved, spent: s.spent + purchase.cost, own: [...s.own, purchase.item] }));
   }
+  async function pickTheme(theme) {
+    setError('');
+    try { const { settings } = await S.api.update(student.id, { settings: { theme } }); setStudent((s) => s && { ...s, settings }); } catch (e) { setError(`Couldn’t change the theme. ${e.message}`); }
+  }
   async function wear(wearing) { const saved = await S.api.update(student.id, { wearing }); setStudent((s) => ({ ...s, ...saved })); }
 
   // Where Back goes from here, and how many pages are above this one. In a round it does what
@@ -193,7 +197,7 @@ export default function App() {
       return <window.StudentsScreen students={students} error={error} busy={starting} onRetry={loadStudents} onPlay={openStudent}
         onAdd={() => show('edit')()} onEdit={show('edit')} onProgress={show('progress')} onGuest={goSetup} onCards={() => setScreen('cards')} />;
     }
-    if (screen === 'games') return <window.PlayScreen student={student} stars={own} busy={starting} error={error} lesson={window.LESSONS.suggested({ attempts: student.attempts, done: student.lessons })} onPlay={playAs} onShop={() => setScreen('shop')} onLessons={() => { setError(''); setScreen('lessons'); }} onSwitch={goHome} />;
+    if (screen === 'games') return <window.PlayScreen student={student} stars={own} busy={starting} error={error} lesson={window.LESSONS.suggested({ attempts: student.attempts, done: student.lessons })} onPlay={playAs} onTheme={pickTheme} onShop={() => setScreen('shop')} onLessons={() => { setError(''); setScreen('lessons'); }} onSwitch={goHome} />;
     if (screen === 'lessons') return <window.LessonsScreen progress={student ? window.LESSONS.progress({ attempts: student.attempts, done: student.lessons }) : []} busy={starting} error={error} onLesson={openLesson} onExercise={exercise} onBack={student ? () => setScreen('games') : goSetup} />;
     if (screen === 'lesson') return <window.LessonScreen lesson={window.LESSONS.find(lesson.id)} onPage={(page) => setLesson((l) => ({ ...l, page }))} onTaken={() => tookLesson(lesson.id)} onExercise={exercise} onClose={() => setScreen('lessons')} />;
     if (screen === 'shop') return <window.StarShopScreen student={student} stars={own} onBuy={buy} onWear={wear} onBack={() => setScreen('games')} />;
@@ -220,5 +224,7 @@ export default function App() {
     const Screen = cur.mode === 'math' ? { tray: window.TrayScreen, frog: window.FrogScreen, shop: window.ShopScreen }[cur.data.game] : cur.mode === 'sort' ? window.SortScreen : cur.mode === 'spelling' ? window.SpellingScreen : window.ReadingScreen;
     return <Screen key={`${round}-${index}`} word={cur.data} config={student ? { ...student.settings, student: true } : guest} hud={hud} onResult={handleResult} />;
   };
-  return <window.Wearing.Provider value={student?.wearing || NOTHING}>{page()}{testing && <window.LivePanel onCosts={() => setScreen('costs')} />}</window.Wearing.Provider>;
+  // Themes are for playing. Grown-ups' pages have none.
+  const playing = ['games', 'lessons', 'lesson', 'shop', 'play', 'summary'].includes(screen), look = window.THEMES.for(playing ? (student ? student.settings : guest).theme : 'comic');
+  return <window.Theme.Provider value={look}><window.Wearing.Provider value={student?.wearing || NOTHING}>{page()}{testing && <window.LivePanel onCosts={() => setScreen('costs')} />}</window.Wearing.Provider></window.Theme.Provider>;
 }

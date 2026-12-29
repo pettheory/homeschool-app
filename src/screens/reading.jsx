@@ -106,7 +106,7 @@ function ReadingScreen({ word, config, hud, onResult }) {
   const skip = () => finish(misses.current ? 'incorrect' : 'skipped');
   const next = () => finish(verdict);
   const standIn = (text, confidence) => { demo.current = true; hear(text, confidence); };
-  const won = phase === 'won', long = word.word.length, leave = window.counted(hud, won, next);
+  const won = phase === 'won', long = word.word.length, backdrop = window.useBackdrop(), leave = window.counted(hud, won, next);
 
   window.usePage({
     title: 'reading', word: null,
@@ -131,11 +131,11 @@ function ReadingScreen({ word, config, hud, onResult }) {
       <window.RoundHeader title="Read it" hud={leave} />
       <window.RoundPanel says={says} mood={won ? 'cheer' : (micOn && micReady) || live ? 'listen' : 'happy'} win={win}
         left={(
-          <Part id="word" style={{ position: 'absolute', left: 39, top: 149, width: 580, height: 426, overflow: 'hidden', background: CK.sky }}>
+          <Part id="word" style={{ position: 'absolute', left: 39, top: 149, width: 580, height: 426, overflow: 'hidden', background: backdrop.bg }}>
             {won ? (
               <Scene word={word}><div style={{ position: 'absolute', left: 18, top: 18, background: CK.yellow, border: `5px solid ${CK.ink}`, padding: '6px 18px', font: `700 38px/1.3 ${CK.letters}` }}>{word.word}</div></Scene>
             ) : (<>
-              <Dots color="#a9d6ff" />
+              <Dots color={backdrop.dot} />
               <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
                 <div style={{ background: CK.paper, border: `7px solid ${CK.ink}`, padding: '12px 34px 22px', font: `700 ${Math.min(128, Math.round(820 / Math.max(long, 5)))}px/1.15 ${CK.letters}` }}>{word.word}</div>
               </div>
@@ -161,6 +161,8 @@ function ReadingScreen({ word, config, hud, onResult }) {
         {won ? <window.NextBtn onNext={next} />
           : tries > 0 && <LinkBtn tool="skip_word" size={20} onClick={skip}>Come back to it later</LinkBtn>}
       </Part>
+
+      {won && <window.Party n={hud.index} />}
 
       {!config.student && (
         <window.SideTests buttons={phase !== 'read' ? [] : [

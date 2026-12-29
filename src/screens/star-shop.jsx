@@ -56,7 +56,7 @@ function StarShopScreen({ student, stars, onBuy, onWear, onBack }) {
       </div>
       <div style={{ position: 'absolute', left: 508, top: 654, width: 734, height: 114, display: 'flex', alignItems: 'center', gap: 22 }}>
         {error ? <Notice>{error}</Notice> : <div aria-live="polite" style={{ flex: 1, border: `6px solid ${CK.ink}`, borderRadius: 30, padding: '20px 26px', fontWeight: 700, fontSize: 24, lineHeight: 1.3 }}>{says}</div>}
-        {button && <Btn bg={CK.red} fg="#fff" h={84} size={23} disabled={busy} onClick={button[1]}>{button[0]}</Btn>}
+        {button && <Btn main h={84} size={23} disabled={busy} onClick={button[1]}>{button[0]}</Btn>}
       </div>
     </window.ComicPage>
   );

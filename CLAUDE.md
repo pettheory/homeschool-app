@@ -42,6 +42,8 @@ Browser voice tutor that helps a 9–10 yo practise **reading**, **spelling** an
 - `src/lib/students.js` — levels and building rounds. `stars.js` (review schedule, stars) and `shop-items.js`
   (prices) are shared with the server. See `docs/specs/star-shop.md`. `word-art.js` — the drawings.
 - `src/screens/comic-kit.jsx` — the look. See `docs/specs/comic-look.md`.
+- `src/lib/themes.js` + `src/screens/party.jsx` — themes (a new one each week, or the student's pick) and the celebration for
+  a right answer (`window.THEMES`, `window.Party`). See `docs/specs/themes.md`.
 - `server/index.js` — `/api/config`, `/api/tts`, `/api/judge`, `/api/transcribe`, `/api/capture`,
   `/api/students`, `/api/live`. Reads keys from `.env`; **never** sends keys to the browser.
 - `server/family.js` + `src/lib/family.js` — opened from a child's page in FamilyOS, at `/learn/:kid/` on port 2420 (`window.Family`).

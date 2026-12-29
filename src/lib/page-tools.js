@@ -4,6 +4,7 @@
    what it does have. Buttons and tools call the same functions, so Bolt can never do
    something a player couldn't, and vice versa.
    Imported by the server too (for TOOLS and INSTRUCTIONS), so no `window` at load time. */
+import { THEME_IDS } from './themes.js';
 
 const none = { type: 'object', properties: {}, required: [], additionalProperties: false };
 const args = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false });
@@ -53,6 +54,7 @@ export const TOOLS = [
     words: { type: 'string', enum: ['pictures', 'starter', 'short'], description: 'pictures = Picture words, starter = Tricky Everyday Words, short = Confidence Boosters.' },
     length: { type: 'integer', description: 'How many words or questions, 3 to 12.' },
     forgiveness: { type: 'string', enum: ['forgiving', 'balanced', 'strict'] },
+    theme: { type: 'string', enum: THEME_IDS, description: 'How the pages look and who celebrates a right answer. week = a new one every Monday.' },
     letter_help: { type: 'boolean', description: 'Spelling only: suggest saying “B for ball” when two letters sound alike.' },
   }, []) },
   { name: 'open_page', description: 'Go to another page.', parameters: args({ page: { type: 'string', enum: ['round_choices', 'lessons', 'word_cards', 'voice_choices', 'ai_costs', 'who_is_playing'], description: 'voice_choices and ai_costs are for grown-ups. who_is_playing leaves the guest area and ends this conversation.' } }) },

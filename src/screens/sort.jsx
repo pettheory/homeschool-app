@@ -92,6 +92,7 @@ function SortScreen({ word, config, hud, onResult }) {
         </div>
       )}
       {won && <Part id="done" style={{ ...window.ROUND_ROW, left: 994, width: 248, display: 'grid', placeItems: 'center' }}><window.NextBtn onNext={next} /></Part>}
+      {won && <window.Party n={hud.index} />}
       {!config.student && <window.SideTests buttons={won ? [] : [['Gets it right', () => standIn(w.two ? 2 : 1)], ['Picks the other one', () => standIn(w.two ? 1 : 2)]]} />}
     </window.ComicPage>
   );

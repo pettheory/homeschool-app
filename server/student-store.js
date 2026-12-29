@@ -11,6 +11,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { score, spent } from '../src/lib/stars.js';
 import { ITEMS, findItem, putOn } from '../src/lib/shop-items.js';
+import { THEME_IDS, WEEKLY } from '../src/lib/themes.js';
 
 const ID = /^[a-f0-9]{12}$/, FAMILY_ID = /^[A-Z][1-9]\d?$/;
 const MAX_LEVEL = 6;
@@ -21,8 +22,9 @@ const ONE_OF = {
   skill: ['reading', 'spelling', 'math'],
   outcome: ['correct', 'close', 'incorrect'],
   part: ['lesson', 'sort'],
+  theme: THEME_IDS,
 };
-const DEFAULT_SETTINGS = { mode: 'all', length: 6, sensitivity: 'forgiving', phoneticCoach: true };
+const DEFAULT_SETTINGS = { mode: 'all', length: 6, sensitivity: 'forgiving', phoneticCoach: true, theme: WEEKLY };
 
 const QUESTION = {
   word: /^[a-z][a-z'-]{0,29}$/i,
@@ -51,13 +53,14 @@ export function cleanProfile(input, base = {}) {
   const s = { ...DEFAULT_SETTINGS, ...base.settings, ...src.settings };
   check(ONE_OF.mode.includes(s.mode), 'Unknown mode.');
   check(ONE_OF.sensitivity.includes(s.sensitivity), 'Unknown forgiveness setting.');
+  check(ONE_OF.theme.includes(s.theme), 'Unknown theme.');
   check(isInt(s.length, 3, 12), 'Rounds are 3 to 12 questions long.');
   const wearing = src.wearing ?? base.wearing ?? [];
   check(Array.isArray(wearing) && wearing.length <= ITEMS.length && wearing.every(findItem), 'That isn’t in the shop.');
   return {
     name, age, avatar,
     levels: { reading: levels.reading, spelling: levels.spelling, math: levels.math },
-    settings: { mode: s.mode, length: s.length, sensitivity: s.sensitivity, phoneticCoach: !!s.phoneticCoach },
+    settings: { mode: s.mode, length: s.length, sensitivity: s.sensitivity, phoneticCoach: !!s.phoneticCoach, theme: s.theme },
     wearing: wearing.reduce(putOn, []),
   };
 }

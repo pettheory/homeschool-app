@@ -19,7 +19,7 @@ puts its picture in the progress bar at the top and joins their collection for g
 ## The top of a round
 - **Profile icon:** the student's picture on their seat's colour. Tapping it opens their card: name,
   stars, words collected, and "Switch player". A guest gets a plain figure.
-- **Progress bar:** one box per word. Yellow is now, green with a picture is a word they got, grey is
+- **Progress bar:** one box per word. Yellow (or the [theme](themes.md)'s colour) is now, green with a picture is a word they got, grey is
   one to come back to. Grey is never called wrong.
 
 ## Stars
@@ -29,7 +29,7 @@ spent in the [Star shop](star-shop.md).
 - Each pays once a day in each skill, so replaying earns nothing. A wrong answer never takes stars away.
 
 ## Drawings
-`src/lib/word-art.js` has 20 vector drawings, written as code by Claude: no image files and no cost
+`src/lib/word-art.js` has 22 word drawings, written as code by Claude: no image files and no cost
 to show. Other words fall back to an emoji. To add one, draw it on a 200×180 canvas and give it a scene.
 
 ## Up to four students

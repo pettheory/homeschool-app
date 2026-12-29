@@ -90,7 +90,22 @@ knowledge | [k]nowl-edge | nol edge | {k} is silent. So the word starts with {n}
 government | g[o]v-ern-ment | guv urn ment | {o} makes the sound at the start of “up” here.
 embarrass | em-ba[r]-[r]ass | em bare us | {rr} is just one sound, like the start of “red”.
 calendar | cal-en-d[ar] | cal un dur | {ar} makes the sound in “her” here.
-neighbor | n[eigh]-bor | nay bur | {eigh} makes the sound in “day”.`;
+neighbor | n[eigh]-bor | nay bur | {eigh} makes the sound in “day”.
+ring | r-i[ng] | like run, king | {ng} makes the sound at the end of “song”.
+crab | [cr]-ab | like cry, grab | {cr} makes the sound at the start of “cry”.
+crown | cr-[ow]n | like cry, down | {ow} makes the sound in “cow” here.
+shark | [sh]-ark | like shoe, park | {sh} makes the sound at the start of “shoe”.
+whale | [wh]-ale | like wet, sale | {wh} makes the sound at the start of “wet”.
+planet | plan-[e]t | plan it | {e} makes the sound at the start of “in” here.
+comet | c[o]m-et | kom it | {o} makes the sound at the start of “on”.
+dolphin | dol-[ph]in | doll fin | {ph} makes the sound at the start of “fun”.
+princess | prin-[c]ess | prin sess | {c} makes the sound at the start of “sun” here.
+unicorn | [u]-ni-corn | yoo nuh corn | {u} says its name here, as in “use”.
+octopus | oc-t[o]-pus | ock tuh puss | {o} in the middle makes the sound at the start of “up”.
+diamond | d[i]-a-mond | dye uh mund | {i} says its name here, as in “ice”.
+astronaut | ast-ro-n[au]t | ast ruh nawt | {au} makes the sound in “saw” here.
+telescope | tel-e-sc[o]p[e] | tell uh skope | {e} at the end is silent. It makes {o} say its name.
+satellite | sat-e[ll]-ite | sat ull ite=ight | {ll} is just one sound, like the start of “leg”.`;
 
 // "The" keeps a voice from reading the letter A as the word "a".
 const letters = (s) => `the ${s.toUpperCase().split('').join(', ')}`;

@@ -33,6 +33,12 @@ if (!document.getElementById('ck-css')) {
   document.head.appendChild(s);
 }
 
+// How the pages look now (lib/themes.js). App provides the player's; grown-ups' pages stay plain.
+const Theme = React.createContext(window.THEMES.for('comic'));
+const useTheme = () => React.useContext(Theme);
+// The colours behind words, for anything that isn't a drawing's own scene.
+const useBackdrop = () => useTheme().scene || SCENES.sky;
+
 // ── Bolt. moods: happy | cheer | listen ─────────────────────────────────────
 const star = (cx, cy, R, r) => Array.from({ length: 10 }, (_, i) => {
   const a = (Math.PI / 5) * i - Math.PI / 2, d = i % 2 ? r : R;
@@ -72,9 +78,11 @@ function StarIcon({ size = 30 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: 'none', overflow: 'visible' }}><polygon points={star(12, 12.5, 11, 5.2)} fill={CK.yellow} stroke={CK.ink} strokeWidth="2.4" strokeLinejoin="round" /></svg>;
 }
 
-// ── Controls. `tool` names the PageTools tool that does the same thing. ──────
-function Btn({ children, bg = CK.paper, fg = CK.ink, h = 64, size = 22, pad = 26, tool, style, type = 'button', ...rest }) {
-  return <button type={type} className="ck-btn" data-tool={tool} {...rest} style={{ height: h, minWidth: h, padding: `0 ${pad}px`, background: bg, color: fg, fontSize: size, ...style }}>{children}</button>;
+// ── Controls. `tool` names the PageTools tool that does the same thing. `main`: the one to press
+// next, in the theme's colour. ────────────────────────────────────────────────
+function Btn({ children, main, bg = CK.paper, fg = CK.ink, h = 64, size = 22, pad = 26, tool, style, type = 'button', ...rest }) {
+  const theme = useTheme();
+  return <button type={type} className="ck-btn" data-tool={tool} {...rest} style={{ height: h, minWidth: h, padding: `0 ${pad}px`, background: main ? theme.main : bg, color: main ? '#fff' : fg, fontSize: size, ...style }}>{children}</button>;
 }
 function LinkBtn({ children, tool, size = 19, style, ...rest }) {
   return <button type="button" className="ck-link" data-tool={tool} {...rest} style={{ fontSize: size, ...style }}>{children}</button>;
@@ -152,7 +160,8 @@ function Art({ word, size }) {
 }
 // The big picture: the drawing in its scene, filling its box.
 function Scene({ word, size = 300, children }) {
-  const kind = window.WordArt.scene(word.word), { bg, dot } = SCENES[kind];
+  const theme = useTheme(), kind = window.WordArt.scene(word.word), own = ['night', 'splash', 'sea'].includes(kind);
+  const { bg, dot } = (!own && theme.scene) || SCENES[kind];
   return (
     <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: bg }}>
       <Dots color={dot} />
@@ -262,7 +271,10 @@ function Spotlight() {
   );
 }
 
-function ComicPage({ children, style }) { return <div className="ck" style={style}>{children}<Spotlight /></div>; }
+function ComicPage({ children, style }) {
+  const { page, dot } = useTheme(), spots = `radial-gradient(${dot} 4px, transparent 4.6px)`;
+  return <div className="ck" style={{ background: dot ? `${spots} 0 0/34px 34px, ${spots} 17px 17px/34px 34px, ${page}` : page, ...style }}>{children}<Spotlight /></div>;
+}
 
 // Title row for the pages around the game.
 function PageHead({ title, sub, children }) {
@@ -285,4 +297,4 @@ function SoundButton() {
 }
 
 const PANEL = { border: `7px solid ${CK.ink}`, background: CK.paper };
-Object.assign(window, { Wearing, Bolt, Pic, CK_SCENES: SCENES, Icon, StarIcon, Btn, LinkBtn, Segmented, Field, Toggle, Notice, Dots, Art, Scene, WordPanel, Stars, usePage, Part, ComicPage, PageHead, TourBtn, SoundButton, useMicReady, placeBubble, COMIC_PANEL: PANEL });
+Object.assign(window, { Theme, useTheme, useBackdrop, Wearing, Bolt, Pic, CK_SCENES: SCENES, Icon, StarIcon, Btn, LinkBtn, Segmented, Field, Toggle, Notice, Dots, Art, Scene, WordPanel, Stars, usePage, Part, ComicPage, PageHead, TourBtn, SoundButton, useMicReady, placeBubble, COMIC_PANEL: PANEL });

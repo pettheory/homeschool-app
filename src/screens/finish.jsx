@@ -3,7 +3,7 @@
 import React from 'react';
 
 function SummaryScreen({ results: all, student, total, earned, unsaved, onRetrySave, onReplay, onShop, onExit, onLesson }) {
-  const { CK, Btn, LinkBtn, Bolt, Part, Dots, WordPanel, Stars, StarIcon, Notice } = window;
+  const { CK, Btn, LinkBtn, Bolt, Part, Dots, WordPanel, Stars, StarIcon, Notice } = window, theme = window.useTheme();
   const results = all.filter((r) => r.outcome !== 'skipped'); // the mic's trouble, not the child's
   const won = results.filter((r) => r.outcome !== 'incorrect');
   const again = results.filter((r) => r.outcome === 'incorrect' || r.misses > 0).map((r) => window.Students.label(r.skill, r.word));
@@ -19,8 +19,8 @@ function SummaryScreen({ results: all, student, total, earned, unsaved, onRetryS
   });
   return (
     <window.ComicPage>
-      <div style={{ position: 'absolute', inset: 28, ...window.COMIC_PANEL, background: CK.yellow, overflow: 'hidden' }}>
-        <Dots color="#ffc000" />
+      <div style={{ position: 'absolute', inset: 28, ...window.COMIC_PANEL, background: theme.now, overflow: 'hidden' }}>
+        <Dots color={theme.nowDot} />
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 28, padding: '0 60px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 34 }}>
             <Bolt size={190} mood="cheer" a="#fff" b="#ffe98a" />
@@ -39,12 +39,13 @@ function SummaryScreen({ results: all, student, total, earned, unsaved, onRetryS
           </div>}
           <Notice action={<Btn h={50} size={18} onClick={onRetrySave}>Save again</Btn>}>{unsaved > 0 && (unsaved === 1 ? 'One answer wasn’t saved.' : `${unsaved} answers weren’t saved.`)}</Notice>
           <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
-            <Part id="start"><Btn bg={CK.red} fg="#fff" h={80} size={26} tool="start_round" autoFocus onClick={onReplay}>{student ? 'Next round' : 'Play again'}</Btn></Part>
+            <Part id="start"><Btn main h={80} size={26} tool="start_round" autoFocus onClick={onReplay}>{student ? 'Next round' : 'Play again'}</Btn></Part>
             {student && <Btn h={80} size={24} onClick={onShop}>Star shop</Btn>}
             <LinkBtn tool="open_page" size={21} onClick={onExit}>{student ? 'Choose a game' : 'Change the round'}</LinkBtn>
           </div>
         </div>
       </div>
+      {won.length > 0 && <window.Party big />}
     </window.ComicPage>
   );
 }

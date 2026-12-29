@@ -5,7 +5,7 @@ import React from 'react';
 function SetupScreen({ config, setConfig, onStart, onOpen, onBack }) {
   const { CK, Btn, LinkBtn, Part, Field, Segmented, Toggle, PageHead, TourBtn } = window;
   const set = (k, v) => setConfig((c) => ({ ...c, [k]: v }));
-  const KEYS = { game: 'mode', words: 'listId', length: 'length', forgiveness: 'sensitivity', math_level: 'mathLevel', letter_help: 'phoneticCoach' };
+  const KEYS = { game: 'mode', words: 'listId', length: 'length', forgiveness: 'sensitivity', math_level: 'mathLevel', letter_help: 'phoneticCoach', theme: 'theme' };
   const PAGES = { lessons: () => onOpen('lessons'), word_cards: () => onOpen('cards'), voice_choices: () => onOpen('voicelab'), ai_costs: () => onOpen('costs'), who_is_playing: onBack };
   const math = !['spelling', 'reading', 'mixed'].includes(config.mode), level = window.MATH.level(config.mathLevel);
   window.usePage({
@@ -16,7 +16,7 @@ function SetupScreen({ config, setConfig, onStart, onOpen, onBack }) {
       { id: 'listening', about: 'This is how forgiving the game is when it listens to you read.' },
       { id: 'start', about: 'When you’re ready, start the round here.' },
     ],
-    state: () => ({ game: config.mode, ...(math ? { math_level: config.mathLevel } : { words: config.listId }), length: config.length, forgiveness: config.sensitivity, letter_help: config.phoneticCoach }),
+    state: () => ({ game: config.mode, ...(math ? { math_level: config.mathLevel } : { words: config.listId }), length: config.length, forgiveness: config.sensitivity, letter_help: config.phoneticCoach, theme: config.theme }),
     actions: {
       start_round: onStart,
       change_round: (given) => {
@@ -55,10 +55,13 @@ function SetupScreen({ config, setConfig, onStart, onOpen, onBack }) {
             <input type="range" min="3" max="12" value={config.length} aria-label="Round length" data-tool="change_round" onChange={(e) => set('length', +e.target.value)} style={{ width: '100%', accentColor: CK.ink }} />
           </Field>
         </div>
-        <div style={{ ...window.COMIC_PANEL, padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: 24 }}>
+        <div style={{ ...window.COMIC_PANEL, padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: 22 }}>
           <Part id="listening"><Field label="Forgiveness when reading" style={{ marginBottom: 0 }}>
             <Segmented label="Forgiveness when reading" size={17} tool="change_round" value={config.sensitivity} onChange={(v) => set('sensitivity', v)} options={[{ value: 'forgiving', label: 'Most' }, { value: 'balanced', label: 'Balanced' }, { value: 'strict', label: 'Strict' }]} />
           </Field></Part>
+          <Field label="Theme" style={{ marginBottom: 0 }}>
+            <Segmented label="Theme" size={16} tool="change_round" value={config.theme} onChange={(v) => set('theme', v)} options={[{ value: window.THEMES.WEEKLY, label: 'Weekly' }, ...window.THEMES.all.map((t) => ({ value: t.id, label: t.name }))]} />
+          </Field>
           <Toggle label="Suggest “B for ball”" hint="Helps the mic tell sound-alike letters apart." tool="change_round" value={config.phoneticCoach} onChange={(v) => set('phoneticCoach', v)} />
           <p style={{ fontSize: 17, lineHeight: 1.45 }}>Spelling is always checked by the game’s own rules, never by an AI. So is math. Live conversation can talk about both, but it has to ask the game whether an answer is right.</p>
           <div style={{ marginTop: 'auto', display: 'flex', gap: 11 }}>

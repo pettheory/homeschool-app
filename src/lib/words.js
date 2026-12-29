@@ -34,7 +34,9 @@ bike | 🚲 | bike | Magic E makes I say its name. | I can ride my bike.
 rain | 🌧️ | rain | “ai” says “ay”. | The rain made us wet. | say
 book | 📖 | book | Double O, but a short sound. | Read me a book, please.
 snow | ❄️ | snow | “ow” says “oh” here. | The snow is white and soft.
-hand | ✋ | hand | Hear the N before the D. | Hold my hand.`,
+hand | ✋ | hand | Hear the N before the D. | Hold my hand.
+ring | 💍 | ring | “ng” is two letters, one sound. | She wore a gold ring. | say
+crab | 🦀 | crab | Blend “cr” together. | The crab walked sideways.`,
     3: `train | 🚂 | train | “ai” says “ay”. | The train was very long.
 cloud | ☁️ | cloud | “ou” says “ow”. | That cloud looks like a sheep.
 smile | 😊 | smile | Magic E makes I say its name. | Your smile makes me happy.
@@ -48,7 +50,10 @@ mouse | 🐭 | mouse | “ou” says “ow”, silent E. | A mouse ran under the
 school | 🏫 | school | “ch” says “k” here. | We learn math at school.
 house | 🏠 | house | Spelled like “mouse”. | Our house has a blue door.
 happy | 😀 | hap-py | Double P, then Y. | The puppy looks happy.
-green | 🟢 | green | Double E says “ee”. | The grass is green.`,
+green | 🟢 | green | Double E says “ee”. | The grass is green.
+crown | 👑 | crown | “ow” sounds like it does in “cow”. | The king has a gold crown.
+shark | 🦈 | shark | “sh” is first, then “ar”. | The shark has sharp teeth.
+whale | 🐳 | whale | “wh” is first, and the E is silent. | A whale is bigger than a bus. | say`,
     4: `friend | 🧑‍🤝‍🧑 | friend | It finishes with “end”. | My best friend is coming over.
 because | 💬 | be-cause | Big Elephants Can Always Understand Small Elephants. | I stayed inside because it was raining.
 kitchen | 🍳 | kitch-en | There’s a T hiding before “ch”. | Dad is cooking in the kitchen.
@@ -62,7 +67,10 @@ garden | 🌻 | gar-den | “ar” in the first part. | We grow beans in the gar
 winter | ⛄ | win-ter | Starts with “win”. | It snows here in winter.
 bridge | 🌉 | bridge | “dge” makes a “j” sound. | We walked across the bridge.
 thought | 💭 | thought | “ough” says “aw” here. | I thought it was Friday.
-turtle | 🐢 | tur-tle | “ur” in the first part. | The turtle hid in its shell.`,
+turtle | 🐢 | tur-tle | “ur” in the first part. | The turtle hid in its shell.
+planet | 🪐 | plan-et | Starts with “plan”. | We live on a planet called Earth.
+comet | ☄️ | com-et | Just one M. | The comet had a bright tail.
+dolphin | 🐬 | dol-phin | “ph” says “f”. | The dolphin jumped over a wave.`,
     5: `butterfly | 🦋 | but-ter-fly | Two T’s in the middle. | A butterfly landed on the flower.
 knight | 🛡️ | knight | Silent K, and “igh” says “eye”. | The knight rode a white horse. | say
 island | 🏝️ | is-land | There’s a silent S hiding inside. | We took a boat to the island.
@@ -72,13 +80,18 @@ elephant | 🐘 | el-e-phant | “ph” says “f”. | The elephant has a long 
 dinosaur | 🦕 | di-no-saur | Ends in “saur”, like the real names. | We saw dinosaur bones.
 mountain | ⛰️ | moun-tain | The end looks like “tain”. | There is snow on the mountain.
 favorite | 💖 | fa-vor-ite | Starts with “favor”. | Blue is my favorite color.
-library | 📚 | li-brar-y | Don’t skip the first R. | I borrowed two books from the library.
+library | 📚 | li-brary | Don’t skip the first R. | I borrowed two books from the library.
 surprise | 🎁 | sur-prise | Listen for an R in both parts. | The party was a big surprise.
 vegetable | 🥕 | veg-e-ta-ble | Hear the “e” after “veg”. | A carrot is a vegetable.
 believe | 🤞 | be-lieve | There’s a “lie” in the middle. | I believe you can do it.
-weather | 🌦️ | weath-er | “ea” says a short “e” here. | The weather is sunny today. | say`,
+weather | 🌦️ | weath-er | “ea” says a short “e” here. | The weather is sunny today. | say
+princess | 👸 | prin-cess | One C in the middle, and two S’s at the end. | The princess climbed the tower.
+unicorn | 🦄 | u-ni-corn | It ends with “corn”. | A unicorn has one horn.
+octopus | 🐙 | oc-to-pus | “octo” means eight, like its arms. | An octopus has eight arms.
+diamond | 💎 | di-a-mond | The I says its name, and then comes an A. | The diamond sparkled in the light.
+satellite | 🛰️ | sat-el-lite | One T, then two L’s. | The satellite goes around Earth.`,
     6: `rhythm | 🥁 | rhy-thm | No A, E, I, O or U in this one. | Clap to the rhythm of the drum.
-necessary | ❗ | nec-es-sar-y | One C, two S’s: one collar, two sleeves. | Sleep is necessary for good health.
+necessary | ❗ | nec-es-sary | One C, two S’s: one collar, two sleeves. | Sleep is necessary for good health.
 separate | ✂️ | sep-a-rate | There’s “a rat” in the middle. | Keep the red and blue blocks separate.
 definitely | ✅ | def-i-nite-ly | It has “finite” inside. | I will definitely be there.
 science | 🔬 | sci-ence | The C after S is silent. | We mixed colors in science class.
@@ -90,7 +103,9 @@ knowledge | 🧠 | knowl-edge | Starts with “know”. | Reading builds your kn
 government | 🏛️ | gov-ern-ment | Starts with “govern”. Keep the N. | The government makes laws.
 embarrass | 😳 | em-bar-rass | Two R’s and two S’s. | I didn’t mean to embarrass you.
 calendar | 📅 | cal-en-dar | Ends in “dar”. | Mark the date on the calendar.
-neighbor | 🏘️ | neigh-bor | “eigh” says “ay”. | Our neighbor has a big garden.`,
+neighbor | 🏘️ | neigh-bor | “eigh” says “ay”. | Our neighbor has a big garden.
+astronaut | 👩‍🚀 | as-tro-naut | “astro” means star. There’s an A and a U near the end. | The astronaut floated in space.
+telescope | 🔭 | tel-e-scope | “tele” means far away. | We saw the moon through a telescope.`,
   };
 
   const LEVEL_INFO = [
@@ -122,6 +137,7 @@ neighbor | 🏘️ | neigh-bor | “eigh” says “ay”. | Our neighbor has a 
         ['moon', '', 'star'], ['cake', '', 'milk'], ['train', '', 'bus'], ['apple', 'apples', 'water'], ['house', 'houses', 'tree'],
         ['rocket', 'rockets', 'garden'], ['castle', 'castles', 'dragon'], ['turtle', 'turtles', 'rabbit'],
         ['butterfly', 'budderfly', 'helicopter'], ['island', 'iland', 'elephant'],
+        ['princess', 'princes', 'dragon'], ['planet', 'planets', 'rocket'],
       ]),
     },
     starter: {

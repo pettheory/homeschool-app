@@ -19,6 +19,7 @@ import './lib/capture.js'; // session capture & replay helpers (window.Capture)
 import './lib/students.js'; // student profiles: review schedule, round building, progress
 import './lib/play-time.js'; // how long a student practised
 import './lib/family.js'; // opened from a child's page in FamilyOS?
+import './lib/themes.js'; // how a player's pages look
 import './lib/lines.js'; // what Bolt says most, made ahead of time
 import './lib/ears.js'; // the page's own microphone, so no letter is lost
 import './lib/home-ears.js'; // spelling heard by the home computer
@@ -33,6 +34,7 @@ import './lib/say.js'; // the one way the page speaks
 import './screens/comic-kit.jsx';
 import './screens/live-panel.jsx';
 import './screens/profile.jsx';
+import './screens/party.jsx';
 import './screens/round.jsx';
 import './screens/lesson.jsx';
 import './screens/sort.jsx';

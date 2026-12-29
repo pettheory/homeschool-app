@@ -30,8 +30,8 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
   // Choose `count` words for one skill: due reviews (weakest first, up to 60% so there is
   // always something new), then new words at the child's level, then whatever is weakest.
   // `game` keeps to one of the math games; those have fewer questions, so a long round can
-  // run on into the levels next door.
-  function pickWords({ attempts, skill, level, count, now, exclude = [], game }) {
+  // run on into the levels next door. `first`: new words to bring forward, from the theme.
+  function pickWords({ attempts, skill, level, count, now, exclude = [], game, first = [] }) {
     const { levels, find } = bank(skill), fits = (w) => !game || w.game === game;
     const at = (n) => bank(skill).level(n).words.filter(fits);
     const states = wordStates(attempts, skill);
@@ -47,7 +47,7 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
     const weakest = (a, b) => states[a.word].box - states[b.word].box || states[a.word].dueAt - states[b.word].dueAt;
     const seen = Object.keys(states).map(find).filter((w) => w && fits(w));
     const due = seen.filter((w) => states[w.word].dueAt <= now).sort(weakest);
-    const fresh = at(level).filter((w) => !states[w.word]);
+    const fresh = at(level).filter((w) => !states[w.word]).sort((a, b) => first.includes(b.word) - first.includes(a.word));
 
     take(due, Math.ceil(count * 0.6));
     take(fresh, count);
@@ -69,12 +69,12 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
   // (reading and spelling) or "all". In a mix, reading and spelling draw from their own levels
   // and never share a word: reading it first would give the spelling away. "lesson:double" is the
   // exercise that goes with that lesson.
-  function buildRound({ student, attempts, mode, length, now }) {
+  function buildRound({ student, attempts, mode, length, now, first }) {
     const maths = (count) => pickMath({ student, attempts, count, now }).map((data) => ({ data, mode: 'math' }));
     if (mode.startsWith('lesson:')) return window.LESSONS.practice({ id: mode.slice(7), attempts, now });
     if (mode === 'math') return maths(length);
     if (window.MATH.GAMES.some((g) => g.id === mode)) return pickWords({ attempts, skill: 'math', level: student.levels.math, count: length, now, game: mode }).map((data) => ({ data, mode: 'math' }));
-    const pick = (skill, count, exclude) => pickWords({ attempts, skill, level: student.levels[skill], count, now, exclude })
+    const pick = (skill, count, exclude) => pickWords({ attempts, skill, level: student.levels[skill], count, now, exclude, first })
       .map((data) => ({ data, mode: skill }));
     if (mode !== 'mixed' && mode !== 'all') return pick(mode, length);
     const n = mode === 'all' ? 3 : 2, share = (i) => Math.floor((length + n - 1 - i) / n);

@@ -39,7 +39,7 @@ describe('leveled words', () => {
   });
   it('every drawing belongs to a word, and the picture list is exactly the drawn words', () => {
     expect(W.list('pictures').words.map((w) => w.word)).toEqual(window.WordArt.words);
-    expect(window.WordArt.words).toHaveLength(20);
+    expect(window.WordArt.words).toHaveLength(22);
     for (const w of window.WordArt.words) { expect(W.find(w)).toBeTruthy(); expect(window.WordArt.svg(w)).toMatch(/^</); expect(window.WordArt.svg(w)).not.toContain('<text'); }
   });
 });

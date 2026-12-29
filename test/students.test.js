@@ -50,6 +50,13 @@ describe('building a round', () => {
     expect(words.filter((w) => missed.some((m) => m.word === w))).toHaveLength(3);
     expect(words.slice(0, 3).every((w) => missed.some((m) => m.word === w))).toBe(true);
   });
+  it('brings the theme’s words forward, but only new ones, after reviews and at the right level', () => {
+    const first = ['moon', 'snow', 'planet', 'fish'], missed = [at(0, 'duck', 'incorrect'), at(0, 'fish', 'incorrect')];
+    const words = round({ mode: 'spelling', length: 5, attempts: missed, now: T0 + DAY, first }).map((x) => x.data.word);
+    expect(words.slice(0, 4).sort()).toEqual(['duck', 'fish', 'moon', 'snow']);
+    expect(words).not.toContain('planet'); // that's two levels up
+    expect(words.slice(2, 4)).toEqual(['moon', 'snow']);
+  });
   it('never asks a child to spell a word they just read in the same round', () => {
     const same = { levels: { reading: 4, spelling: 4 } };
     for (let n = 3; n <= 12; n++) {

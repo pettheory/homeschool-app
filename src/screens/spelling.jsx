@@ -318,9 +318,11 @@ function SpellingScreen({ word, config, hud, onResult }) {
       )}
       <Part id="done" style={{ ...window.ROUND_ROW, left: 994, width: 248, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
         {won ? <window.NextBtn onNext={next} />
-          : <Btn bg={CK.red} fg="#fff" h={92} size={28} tool="check_answer" data-ready={placed === target.length ? '' : undefined} disabled={!spelling || !placed} onClick={check}>Done</Btn>}
+          : <Btn main h={92} size={28} tool="check_answer" data-ready={placed === target.length ? '' : undefined} disabled={!spelling || !placed} onClick={check}>Done</Btn>}
         {spelling && placed > 1 && <LinkBtn tool="clear_letters" size={18} style={{ marginTop: 6, marginBottom: -14 }} onClick={startOver}>Start over</LinkBtn>}
       </Part>
+
+      {won && <window.Party n={hud.index} />}
 
       {!config.student && (
         <window.SideTests mic={{ open: micDebug, set: setMicDebug }} buttons={won || phase === 'confirm' ? [] : [

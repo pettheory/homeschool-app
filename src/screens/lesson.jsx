@@ -79,8 +79,8 @@ function LessonScreen({ lesson, inRound, onPage, onTaken, onClose, onExercise })
           <Part id="pages" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             {at > 0 && <Btn h={62} size={20} pad={18} tool="turn_page" onClick={() => turn(-1)}>Back</Btn>}
             {!end ? <NextBtn key={at} first after wait={sound ? 4000 : 4000 + page.says.split(' ').length * 400} tool="turn_page" onNext={() => turn(1)} />
-              : inRound ? <Btn bg={CK.red} fg="#fff" h={92} size={24} tool="close_lesson" data-first="" autoFocus onClick={onClose}>Back to my word</Btn>
-                : <Btn bg={CK.red} fg="#fff" h={92} size={24} tool="start_exercise" data-first="" autoFocus onClick={() => onExercise(lesson.id)}>Try the exercise</Btn>}
+              : inRound ? <Btn main h={92} size={24} tool="close_lesson" data-first="" autoFocus onClick={onClose}>Back to my word</Btn>
+                : <Btn main h={92} size={24} tool="start_exercise" data-first="" autoFocus onClick={() => onExercise(lesson.id)}>Try the exercise</Btn>}
           </Part>
         </div>
       </div>
@@ -92,7 +92,7 @@ function LessonScreen({ lesson, inRound, onPage, onTaken, onClose, onExercise })
 const day = (ms) => new Date(ms).toLocaleDateString([], { month: 'short', day: 'numeric' });
 const When = ({ at }) => at && <p style={{ fontSize: 16, marginTop: 14, marginBottom: -8 }}>Done {day(at)}</p>;
 function LessonsScreen({ progress, busy, error, onLesson, onExercise, onBack }) {
-  const { CK, Btn, Part, Art, Dots, Notice, PageHead } = window, { all } = window.LESSONS;
+  const { CK, Btn, Part, Art, Dots, Notice, PageHead } = window, { all } = window.LESSONS, backdrop = window.useBackdrop();
   const how = (id) => progress.find((p) => p.id === id) || {};
   const known = (id) => { if (!window.LESSONS.find(id)) throw new Error('There is no lesson like that.'); return id; };
   React.useEffect(() => { window.ttsSay('Pick a lesson, or try an exercise.'); }, []);
@@ -111,13 +111,13 @@ function LessonsScreen({ progress, busy, error, onLesson, onExercise, onBack }) 
           const { taken, practised, suggested } = how(l.id);
           return (
             <section key={l.id} aria-label={l.name} style={{ ...window.COMIC_PANEL, display: 'flex', height: 214 }}>
-              <div aria-hidden="true" style={{ position: 'relative', width: 300, flex: 'none', borderRight: `7px solid ${CK.ink}`, background: CK.sky, overflow: 'hidden' }}><Dots color="#a9d6ff" /><div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>{l.art.map((w) => <Art key={w} word={window.WORDS.find(w)} size={122} />)}</div></div>
+              <div aria-hidden="true" style={{ position: 'relative', width: 300, flex: 'none', borderRight: `7px solid ${CK.ink}`, background: backdrop.bg, overflow: 'hidden' }}><Dots color={backdrop.dot} /><div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>{l.art.map((w) => <Art key={w} word={window.WORDS.find(w)} size={122} />)}</div></div>
               <div style={{ flex: 1, minWidth: 0, padding: '0 28px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}><h2 style={{ fontWeight: 800, fontSize: 30, lineHeight: 1.15 }}>{l.name}</h2>{suggested && <span style={{ background: CK.yellow, border: `4px solid ${CK.ink}`, padding: '4px 12px', fontWeight: 700, fontSize: 17 }}>Good one to try</span>}</div>
                 <p style={{ fontSize: 21, lineHeight: 1.35 }}>{l.about}</p>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 20, paddingRight: 30, textAlign: 'center' }}>
-                <div><Btn h={84} size={24} bg={CK.red} fg="#fff" tool="open_lesson" data-first={i ? undefined : ''} disabled={busy} onClick={() => onLesson(l.id)}>Lesson</Btn><When at={taken} /></div>
+                <div><Btn main h={84} size={24} tool="open_lesson" data-first={i ? undefined : ''} disabled={busy} onClick={() => onLesson(l.id)}>Lesson</Btn><When at={taken} /></div>
                 <div><Btn h={84} size={24} bg={CK.yellow} tool="start_exercise" disabled={busy} onClick={() => onExercise(l.id)}>Exercise</Btn><When at={practised} /></div>
               </div>
             </section>

@@ -5,12 +5,12 @@ import React from 'react';
 
 // One box per word: a picture for each word they got, yellow for the one they're on.
 function Progress({ index, words }) {
-  const { CK, Art } = window;
+  const { CK, Art } = window, { now } = window.useTheme();
   return (
     <div role="progressbar" aria-label="Done this round" aria-valuemin={0} aria-valuemax={words.length} aria-valuenow={index} aria-valuetext={`${index + 1} of ${words.length}`}
       style={{ display: 'flex', height: 54, border: `6px solid ${CK.ink}`, background: CK.paper }}>
       {words.map(({ data, won }, i) => (
-        <div key={i} style={{ flex: 1, minWidth: 0, display: 'grid', placeItems: 'center', borderLeft: i ? `4px solid ${CK.ink}` : 0, background: i === index ? CK.yellow : i > index ? CK.paper : won ? '#a8e6b8' : '#dedede' }}>
+        <div key={i} style={{ flex: 1, minWidth: 0, display: 'grid', placeItems: 'center', borderLeft: i ? `4px solid ${CK.ink}` : 0, background: i === index ? now : i > index ? CK.paper : won ? '#a8e6b8' : '#dedede' }}>
           {won && <span style={{ animation: i === index - 1 ? 'ckPop .35s ease both' : 'none' }}><Art word={data} size={40} /></span>}
         </div>
       ))}
@@ -19,7 +19,7 @@ function Progress({ index, words }) {
 }
 
 function RoundHeader({ title, hud }) {
-  const { CK, Btn, Icon, Part, Profile, Stars, TourBtn, SoundButton } = window;
+  const { Btn, Icon, Part, Profile, Stars, TourBtn, SoundButton } = window;
   return (
     <div style={{ position: 'absolute', left: 32, right: 38, top: 22, height: 96, display: 'flex', alignItems: 'center', gap: 22 }}>
       <Part id="player"><Profile player={hud.player} stars={hud.stars} onSwitch={hud.onSwitch} /></Part>
@@ -96,7 +96,7 @@ function NextBtn({ onNext, wait = WAIT, after, first, tool = 'next_word' }) {
     return () => { clearInterval(timer); window.removeEventListener('keydown', again); window.removeEventListener('pointerdown', again); };
   }, []);
   return (
-    <Btn bg={CK.red} fg="#fff" h={92} size={28} tool={tool} data-first={first ? '' : undefined} autoFocus onClick={() => now.go()} style={{ position: 'relative' }}>
+    <Btn main h={92} size={28} tool={tool} data-first={first ? '' : undefined} autoFocus onClick={() => now.go()} style={{ position: 'relative' }}>
       Next<span aria-hidden="true" style={{ position: 'absolute', left: 0, bottom: 0, height: 11, width: `${Math.min(100, waited / wait * 100)}%`, background: CK.yellow, transition: 'width .2s linear' }} />
     </Btn>
   );
