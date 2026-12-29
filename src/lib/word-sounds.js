@@ -111,7 +111,7 @@ satellite | sat-e[ll]-ite | sat ull ite=ight | {ll} is just one sound, like the 
 const letters = (s) => `the ${s.toUpperCase().split('').join(', ')}`;
 const sentence = (s) => s.replace(/(^|\. )[a-z]/g, (c) => c.toUpperCase());
 const all = {};
-for (const line of TEXT.trim().split('\n')) {
+const add = (text) => text.trim().split('\n').forEach((line) => {
   const [word, parts, sounds, clue] = line.split('|').map((s) => s.trim());
   const like = sounds.startsWith('like ') && sounds.slice(5).split(', ');
   const says = (like || sounds.split(' ')).map((t) => t.split('='));
@@ -125,7 +125,8 @@ for (const line of TEXT.trim().split('\n')) {
     clueAloud: sentence(clue.replace(/\{(\w+)\}/g, (_, t) => letters(t)).replace(/[“”]/g, '')),
     aloud: like ? `It starts like ${like[0]}, and it rhymes with ${like[1]}.` : `${says.map((t) => t.at(-1)).join('... ')}.`,
   };
-}
+});
+add(TEXT);
 
-export const WordSounds = { of: (word) => all[word], words: Object.keys(all) };
+export const WordSounds = { of: (word) => all[word], words: Object.keys(all), add }; // add: words from a school book
 if (typeof window !== 'undefined') window.WordSounds = WordSounds;

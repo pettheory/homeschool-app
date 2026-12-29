@@ -11,7 +11,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { studentStore, BadInput, NotFound, MAX_STUDENTS } from './student-store.js';
 
 const digest = (s) => createHash('sha256').update(String(s)).digest();
-const OPEN = new Set(['GET /api/config', 'POST /api/tts', 'POST /api/tts/ahead', 'POST /api/hear', 'POST /api/hear/notes']);
+const OPEN = new Set(['GET /api/books', 'GET /api/config', 'POST /api/tts', 'POST /api/tts/ahead', 'POST /api/hear', 'POST /api/hear/notes']);
 const OWN = /^\/api\/students\/([a-f0-9]{12})(\/(?:attempts|purchases|time|lessons))?$/;
 
 // `app` is Word Lab's own server, `students` the records folder, `pages` the built app (npm run build).
@@ -46,13 +46,13 @@ export function familyDoor({ key, hub, app, students, pages, fetcher = fetch }) 
     const choices = all.filter((s) => !s.familyId).sort((a, b) => same(b) - same(a)).map(({ id: sid, name: n, avatar }) => ({ id: sid, name: n, avatar }));
     return { student: null, name, choices, room: all.length < MAX_STUDENTS };
   }));
-  // { student: id } is a player who is here already; { age, levels } makes a new one, named by FamilyOS.
+  // { student: id } is a player who is here already; { age, levels, settings } makes a new one, named by FamilyOS.
   kid.post('/api/family', express.json({ limit: '10kb' }), handle(async (req, id) => {
-    const { student, age, levels } = req.body || {};
+    const { student, age, levels, settings } = req.body || {};
     if (student) return { student: store.link(student, id) };
     const name = await nameOf(id);
     if (!name) throw new BadInput('FamilyOS didn’t answer. Try again in a minute.');
-    return { student: store.create({ name, age, levels }, id) };
+    return { student: store.create({ name, age, levels, settings: { book: settings?.book || '' } }, id) };
   }));
 
   // Everything else goes to Word Lab's own server, if it's on the list. What isn't named here is closed.

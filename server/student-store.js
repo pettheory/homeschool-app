@@ -24,12 +24,13 @@ const ONE_OF = {
   part: ['lesson', 'sort'],
   theme: THEME_IDS,
 };
-const DEFAULT_SETTINGS = { mode: 'all', length: 6, sensitivity: 'forgiving', phoneticCoach: true, theme: WEEKLY };
+const DEFAULT_SETTINGS = { mode: 'all', length: 6, sensitivity: 'forgiving', phoneticCoach: true, theme: WEEKLY, book: '' };
 
 const QUESTION = {
   word: /^[a-z][a-z'-]{0,29}$/i,
   math: /^(\d{1,2}x\d{1,2}|\d{1,3}[+-]\d{1,3}|\d{1,2}\.\d\d-\d{1,2}\.\d\d)$/, // 6x15, 47+28, 5.00-3.35 (src/lib/math.js)
 };
+const BOOK = /^([a-z][a-z0-9]{0,7}:\d{1,2})?$/; // src/lib/books.js: which one and which part, or none
 const LESSON = /^[a-z][a-z-]{0,19}$/; // src/lib/lessons.js
 // Where math starts for a student made before there was math: the same guess as a new student gets.
 export const startMath = (age) => (age ? Math.max(1, Math.min(MAX_LEVEL - 1, age - 5)) : 2);
@@ -54,13 +55,14 @@ export function cleanProfile(input, base = {}) {
   check(ONE_OF.mode.includes(s.mode), 'Unknown mode.');
   check(ONE_OF.sensitivity.includes(s.sensitivity), 'Unknown forgiveness setting.');
   check(ONE_OF.theme.includes(s.theme), 'Unknown theme.');
+  check(BOOK.test(String(s.book)), 'Unknown school book.');
   check(isInt(s.length, 3, 12), 'Rounds are 3 to 12 questions long.');
   const wearing = src.wearing ?? base.wearing ?? [];
   check(Array.isArray(wearing) && wearing.length <= ITEMS.length && wearing.every(findItem), 'That isn’t in the shop.');
   return {
     name, age, avatar,
     levels: { reading: levels.reading, spelling: levels.spelling, math: levels.math },
-    settings: { mode: s.mode, length: s.length, sensitivity: s.sensitivity, phoneticCoach: !!s.phoneticCoach, theme: s.theme },
+    settings: { mode: s.mode, length: s.length, sensitivity: s.sensitivity, phoneticCoach: !!s.phoneticCoach, theme: s.theme, book: s.book },
     wearing: wearing.reduce(putOn, []),
   };
 }

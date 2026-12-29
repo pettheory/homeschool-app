@@ -38,12 +38,14 @@ export default function App() {
   };
   const loadStudents = async () => {
     setError('');
+    await window.BOOKS.load();
     try {
       if (F) { const who = await F.who(); if (who.student) await enter(who.student); else setHello(who); return; }
       const list = await S.api.list();
       setStudents(await Promise.all(list.map(withScore)));
     } catch (e) { setError(`Couldn’t load the students. ${e.message}`); }
   };
+  useEffect(() => { window.BOOKS.use((students || []).map((s) => s.settings.book)); }, [students]);
   async function enter(s) { const full = await withScore(s); setStudents([full]); setStudent(full); setScreen('games'); }
   async function choose(pick) {
     unlockAudio(); setStarting(true); setError('');
@@ -109,7 +111,7 @@ export default function App() {
       await finishSaving(); // the next round depends on the last one's answers
       const attempts = await S.api.attempts(s.id);
       setTesting(false); setStudent(s); setMode(pick);
-      begin(S.buildRound({ student: s, attempts, mode: pick || s.settings.mode, length: s.settings.length, now: Date.now(), first: window.THEMES.for(s.settings.theme).words }), attempts);
+      begin(S.buildRound({ student: s, attempts, mode: pick || s.settings.mode, length: s.settings.length, now: Date.now(), first: window.THEMES.for(s.settings.theme).words, book: window.BOOKS.words(s.settings.book) }), attempts);
     } catch (e) {
       setError(`Couldn’t start the round. ${e.message}`); setScreen(F ? 'games' : 'who');
     }
@@ -197,7 +199,7 @@ export default function App() {
       return <window.StudentsScreen students={students} error={error} busy={starting} onRetry={loadStudents} onPlay={openStudent}
         onAdd={() => show('edit')()} onEdit={show('edit')} onProgress={show('progress')} onGuest={goSetup} onCards={() => setScreen('cards')} />;
     }
-    if (screen === 'games') return <window.PlayScreen student={student} stars={own} busy={starting} error={error} lesson={window.LESSONS.suggested({ attempts: student.attempts, done: student.lessons })} onPlay={playAs} onTheme={pickTheme} onShop={() => setScreen('shop')} onLessons={() => { setError(''); setScreen('lessons'); }} onSwitch={goHome} />;
+    if (screen === 'games') return <window.PlayScreen student={student} stars={own} busy={starting} error={error} lesson={window.LESSONS.suggested({ attempts: student.attempts, done: student.lessons, book: window.BOOKS.find(student.settings.book)?.lessons })} onPlay={playAs} onTheme={pickTheme} onShop={() => setScreen('shop')} onLessons={() => { setError(''); setScreen('lessons'); }} onSwitch={goHome} />;
     if (screen === 'lessons') return <window.LessonsScreen progress={student ? window.LESSONS.progress({ attempts: student.attempts, done: student.lessons }) : []} busy={starting} error={error} onLesson={openLesson} onExercise={exercise} onBack={student ? () => setScreen('games') : goSetup} />;
     if (screen === 'lesson') return <window.LessonScreen lesson={window.LESSONS.find(lesson.id)} onPage={(page) => setLesson((l) => ({ ...l, page }))} onTaken={() => tookLesson(lesson.id)} onExercise={exercise} onClose={() => setScreen('lessons')} />;
     if (screen === 'shop') return <window.StarShopScreen student={student} stars={own} onBuy={buy} onWear={wear} onBack={() => setScreen('games')} />;

@@ -9,6 +9,7 @@
 import './lib/phonetics.js';
 import './lib/words.js';
 import './lib/word-sounds.js'; // how each word sounds, for the reading clues
+import './lib/books.js'; // the words in the family's own school books
 import './lib/lessons.js'; // short spelling lessons, and their exercises
 import './lib/math.js'; // the math games' questions, checks and listening
 import './lib/word-art.js'; // comic drawings for some of the words

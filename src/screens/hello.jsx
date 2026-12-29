@@ -29,7 +29,7 @@ function HelloScreen({ info, error, busy, onRetry, onChoose, onLeave }) {
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 26 }}>
           <div><h2 style={{ fontWeight: 800, fontSize: 32 }}>How old is {info.name}?</h2><p style={{ fontSize: 21, marginTop: 8 }}>This picks the first levels. A grown-up can change them on the computer.</p></div>
           <div role="group" aria-label="Age" style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
-            {[5, 6, 7, 8, 9, 10, 11, 12].map((age, i) => <Btn key={age} data-first={i === 0 ? '' : undefined} h={92} size={36} pad={30} disabled={busy} onClick={() => onChoose({ age, levels: S.suggestLevels(age) })}>{age}</Btn>)}
+            {[5, 6, 7, 8, 9, 10, 11, 12].map((age, i) => <Btn key={age} data-first={i === 0 ? '' : undefined} h={92} size={36} pad={30} disabled={busy} onClick={() => onChoose({ age, levels: S.suggestLevels(age), settings: { book: window.BOOKS.guess(age) } })}>{age}</Btn>)}
           </div>
           <div><LinkBtn onClick={() => setFresh(false)}>Go back</LinkBtn></div>
         </div>

@@ -62,8 +62,8 @@ describe('the first visit', () => {
     expect((await call('POST', '/learn/P2/api/family', { student: zed.id })).status).toBe(400);
   });
   it('starts a new player with FamilyOS’s name, whatever the page sends', async () => {
-    const made = (await call('POST', '/learn/P1/api/family', { name: 'Hacker', age: 7, levels: { reading: 2 } })).json.student;
-    expect(made).toMatchObject({ name: 'Ada', age: 7, familyId: 'P1', levels: { reading: 2 } });
+    const made = (await call('POST', '/learn/P1/api/family', { name: 'Hacker', age: 7, levels: { reading: 2 }, settings: { book: 'aa:1', length: 12 } })).json.student;
+    expect(made).toMatchObject({ name: 'Ada', age: 7, familyId: 'P1', levels: { reading: 2 }, settings: { book: 'aa:1', length: 6 } }); // the book is all a child's page can set
   });
   it('needs FamilyOS for a new name, but not to carry on', async () => {
     const s = studentStore(students), zed = s.create({ name: 'Zed' }); hub = null;

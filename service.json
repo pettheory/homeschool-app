@@ -7,7 +7,7 @@
   "after": [],
   "backup": {
     "sqlite": [],
-    "folders": [".data/students"],
+    "folders": [".data/students", ".data/books"],
     "secrets": []
   }
 }

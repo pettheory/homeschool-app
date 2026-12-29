@@ -34,5 +34,4 @@ Comic (the plain look), Princess, Space and Ocean. Each has colours, visitors, s
 `test/themes.test.js` checks all of that, and that writing can be read on the colours.
 
 ## Open
-- Word lists from a curriculum, by week. Those would come before a theme’s words.
 - Not seen on the TV yet: is it smooth, and is it still fun after a hundred words?

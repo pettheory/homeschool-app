@@ -28,12 +28,12 @@ const Letters = ({ list }) => <span style={{ display: 'flex', gap: 5 }}>{list.ma
 
 // `lesson`: one worth suggesting, from how their spelling has been going.
 function PlayScreen({ student, stars, busy, error, lesson, onTheme, onPlay, onShop, onLessons, onSwitch }) {
-  const { CK, Btn, Notice, Pic, Stars, Dots } = window, { settings, levels } = student, theme = window.useTheme(), sky = window.useBackdrop().bg;
+  const { CK, Btn, Notice, Pic, Stars, Dots } = window, { settings, levels } = student, book = window.BOOKS.find(settings.book), theme = window.useTheme(), sky = window.useBackdrop().bg;
   window.usePage({ title: 'choose a game' });
   React.useEffect(() => { window.ttsSay('What shall we play?'); }, []);
   const games = [
-    { id: 'reading', name: 'Read it', about: `Reading, level ${levels.reading}`, bg: sky, art: <span style={{ border: '5px solid #111', background: '#fff', padding: '2px 16px 8px', font: `700 36px/1.2 ${CK.letters}` }}>fish</span> },
-    { id: 'spelling', name: 'Spell it', about: `Spelling, level ${levels.spelling}`, bg: sky, art: <Letters list={['f', 's', 'h']} /> },
+    { id: 'reading', name: 'Read it', about: book ? book.name : `Reading, level ${levels.reading}`, bg: sky, art: <span style={{ border: '5px solid #111', background: '#fff', padding: '2px 16px 8px', font: `700 36px/1.2 ${CK.letters}` }}>fish</span> },
+    { id: 'spelling', name: 'Spell it', about: book ? book.name : `Spelling, level ${levels.spelling}`, bg: sky, art: <Letters list={['f', 's', 'h']} /> },
     ...window.MATH.GAMES.map((g) => ({ ...g, about: `${g.about}, level ${levels.math}`, bg: '#fff0c9', art: <Pic name={{ tray: 'cookie', frog: 'frog', shop: 'kite' }[g.id]} w={82} /> })),
   ];
   const lessons = { id: 'lessons', name: 'Lessons', about: lesson ? `Try ${lesson.name.toLowerCase()}` : 'How spelling works', bg: lesson ? CK.yellow : sky, art: <Letters list={['b', 'b']} />, go: onLessons };

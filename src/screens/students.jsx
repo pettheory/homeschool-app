@@ -71,7 +71,7 @@ function StudentForm({ student, onSaved, onArchived, onCancel }) {
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const setting = (k, v) => setForm((f) => ({ ...f, settings: { ...f.settings, [k]: v } }));
   const setLevel = (skill, v) => { setLevelsTouched(true); setForm((f) => ({ ...f, levels: { ...f.levels, [skill]: v } })); };
-  const setAge = (age) => set({ age, ...(levelsTouched ? {} : { levels: S.suggestLevels(Number(age)) }) });
+  const setAge = (age) => { set({ age, ...(levelsTouched ? {} : { levels: S.suggestLevels(Number(age)) }) }); if (!levelsTouched) setting('book', window.BOOKS.guess(Number(age))); };
   window.usePage({ title: 'student details' });
 
   async function attempt(fn) {
@@ -85,6 +85,7 @@ function StudentForm({ student, onSaved, onArchived, onCancel }) {
       onSaved(student ? await S.api.update(student.id, body) : await S.api.create(body));
     });
   };
+  const books = window.BOOKS.all;
   const input = { fontFamily: CK.head, fontWeight: 700, fontSize: 21, border: `5px solid ${CK.ink}`, padding: '9px 14px', width: '100%', height: 54 };
   const panel = { ...window.COMIC_PANEL, padding: '20px 24px' };
 
@@ -100,7 +101,7 @@ function StudentForm({ student, onSaved, onArchived, onCancel }) {
               <Field label="Age"><input style={input} type="number" min="3" max="18" value={form.age} aria-label="Age" onChange={(e) => setAge(e.target.value)} /></Field>
             </div>
             <Field label="Picture">
-              <div role="group" aria-label="Picture" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
+              <div role="group" aria-label="Picture" style={{ display: 'grid', gridTemplateColumns: `repeat(${books.length ? 6 : 4}, 1fr)`, gap: 10 }}>
                 {S.AVATARS.map((a) => <button type="button" key={a} aria-pressed={form.avatar === a} aria-label={`Picture ${a}`} onClick={() => set({ avatar: a })} style={{ fontSize: 38, lineHeight: 1, height: 62, border: `5px solid ${form.avatar === a ? CK.ink : '#cfcfcf'}`, background: form.avatar === a ? CK.yellow : CK.paper }}>{a}</button>)}
               </div>
             </Field>
@@ -108,6 +109,12 @@ function StudentForm({ student, onSaved, onArchived, onCancel }) {
               <Field label="Forgiveness when reading" style={{ marginBottom: 14 }}><Segmented label="Forgiveness when reading" h={46} size={17} value={form.settings.sensitivity} onChange={(v) => setting('sensitivity', v)} options={[{ value: 'forgiving', label: 'Most' }, { value: 'balanced', label: 'Balanced' }, { value: 'strict', label: 'Strict' }]} /></Field>
               <Field label={`Questions: ${form.settings.length}`} style={{ marginBottom: 14, flex: 1 }}><input type="range" min="3" max="12" value={form.settings.length} aria-label="Round length" onChange={(e) => setting('length', +e.target.value)} style={{ width: '100%', marginTop: 16, accentColor: CK.ink }} /></Field>
             </div>
+            {books.length > 0 && <Field label="School book" style={{ marginBottom: 0 }}>
+              <select aria-label="School book" value={form.settings.book || ''} onChange={(e) => { setLevelsTouched(true); setting('book', e.target.value); }} style={{ ...input, height: 46, fontSize: 18, padding: '4px 10px' }}>
+                <option value="">None. Use Word Lab’s own words</option>
+                {books.map((b) => <optgroup key={b.id} label={b.name}>{b.units.map((u, i) => <option key={i} value={`${b.id}:${i + 1}`}>{b.name}, {u.name.toLowerCase()} ({u.words.length} words)</option>)}</optgroup>)}
+              </select>
+            </Field>}
           </div>
           <div style={panel}>
             <LevelPicker skill="reading" value={form.levels.reading} onChange={(v) => setLevel('reading', v)} />
@@ -133,7 +140,7 @@ function StudentForm({ student, onSaved, onArchived, onCancel }) {
 }
 
 // ── Progress ────────────────────────────────────────────────────────────────
-function SkillProgress({ skill, sum, busy, lesson, onLevelUp }) {
+function SkillProgress({ skill, sum, busy, lesson, book, onLevelUp }) {
   const { CK, Btn } = window, level = window.Students.bank(skill).level(sum.level), [one, many] = skill === 'math' ? ['question', 'questions'] : ['word', 'words'];
   return (
     <div style={{ ...window.COMIC_PANEL, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 8, minHeight: 0, overflow: 'hidden' }}>
@@ -143,6 +150,7 @@ function SkillProgress({ skill, sum, busy, lesson, onLevelUp }) {
           <div role="img" aria-label={`${sum.learned} of ${sum.total} ${many} learned`} style={{ height: 24, border: `5px solid ${CK.ink}` }}><div style={{ width: `${(sum.learned / sum.total) * 100}%`, height: '100%', background: CK.green }} /></div>
           <p style={{ fontSize: 17, marginTop: 7 }}><b>{sum.learned} of {sum.total}</b> {many} learned at this level, {sum.started} started</p>
         </div>
+        {book && <p style={{ fontSize: 17, lineHeight: 1.4 }}>School book: <b>{sum.book.learned} of {sum.book.total}</b> learned</p>}
         <p style={{ fontSize: 17, lineHeight: 1.4 }}>{sum.firstTry == null ? '' : <><b>{sum.firstTry}%</b> right first time lately. </>}{sum.due ? <><b>{sum.due}</b> {sum.due === 1 ? `${one} is` : `${many} are`} ready to review.</> : 'Nothing to review right now.'}</p>
         {sum.trouble.length > 0 && <p style={{ fontSize: 17, lineHeight: 1.45 }}>Needs more practice: <span style={{ font: `700 19px/1.45 ${CK.letters}` }}>{sum.trouble.slice(0, 4).map((t) => window.Students.label(skill, t.word)).join(', ')}</span></p>}
         {lesson && <p style={{ fontSize: 17, lineHeight: 1.4 }}>The lesson on <b>{lesson.name.toLowerCase()}</b> could help.</p>}
@@ -166,7 +174,7 @@ function ProgressScreen({ student, onChanged, onPlay, onRecords, onBack }) {
     try { onChanged({ ...student, ...await S.api.update(student.id, { levels: { [skill]: student.levels[skill] + 1 } }) }); } catch (e) { setError(e.message); }
     setBusy(false);
   };
-  const now = Date.now(), score = attempts && S.score(attempts);
+  const now = Date.now(), score = attempts && S.score(attempts), book = window.BOOKS.find(student.settings.book);
   const words = score ? [...score.words].reverse().map(window.WORDS.find).filter(Boolean) : [];
   return (
     <window.ComicPage style={{ padding: '26px 38px' }}>
@@ -178,9 +186,9 @@ function ProgressScreen({ student, onChanged, onPlay, onRecords, onBack }) {
       </div>
       <div style={{ marginTop: 14 }}><Notice>{error}</Notice></div>
       {attempts && (
-        <div style={{ display: 'grid', gridTemplateRows: '292px 1fr', gap: 20, marginTop: 14, height: 626 }}>
+        <div style={{ display: 'grid', gridTemplateRows: `${book ? 338 : 292}px 1fr`, gap: 20, marginTop: 14, height: 626 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 20, minHeight: 0 }}>
-            {S.SKILLS.map((skill) => <SkillProgress key={skill} skill={skill} busy={busy} lesson={skill === 'spelling' ? lesson : null} sum={S.summarize({ student, attempts, skill, now })} onLevelUp={() => levelUp(skill)} />)}
+            {S.SKILLS.map((skill) => <SkillProgress key={skill} skill={skill} busy={busy} lesson={skill === 'spelling' ? lesson : null} book={skill === 'math' ? null : book} sum={S.summarize({ student, attempts, skill, now, book: book?.words })} onLevelUp={() => levelUp(skill)} />)}
           </div>
           <div style={{ ...window.COMIC_PANEL, padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 14, minHeight: 0 }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}><h2 style={{ fontWeight: 800, fontSize: 25 }}>Word collection</h2><span style={{ fontSize: 17 }}>{words.length} so far</span></div>

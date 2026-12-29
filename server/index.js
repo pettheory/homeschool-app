@@ -4,6 +4,7 @@
    browser, only whether each one is present. */
 import express from 'express';
 import dotenv from 'dotenv';
+import fs from 'node:fs';
 import path from 'node:path';
 import { writeCapture, listCaptures } from './capture-store.js';
 import { studentRoutes } from './student-routes.js';
@@ -150,6 +151,9 @@ app.get('/api/captures', (_req, res) => {
 
 // ── Student profiles and progress ────────────────────────────────────────────
 // Children's records: gitignored, never sent to any provider (docs/specs/student-profiles.md).
+// The words in the family's own school books: private, so only kept here (src/lib/books.js).
+const BOOKS = path.join(process.cwd(), '.data', 'books', 'books.txt');
+app.get('/api/books', (_req, res) => res.type('text/plain').send(fs.existsSync(BOOKS) ? fs.readFileSync(BOOKS, 'utf8') : ''));
 app.use('/api/students', studentRoutes(path.join(process.cwd(), '.data', 'students')));
 
 // ── Reading judge: a small, cheap model ──────────────────────────────────────

@@ -23,7 +23,7 @@ describe('student store', () => {
   });
   it('rejects bad input', () => {
     const s = studentStore(dir);
-    for (const bad of [{}, { name: ' ' }, { name: 'x'.repeat(25) }, { name: 'A', age: 200 }, { name: 'A', levels: { reading: 9 } }, { name: 'A', settings: { mode: 'chaos' } }, { name: 'A', settings: { theme: 'chaos' } }]) {
+    for (const bad of [{}, { name: ' ' }, { name: 'x'.repeat(25) }, { name: 'A', age: 200 }, { name: 'A', levels: { reading: 9 } }, { name: 'A', settings: { mode: 'chaos' } }, { name: 'A', settings: { theme: 'chaos' } }, { name: 'A', settings: { book: '../x' } }]) {
       expect(() => s.create(bad)).toThrow(BadInput);
     }
     const { id } = s.create({ name: 'A' });
@@ -87,8 +87,8 @@ describe('student store', () => {
     fs.writeFileSync(path.join(dir, id, 'profile.json'), JSON.stringify(old));
     const s = studentStore(dir), math = { ...old, levels: { ...old.levels, math: 4 }, wearing: [] };
     expect(s.list()).toEqual([math]);
-    expect(s.update(id, { settings: { length: 8 } })).toEqual({ ...math, settings: { ...old.settings, length: 8, theme: 'week' } });
-    expect(s.update(id, { settings: { theme: 'space' } }).settings).toEqual({ ...old.settings, length: 8, theme: 'space' }); // picking a theme changes nothing else
+    expect(s.update(id, { settings: { length: 8 } })).toEqual({ ...math, settings: { ...old.settings, length: 8, theme: 'week', book: '' } });
+    expect(s.update(id, { settings: { theme: 'space' } }).settings).toEqual({ ...old.settings, length: 8, theme: 'space', book: '' }); // picking a theme changes nothing else
   });
   it('has room for four, and removing one makes room again', () => {
     const s = studentStore(dir);

@@ -44,6 +44,8 @@ Browser voice tutor that helps a 9–10 yo practise **reading**, **spelling** an
 - `src/screens/comic-kit.jsx` — the look. See `docs/specs/comic-look.md`.
 - `src/lib/themes.js` + `src/screens/party.jsx` — themes (a new one each week, or the student's pick) and the celebration for
   a right answer (`window.THEMES`, `window.Party`). See `docs/specs/themes.md`.
+- `src/lib/books.js` — the words in the family's own school books (`window.BOOKS`), read from `.data/books/books.txt`. A book's list
+  **never** goes in this repo. See `docs/specs/school-books.md`.
 - `server/index.js` — `/api/config`, `/api/tts`, `/api/judge`, `/api/transcribe`, `/api/capture`,
   `/api/students`, `/api/live`. Reads keys from `.env`; **never** sends keys to the browser.
 - `server/family.js` + `src/lib/family.js` — opened from a child's page in FamilyOS, at `/learn/:kid/` on port 2420 (`window.Family`).

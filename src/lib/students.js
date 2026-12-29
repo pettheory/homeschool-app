@@ -31,7 +31,8 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
   // always something new), then new words at the child's level, then whatever is weakest.
   // `game` keeps to one of the math games; those have fewer questions, so a long round can
   // run on into the levels next door. `first`: new words to bring forward, from the theme.
-  function pickWords({ attempts, skill, level, count, now, exclude = [], game, first = [] }) {
+  // `book`: the words their school book is on, which come before any other new ones.
+  function pickWords({ attempts, skill, level, count, now, exclude = [], game, first = [], book = [] }) {
     const { levels, find } = bank(skill), fits = (w) => !game || w.game === game;
     const at = (n) => bank(skill).level(n).words.filter(fits);
     const states = wordStates(attempts, skill);
@@ -47,9 +48,10 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
     const weakest = (a, b) => states[a.word].box - states[b.word].box || states[a.word].dueAt - states[b.word].dueAt;
     const seen = Object.keys(states).map(find).filter((w) => w && fits(w));
     const due = seen.filter((w) => states[w.word].dueAt <= now).sort(weakest);
-    const fresh = at(level).filter((w) => !states[w.word]).sort((a, b) => first.includes(b.word) - first.includes(a.word));
+    const fromBook = book.filter((w) => !states[w.word]), fresh = at(level).filter((w) => !states[w.word]).sort((a, b) => first.includes(b.word) - first.includes(a.word));
 
     take(due, Math.ceil(count * 0.6));
+    take(fromBook, count);
     take(fresh, count);
     take(due, count);
     take(seen.filter((w) => states[w.word].dueAt > now).sort(weakest), count);
@@ -69,12 +71,12 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
   // (reading and spelling) or "all". In a mix, reading and spelling draw from their own levels
   // and never share a word: reading it first would give the spelling away. "lesson:double" is the
   // exercise that goes with that lesson.
-  function buildRound({ student, attempts, mode, length, now, first }) {
+  function buildRound({ student, attempts, mode, length, now, first, book }) {
     const maths = (count) => pickMath({ student, attempts, count, now }).map((data) => ({ data, mode: 'math' }));
     if (mode.startsWith('lesson:')) return window.LESSONS.practice({ id: mode.slice(7), attempts, now });
     if (mode === 'math') return maths(length);
     if (window.MATH.GAMES.some((g) => g.id === mode)) return pickWords({ attempts, skill: 'math', level: student.levels.math, count: length, now, game: mode }).map((data) => ({ data, mode: 'math' }));
-    const pick = (skill, count, exclude) => pickWords({ attempts, skill, level: student.levels[skill], count, now, exclude, first })
+    const pick = (skill, count, exclude) => pickWords({ attempts, skill, level: student.levels[skill], count, now, exclude, first, book })
       .map((data) => ({ data, mode: skill }));
     if (mode !== 'mixed' && mode !== 'all') return pick(mode, length);
     const n = mode === 'all' ? 3 : 2, share = (i) => Math.floor((length + n - 1 - i) / n);
@@ -84,7 +86,7 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
     return reading.flatMap((r, i) => [r, spelling[i], math[i]].filter(Boolean));
   }
 
-  function summarize({ student, attempts, skill, now }) {
+  function summarize({ student, attempts, skill, now, book = [] }) {
     const states = wordStates(attempts, skill);
     const level = student.levels[skill];
     const words = bank(skill).level(level).words;
@@ -97,6 +99,7 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
       level, total: words.length, learned,
       started: words.filter((w) => states[w.word]).length,
       learnedEver: Object.values(states).filter((s) => s.box >= LEARNED_BOX).length,
+      book: { total: book.length, learned: book.filter((w) => boxOf(w) >= LEARNED_BOX).length, started: book.filter((w) => states[w.word]).length },
       due: Object.values(states).filter((s) => s.dueAt <= now).length,
       attempts: mine.length,
       firstTry: recent.length ? Math.round((recent.filter(clean).length / recent.length) * 100) : null,

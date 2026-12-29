@@ -114,7 +114,11 @@ function progress({ attempts = [], done = [] }) {
     return { id: l.id, taken, practised: last('sort'), suggested: since.filter((a) => wrongWay(a, l)).length >= ENOUGH };
   });
 }
-const suggested = (record) => { const p = progress(record).find((x) => x.suggested); return p ? find(p.id) : null; };
+// Worth trying next: one their spelling needs, or else one that goes with their school book (`book`) and is new to them.
+const suggested = ({ book = [], ...record }) => {
+  const all = progress(record), p = all.find((x) => x.suggested) || all.find((x) => book.includes(x.id) && !x.taken);
+  return p ? find(p.id) : null;
+};
 // The lesson that would have helped most in the round just played, or null.
 function afterRound(results) {
   const count = (l) => results.filter((r) => r.skill === 'spelling' && (wrongWay(r, l) || (r.sort && r.misses > 0 && l.covers(r.word)))).length;
