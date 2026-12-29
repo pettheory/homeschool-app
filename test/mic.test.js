@@ -97,6 +97,12 @@ describe('spelling slowly on a TV', () => {
     ctl.stop(); rec.onnomatch({});
     expect(unclear).toHaveBeenCalledTimes(1);
   });
+  it('keeps going when several sounds in one session weren’t understood', () => {
+    const unclear = vi.fn(), heard = [], ctl = window.startRealMic((L) => heard.push(L), true, { onUnclear: unclear });
+    const say = (...said) => rec.onresult({ results: said.map((transcript) => Object.assign([{ transcript }], { isFinal: true })) });
+    rec.onstart(); say('k'); rec.onnomatch({}); say('k', 't'); rec.onnomatch({}); say('k', 't', 'c');
+    expect([heard, unclear.mock.calls.length, ctl.active, rec.start.mock.calls.length]).toEqual([['K', 'T', 'C'], 2, true, 1]);
+  });
   describe('when nobody is talking', () => {
     const silence = () => { rec.onstart(); rec.onerror({ error: 'no-speech' }); rec.onend(); };
     const letter = (transcript) => rec.onresult({ results: [Object.assign([{ transcript }], { isFinal: true })] });
