@@ -50,6 +50,13 @@ describe('building a round', () => {
     expect(words.filter((w) => missed.some((m) => m.word === w))).toHaveLength(3);
     expect(words.slice(0, 3).every((w) => missed.some((m) => m.word === w))).toBe(true);
   });
+  it('brings the theme’s words forward, but only new ones, after reviews and at the right level', () => {
+    const first = ['moon', 'snow', 'planet', 'fish'], missed = [at(0, 'duck', 'incorrect'), at(0, 'fish', 'incorrect')];
+    const words = round({ mode: 'spelling', length: 5, attempts: missed, now: T0 + DAY, first }).map((x) => x.data.word);
+    expect(words.slice(0, 4).sort()).toEqual(['duck', 'fish', 'moon', 'snow']);
+    expect(words).not.toContain('planet'); // that's two levels up
+    expect(words.slice(2, 4)).toEqual(['moon', 'snow']);
+  });
   it('never asks a child to spell a word they just read in the same round', () => {
     const same = { levels: { reading: 4, spelling: 4 } };
     for (let n = 3; n <= 12; n++) {
@@ -94,6 +101,13 @@ describe('progress summary', () => {
     const sum = (attempts) => S.summarize({ student, attempts, skill: 'spelling', now: T0 + 4 * DAY });
     expect(sum(solid(6)).readyForNext).toBe(false);
     expect(sum(solid(words.length)).readyForNext).toBe(true);
+  });
+  it('or once enough words are solid and nearly everything is right first time', () => {
+    const words = window.WORDS.level(2).words, solid = (n) => words.slice(0, n).flatMap((w) => [at(0, w.word), at(3, w.word)]);
+    const ready = (attempts) => S.summarize({ student, attempts, skill: 'spelling', now: T0 + 5 * DAY }).readyForNext, hard = words.slice(20, 26).map((w) => at(4, w.word, 'correct', { misses: 2 }));
+    expect(ready(solid(12))).toBe(false);
+    expect(ready(solid(20))).toBe(true);
+    expect(ready([...solid(20), ...hard])).toBe(false); // the new ones are still hard work
   });
   it('lists trouble words and forgets them once they are solid', () => {
     const miss = at(0, 'duck', 'incorrect');

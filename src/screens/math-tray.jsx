@@ -46,7 +46,7 @@ function TrayScreen({ word: q, config, hud, onResult }) {
       ...(m.won ? [] : [{ id: 'cuts', about: 'Tap an arrow to cut the tray into two easier pieces. Tap it again to join them.' }]),
       { id: 'answer', about: 'Your answer goes in these boxes.' },
       ...(m.phase === 'play' ? [{ id: 'numbers', about: 'Tap the numbers here, or say the answer out loud.' }] : []),
-      { id: 'done', about: m.won ? 'Tap Next for another one.' : 'Tap Done when it looks right to you. There’s no timer.' },
+      { id: 'done', about: m.won ? 'The next one comes by itself. Tap Next to go now.' : 'Tap Done when it looks right to you. There’s no timer.' },
       { id: 'hear', about: 'Tap here to hear the question again.', tour: false },
       ...window.headerParts(hud, false), ...(m.phase === 'ask' ? [{ id: 'choices' }] : []), ...(m.phase === 'play' && !m.live ? [{ id: 'mic' }] : []),
     ],
@@ -96,7 +96,7 @@ function TrayScreen({ word: q, config, hud, onResult }) {
             <div key={i} style={{ flex: 1, height: 58, border: `5px solid ${CK.ink}`, background: bg, display: 'grid', placeItems: 'center' }}><Sum size={q.a * n > 99 || n > 9 ? 23 : 25}>{name(n)} = {totals || m.won ? q.a * n : '?'}</Sum></div>
           ))}</div>
         ) : <div style={{ height: 58, border: `5px dashed ${CK.ink}`, display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 20 }}>{m.won ? q.done : 'Tap an arrow to cut'}</div>}
-        <HelpLinks m={m} hint={cut > 0 || m.missed} />
+        <HelpLinks m={m} hint={cut > 0} />
       </div>
       <NumberRow m={m} />
       <DoneButton m={m} ready={m.put.length > 0} />

@@ -54,7 +54,7 @@ function VoiceLabScreen({ onBack }) {
     const note = (r) => setResults((all) => ({ ...all, [v.id]: r })), began = performance.now();
     note({ loading: true });
     try {
-      const r = await fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice_id: v.id, model_id: model, speed }) });
+      const r = await fetch('api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice_id: v.id, model_id: model, speed }) });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `The server answered ${r.status}.`);
       const url = URL.createObjectURL(await r.blob()), a = new Audio(url);
       note({ ms: performance.now() - began });
@@ -77,7 +77,10 @@ function VoiceLabScreen({ onBack }) {
     window.ttsSay('Hi! I’m Bolt. Let’s read together!');
   }
 
-  window.usePage({ title: 'Bolt’s voice' });
+  window.usePage({
+    title: 'Bolt’s voice',
+    actions: { open_page: ({ page }) => { if (page !== 'round_choices') throw new Error('From here you can only go to round_choices.'); onBack(); } },
+  });
   const failed = Object.values(results).find((r) => r.err);
   return (
     <window.ComicPage style={{ padding: '26px 38px' }}>

@@ -54,7 +54,7 @@ function ShopScreen({ word: q, config, hud, onResult }) {
       { id: 'clue', about: `This costs ${M.money(q.price)}, and they gave you ${M.money(q.paid)}.` },
       { id: 'change', about: `Count up from the price. When this bar is full, you’re at ${M.money(q.paid)}. Tap a coin here to take it back.` },
       ...(m.won ? [] : [{ id: 'till', about: 'Tap money here to give it, or say it, like “two quarters”.' }]),
-      { id: 'done', about: m.won ? 'Tap Next for another one.' : 'Tap Done when the change is right. There’s no timer.' },
+      { id: 'done', about: m.won ? 'The next one comes by itself. Tap Next to go now.' : 'Tap Done when the change is right. There’s no timer.' },
       { id: 'hear', about: 'Tap here to hear the question again.', tour: false },
       ...window.headerParts(hud, false), ...(m.phase === 'play' && !m.live ? [{ id: 'mic' }] : []),
     ],
@@ -100,7 +100,7 @@ function ShopScreen({ word: q, config, hud, onResult }) {
           </Part>
         </div>
       )}
-      <DoneButton m={m} ready={given.length > 0} />
+      <DoneButton m={m} ready={given.length > 0} full={total === q.answer} />
       {!config.student && <window.SideTests buttons={m.phase !== 'play' ? [] : [
         ['Gives it right', () => { m.facts.current.demo = true; setGiven(M.countUp(q)); setTimeout(() => m.now.current.check(), 700); }],
         ['Gives too much', () => { m.facts.current.demo = true; setGiven([...M.countUp(q), till[till.length - 1]]); setTimeout(() => m.now.current.check(), 700); }],

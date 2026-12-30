@@ -26,7 +26,10 @@ parts of the page and press its buttons. It starts on Gemini; a switch changes t
 - Bolt may explain spelling, give the hint, or show the answer. All of these mark the word as
   helped, including Bolt spelling it out unasked (`spelledOut` in `src/lib/live.js`).
 - Buttons and tools call the same functions. A new button on a guest page needs a tool
-  (`test/page-tools.test.js` checks).
+  (`test/page-tools.test.js` checks). That covers the round choices, every game, the results, the word
+  cards, the page's own voice, and opening Bolt's voice, AI costs or Who's playing. On Bolt's voice and
+  AI costs, which are for grown-ups, Bolt can only go back. The mic button has no tool: the conversation
+  is the mic.
 - Keys stay on the server. The browser can't choose the prompt, tools or model.
 - A conversation ends after 10 minutes, after 2 minutes of nobody speaking, on leaving the guest
   area, or by saying goodbye. Nothing new starts once the day's estimated AI cost reaches
@@ -40,8 +43,9 @@ only (owner's decision, 2026-12-23), so the switch goes back to Gemini on every 
 Grown-ups testing, in guest rounds only. Checked 2026-12-23:
 - **Google** bars the Gemini API from apps directed at, or likely to be used by, under-18s.
 - **OpenAI** wants a parent's consent and zero data retention before under-13s' personal data.
-- **ElevenLabs** bars under-18 apps without its written approval. It is no longer Bolt's normal voice: Gemini is, by the
-  owner's decision, with a grown-up present the whole time.
+- **ElevenLabs** bars "apps, products, or experiences" for under-18s without its written approval (checked again
+  2026-12-29; it makes no exception for sound recorded ahead of time). It is no longer Bolt's normal voice: Gemini is, by the
+  owner's decision, with a grown-up present the whole time. Recording lessons with it is built and off (`LESSON_VOICE`).
 
 Opening this to students is the owner's decision, and needs those settled first.
 

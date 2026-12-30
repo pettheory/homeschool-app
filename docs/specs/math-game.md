@@ -26,6 +26,8 @@ review and records as reading and spelling. All three concepts are built (owner'
   one of a pair is heard and the other is the answer, Bolt asks "Which did you mean?" (as with B and P).
   Any other number is written down as heard, and nothing is checked until Done.
 - Every answer can be spoken, tapped or typed. No timer.
+- After a right answer, in every game, the next question comes by itself after 5 seconds. Next goes there at once.
+  It waits for Bolt to finish his line and for an open card or the tour, and starts again when anything is pressed.
 - A wrong answer shows where to look, not the answer. "Hint", "Show me" and "Skip it" appear only after a miss.
 - Math has its own level, 1 to 6, set by a grown-up. Levels are suggested, never changed by themselves.
   A student made before math starts at the level a new student of that age would get.
@@ -35,8 +37,8 @@ review and records as reading and spelling. All three concepts are built (owner'
 
 ## How a question is saved
 Its key says it all: `6x15`, `47+28`, `52-17`, `5.00-3.35` (paid, then price). Any well-formed key can be
-read back, so a question can leave the list without spoiling old records. Each level has 8 trays, 8 frog
-jumps and 6 shop questions. A long round of one game runs on into the levels next door.
+read back, so a question can leave the list without spoiling old records. Each level has 10 to 20 trays,
+24 frog jumps and 16 shop questions, easier ones first. A long round of one game runs on into the levels next door.
 
 ## Scope
 - **In:** the three games, their levels and questions, guest rounds, review, stars, records, and the tools

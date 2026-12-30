@@ -3,6 +3,7 @@
    (eleven_…). When a company's voice fails, Kokoro takes over; when that fails too, the
    browser's own voice does (src/lib/voice.js). Only the page's own lines come through here:
    never a student's name, and nothing a student said. */
+import { exact, plain, toKokoro, toIPA } from '../src/lib/exact-sounds.js';
 
 export function voiceSettings(env = process.env) {
   const eleven = { provider: 'elevenlabs', model: env.ELEVENLABS_MODEL || 'eleven_v3', voice: env.ELEVENLABS_VOICE_ID || 'cgSgspJ2msm6clMCkdW9', ready: !!env.ELEVENLABS_API_KEY };
@@ -11,16 +12,19 @@ export function voiceSettings(env = process.env) {
   const url = (env.LOCAL_VOICE_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
   const local = { provider: 'local', model: 'kokoro', voice: env.LOCAL_VOICE || 'af_heart', ready: url !== 'off' };
   const all = { gemini, local, elevenlabs: eleven };
-  return { ...all, url, chosen: all[env.BOLT_VOICE] || gemini };
+  // A voice of its own for what teaches (lessons, word parts, hints), recorded ahead of time. None unless asked for.
+  const lesson = all[env.LESSON_VOICE] && { ...all[env.LESSON_VOICE], ...(env.LESSON_VOICE === 'elevenlabs' && { model: env.LESSON_VOICE_MODEL || 'eleven_v4' }) };
+  return { ...all, url, chosen: all[env.BOLT_VOICE] || gemini, ...(lesson && { lesson }) };
 }
 
-// Screens write pauses as `<break time="0.6s" />`. Each model has its own way to say that.
+// Screens write pauses as `<break time="0.6s" />`, and exact sounds as in exact-sounds.js. Each model has its own
+// way to say those. One that can't be told a sound reads the word it is written as.
 export function markup(text, model) {
   const pause = (short, mid, long) => String(text).replace(/\s*<break(?:\s+time="([\d.]+)s?")?\s*\/>\s*/gi, (_, s = '0.7') => (s >= 1 ? long : s >= 0.7 ? mid : short));
-  if (model.startsWith('gemini')) return pause(' <short pause> ', ' <long pause> ', ' <long pause> ');
-  if (model.startsWith('eleven_v3')) return pause(' [short pause] ', ' [pause] ', ' [long pause] ');
-  if (model === 'kokoro') return String(text).replace(/\s*<break(?:\s+time="([\d.]+)s?")?\s*\/>\s*/gi, (_, s = '0.7') => ` [pause:${s}s] `);
-  return String(text);
+  if (model.startsWith('gemini')) return plain(pause(' <short pause> ', ' <long pause> ', ' <long pause> '));
+  if (/^eleven_v[34]/.test(model)) { const said = pause(' [short pause] ', ' [pause] ', ' [long pause] '); return model.startsWith('eleven_v4') ? toIPA(said) : plain(said); }
+  if (model === 'kokoro') return toKokoro(text).replace(/\s*<break(?:\s+time="([\d.]+)s?")?\s*\/>\s*/gi, (_, s = '0.7') => ` [pause:${s}s] `);
+  return plain(text);
 }
 
 // Gemini has no speed setting, so pace is part of the direction. It goes in `style`, never in
@@ -33,7 +37,7 @@ const friendly = (reason) => (/billing|free tier/i.test(reason) ? 'Google needs 
 // Speaks a line for the game: the chosen voice, or Kokoro if that one fails. `problem` says
 // why it had to. A voice that just failed is left alone for a minute, so every line of a round
 // doesn't wait for it to fail again.
-const REST = 60000;
+const REST = 60000, REFUSED = 600000; // a refusal (no billing, a bad key) needs a person, so it is tried less often
 const failed = new Map(); // model → { until, message }
 export async function speakOrLocal(ask, env = process.env, fetcher = fetch, now = Date.now, say = speak) {
   const { chosen, local } = voiceSettings(env), model = ask.model_id || chosen.model;
@@ -45,7 +49,7 @@ export async function speakOrLocal(ask, env = process.env, fetcher = fetch, now 
       failed.delete(model);
       return said;
     } catch (e) {
-      last = { until: now() + REST, message: e.message, status: e.status };
+      last = { until: now() + ([401, 402, 403].includes(e.status) ? REFUSED : REST), message: e.message, status: e.status };
       failed.set(model, last);
     }
   }
@@ -57,18 +61,33 @@ export async function speakOrLocal(ask, env = process.env, fetcher = fetch, now 
   }
 }
 
-// Keeps the last lines spoken, in memory only, so one that comes round again starts at once and
-// isn't paid for twice (`again` marks those). A line still being made is shared, not made twice.
-export function remember(say, keep = 200) {
+// Which model is being left alone just now, after it failed.
+export const resting = (model, now = Date.now) => now() < (failed.get(model)?.until ?? 0);
+
+// What makes two lines the same sound.
+export function lineKey(ask, env = process.env) {
+  const { chosen, gemini, local, elevenlabs } = voiceSettings(env), model = ask.model_id || chosen.model;
+  const mine = model.startsWith('gemini') ? gemini : model === local.model ? local : elevenlabs;
+  return JSON.stringify([model, ask.voice_id || mine.voice, ask.speed, ask.voice_settings, exact(ask.text)]);
+}
+// A recorded line is the same line whichever voice would have said it.
+export const recordingKey = ({ text, speed }) => JSON.stringify([speed ?? null, exact(text)]);
+
+// Keeps lines that were spoken, so one that comes round again starts at once and isn't paid for
+// twice (`again` marks those): the last ones in memory, and all of them in `store` (voice-store.js)
+// if there is one. A line still being made is shared, not made twice.
+export function remember(say, keep = 200, store = null) {
   const lines = new Map(); // oldest first
   return async (ask, env, ...rest) => {
-    const key = JSON.stringify([ask.model_id || voiceSettings(env).chosen.model, ask.voice_id, ask.speed, ask.voice_settings, ask.text]);
+    const key = lineKey(ask, env);
     const had = lines.get(key);
     if (had) { lines.delete(key); lines.set(key, had); return { ...await had, again: true }; }
+    const kept = store?.get(key);
+    if (kept) { lines.set(key, Promise.resolve(kept)); if (lines.size > keep) lines.delete(lines.keys().next().value); return { ...kept, again: true }; }
     const made = say(ask, env, ...rest);
     lines.set(key, made);
     if (lines.size > keep) lines.delete(lines.keys().next().value);
-    try { return await made; } catch (e) { lines.delete(key); throw e; }
+    try { const said = await made; store?.set(key, said); return said; } catch (e) { lines.delete(key); throw e; }
   };
 }
 
@@ -77,7 +96,7 @@ export async function speak({ text, model_id, voice_id, speed, voice_settings },
   const settings = voiceSettings(env);
   const model = model_id || settings.chosen.model;
   const mine = model.startsWith('gemini') ? settings.gemini : model === settings.local.model ? settings.local : settings.elevenlabs;
-  const voice = voice_id || mine.voice, say = markup(text, model);
+  const voice = voice_id || mine.voice, say = markup(exact(text), model);
   const fail = (status, message) => Object.assign(new Error(message), { status });
   if (!mine.ready) throw fail(400, mine.provider === 'local' ? 'The voice on this computer is turned off in .env.' : `There is no ${mine.provider === 'gemini' ? 'Gemini' : 'ElevenLabs'} key in .env.`);
   const send = (url, headers, body) => fetcher(url, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(wait) }).catch((e) => { throw fail(504, e.name === 'TimeoutError' ? `${NAMES[mine.provider]} took too long to answer.` : `${NAMES[mine.provider]} couldn’t be reached.`); });
@@ -105,8 +124,8 @@ export async function speak({ text, model_id, voice_id, speed, voice_settings },
     return { audio: Buffer.from(sound.data, 'base64'), type: sound.mime_type || 'audio/wav', model, voice, text: say, usage: data.usage || null };
   }
 
-  // eleven_v3 gets a small settings object: it rejects some of the older fields.
-  const how = { stability: 0.5, ...(model.startsWith('eleven_v3') ? {} : { similarity_boost: 0.8, style: 0, use_speaker_boost: true }), ...voice_settings };
+  // eleven_v3 and v4 get a small settings object: v3 rejects some of the older fields.
+  const how = { stability: 0.5, ...(/^eleven_v[34]/.test(model) ? {} : { similarity_boost: 0.8, style: 0, use_speaker_boost: true }), ...voice_settings };
   if (speed != null) how.speed = Math.max(0.7, Math.min(1.2, speed));
   const r = await send(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}`, { 'xi-api-key': env.ELEVENLABS_API_KEY }, { text: say, model_id: model, voice_settings: how });
   if (!r.ok) {

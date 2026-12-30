@@ -17,6 +17,10 @@ Browser voice tutor that helps a 9–10 yo practise **reading**, **spelling** an
 - `src/lib/voice.js` + `server/voice.js` — Bolt's voice (`window.VoiceEngine` → `/api/tts`): Gemini by
   default; Kokoro on this computer when that fails or by choice; then the browser's voice. Per-browser pick
   (the Voice Lab). Never falls back from one company to another.
+- `src/lib/lines.js` + `server/voice-store.js` — what Bolt says most, made while nobody is playing and kept in `.cache/voice`
+  (safe to delete), so it starts at once. A new fixed line belongs in `lines.js`.
+- `src/lib/word-sounds.js` — each word's tricky letters, and its parts written the way Bolt should say them, for reading clues and
+  spelling. A new word needs a line there, and a new part its sound in `exact-sounds.js`, so no voice has to guess.
 - `src/lib/judge.js` — reading judge (`window.Judge`), guest rounds only: Gemini via `/api/judge`,
   reconciled with PHON (more-forgiving wins; **PHON stays the authority + fallback**).
 - `src/lib/page-tools.js` — everything Bolt can do on a page (`window.PageTools`): the one tool list
@@ -25,13 +29,28 @@ Browser voice tutor that helps a 9–10 yo practise **reading**, **spelling** an
   rounds only. `live-cost.js` holds the price list. See `docs/specs/live-helper.md`.
 - `src/lib/play-time.js` + `records.js` — practice time and each student's day-by-day record. See
   `docs/specs/learning-records.md`.
+- `src/lib/lessons.js` — short spelling lessons, the exercise that goes with each, and when to point back at one (`window.LESSONS`).
+  What they say is in `lesson-text.js`.
+  Screens: `lesson.jsx`, `sort.jsx`. See `docs/specs/spelling-lessons.md`.
+- `src/lib/ears.js` — the page's own microphone (`window.Ears`): records from the tap and hands the sound to
+  the recognizer (`startRealMic` in `index.html`), so no letter is lost while it opens or restarts.
+- `src/lib/home-ears.js` + `server/hear.js` + `hearing/` — spelling heard by the home computer instead of the device
+  (`window.HomeEars`), being compared with the TV’s recognizer. See `docs/specs/home-ears.md`.
+- `src/lib/remote.js` — playing on a TV: where the remote's selection goes, and Back (`window.useRemote`,
+  `useBack`). See `docs/specs/tv-remote.md`.
 - `src/lib/math.js` — the math questions, their answers and how spoken numbers are heard (`window.MATH`).
   The games are `src/screens/math-*.jsx`. See `docs/specs/math-game.md`.
 - `src/lib/students.js` — levels and building rounds. `stars.js` (review schedule, stars) and `shop-items.js`
   (prices) are shared with the server. See `docs/specs/star-shop.md`. `word-art.js` — the drawings.
 - `src/screens/comic-kit.jsx` — the look. See `docs/specs/comic-look.md`.
+- `src/lib/themes.js` + `src/screens/party.jsx` — themes (a new one each week, or the student's pick) and the celebration for
+  a right answer (`window.THEMES`, `window.Party`). See `docs/specs/themes.md`.
+- `src/lib/books.js` — the words in the family's own school books (`window.BOOKS`), read from `.data/books/books.txt`. A book's list
+  **never** goes in this repo. See `docs/specs/school-books.md`.
 - `server/index.js` — `/api/config`, `/api/tts`, `/api/judge`, `/api/transcribe`, `/api/capture`,
   `/api/students`, `/api/live`. Reads keys from `.env`; **never** sends keys to the browser.
+- `server/family.js` + `src/lib/family.js` — opened from a child's page in FamilyOS, at `/learn/:kid/` on port 2420 (`window.Family`).
+  It serves `dist/`, so `npm run build` is what updates the TV. API addresses in `src/` are relative. See `docs/specs/familyos.md`.
 - `service.json` — the FamilyOS integration: how its home server runs Word Lab and which folders it backs
   up. Keep it true.
 - Config/keys in `.env` (gitignored; template `.env.example`).

@@ -52,7 +52,7 @@ function Billed({ rows, onSaved }) {
   const save = async (e) => {
     e.preventDefault(); setError('');
     try {
-      const r = await fetch('/api/live/billed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, usd: Number(form.usd) }) });
+      const r = await fetch('api/live/billed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, usd: Number(form.usd) }) });
       if (!r.ok) throw new Error((await r.json()).error);
       setForm({ ...form, usd: '' }); onSaved();
     } catch (err) { setError(err.message); }
@@ -74,9 +74,12 @@ function CostsScreen({ onBack }) {
   const { CK, Btn, PageHead, Notice } = window;
   const [data, setData] = React.useState(null);
   const [error, setError] = React.useState('');
-  const load = () => fetch('/api/live/report').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`The server answered ${r.status}`)))).then(setData, (e) => setError(`Couldn’t load the log. ${e.message}`));
+  const load = () => fetch('api/live/report').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`The server answered ${r.status}`)))).then(setData, (e) => setError(`Couldn’t load the log. ${e.message}`));
   React.useEffect(() => { load(); return window.Live.subscribe(() => { if (!window.Live.on) load(); }); }, []);
-  window.usePage({ title: 'AI costs' });
+  window.usePage({
+    title: 'AI costs',
+    actions: { open_page: ({ page }) => { if (page !== 'round_choices') throw new Error('From here you can only go to round_choices.'); onBack(); } },
+  });
   const panel = { ...window.COMIC_PANEL, padding: '18px 22px' };
   const h2 = { fontWeight: 800, fontSize: 22, marginBottom: 10 };
   return (
@@ -102,7 +105,7 @@ function CostsScreen({ onBack }) {
             <section><h2 style={h2}>Other AI use</h2>
               {data.services.length ? data.services.map((s) => <p key={s.service + s.model} style={{ fontSize: 16, lineHeight: 1.6 }}><b>{s.service === 'voice' ? 'Bolt’s voice' : 'Reading judge'}</b> ({s.model}): {s.calls} {s.calls === 1 ? 'time' : 'times'}, {s.unpriced === s.calls ? 'price not known' : `about ${window.usd(s.usd)}`}</p>) : <p style={{ fontSize: 17 }}>None yet.</p>}</section>
             <section><h2 style={h2}>Check against the bill</h2><Billed rows={data.billed} onSaved={load} /></section>
-            <section><h2 style={h2}>Download</h2><p style={{ fontSize: 16, lineHeight: 1.8 }}>{[['sessions', 'Conversations'], ['turns', 'Answers'], ['tools', 'Page actions'], ['usage', 'Raw usage'], ['calls', 'Other AI use']].map(([t, label]) => <a key={t} href={`/api/live/export/${t}.csv`} download style={{ color: CK.ink, fontWeight: 700, marginRight: 18 }}>{label}</a>)}</p></section>
+            <section><h2 style={h2}>Download</h2><p style={{ fontSize: 16, lineHeight: 1.8 }}>{[['sessions', 'Conversations'], ['turns', 'Answers'], ['tools', 'Page actions'], ['usage', 'Raw usage'], ['calls', 'Other AI use']].map(([t, label]) => <a key={t} href={`api/live/export/${t}.csv`} download style={{ color: CK.ink, fontWeight: 700, marginRight: 18 }}>{label}</a>)}</p></section>
           </div>
         </div>
       )}

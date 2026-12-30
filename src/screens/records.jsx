@@ -18,7 +18,7 @@ function RecordsScreen({ student, onBack }) {
   const [error, setError] = React.useState('');
   const [range, setRange] = React.useState('month');
   React.useEffect(() => {
-    Promise.all([S.api.attempts(student.id), S.api.time(student.id)]).then(([attempts, time]) => setData({ attempts, time }), (e) => setError(`Couldn’t load the record. ${e.message}`));
+    Promise.all([S.api.attempts(student.id), S.api.time(student.id), S.api.lessons(student.id)]).then(([attempts, time, lessons]) => setData({ attempts, time, lessons }), (e) => setError(`Couldn’t load the record. ${e.message}`));
   }, [student.id]);
   window.usePage({ title: 'records' }); // no name here: this title can reach an AI
 
@@ -59,7 +59,7 @@ function RecordsScreen({ student, onBack }) {
                   <tr key={r.day}>
                     <th scope="row" style={{ ...td, textAlign: 'left', fontWeight: 700, whiteSpace: 'nowrap' }}>{longDay(r.day)}</th>
                     <td style={{ ...td, fontWeight: 700, whiteSpace: 'nowrap' }}>{R.spell(r.seconds.reading + r.seconds.spelling + r.seconds.math)}</td>
-                    <td style={td}>{part('reading')}</td><td style={td}>{part('spelling')}</td><td style={td}>{part('math')}</td>
+                    <td style={td}>{part('reading')}</td><td style={td}>{part('spelling')}{(r.lessons.length > 0 || r.sorted > 0) && <span style={{ display: 'block', fontSize: 15, color: CK.soft }}>{[r.lessons.length && `Lesson: ${r.lessons.join(', ')}`, r.sorted && `${count(r.sorted, 'word')} sorted`].filter(Boolean).join('. ')}</span>}</td><td style={td}>{part('math')}</td>
                     <td style={td}>{n ? `${r.firstTry} of ${n}` : '–'}</td>
                     <td style={{ ...td, fontFamily: CK.letters }}>{r.learned.map((l) => S.label(l.skill, l.word)).join(', ') || '–'}</td>
                   </tr>
@@ -68,7 +68,7 @@ function RecordsScreen({ student, onBack }) {
             </table>
           ) : <p style={{ fontSize: 19, padding: '20px 22px' }}>{all.length ? 'Nothing in this stretch. Try a longer one.' : 'Nothing yet. Play a round and it will show up here.'}</p>}
         </div>
-        <p style={{ fontSize: 16, lineHeight: 1.4, marginTop: 12 }}>Time counts only while a round is on screen and something is happening. It stops after a quiet minute.</p>
+        <p style={{ fontSize: 16, lineHeight: 1.4, marginTop: 12 }}>Time counts only while a round or a lesson is on screen and something is happening. It stops after a quiet minute.</p>
       </>)}
     </window.ComicPage>
   );

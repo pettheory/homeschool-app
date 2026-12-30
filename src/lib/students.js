@@ -4,6 +4,7 @@
 import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent } from './stars.js';
 
 (function () {
+  const ENOUGH = 20, SURE = 90; // words or questions known well, and % right first time lately, that show a level is easy
   const SKILLS = ['reading', 'spelling', 'math'];
   // Where a skill's questions come from. Both have levels, level(n).words and find(key).
   const bank = (skill) => (skill === 'math' ? window.MATH : window.WORDS);
@@ -30,8 +31,9 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
   // Choose `count` words for one skill: due reviews (weakest first, up to 60% so there is
   // always something new), then new words at the child's level, then whatever is weakest.
   // `game` keeps to one of the math games; those have fewer questions, so a long round can
-  // run on into the levels next door.
-  function pickWords({ attempts, skill, level, count, now, exclude = [], game }) {
+  // run on into the levels next door. `first`: new words to bring forward, from the theme.
+  // `book`: the words their school book is on, which come before any other new ones.
+  function pickWords({ attempts, skill, level, count, now, exclude = [], game, first = [], book = [] }) {
     const { levels, find } = bank(skill), fits = (w) => !game || w.game === game;
     const at = (n) => bank(skill).level(n).words.filter(fits);
     const states = wordStates(attempts, skill);
@@ -47,9 +49,10 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
     const weakest = (a, b) => states[a.word].box - states[b.word].box || states[a.word].dueAt - states[b.word].dueAt;
     const seen = Object.keys(states).map(find).filter((w) => w && fits(w));
     const due = seen.filter((w) => states[w.word].dueAt <= now).sort(weakest);
-    const fresh = at(level).filter((w) => !states[w.word]);
+    const fromBook = book.filter((w) => !states[w.word]), fresh = at(level).filter((w) => !states[w.word]).sort((a, b) => first.includes(b.word) - first.includes(a.word));
 
     take(due, Math.ceil(count * 0.6));
+    take(fromBook, count);
     take(fresh, count);
     take(due, count);
     take(seen.filter((w) => states[w.word].dueAt > now).sort(weakest), count);
@@ -67,12 +70,14 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
 
   // The questions for a round. `mode` is a skill, one math game (tray, frog, shop), "mixed"
   // (reading and spelling) or "all". In a mix, reading and spelling draw from their own levels
-  // and never share a word: reading it first would give the spelling away.
-  function buildRound({ student, attempts, mode, length, now }) {
+  // and never share a word: reading it first would give the spelling away. "lesson:double" is the
+  // exercise that goes with that lesson.
+  function buildRound({ student, attempts, mode, length, now, first, book }) {
     const maths = (count) => pickMath({ student, attempts, count, now }).map((data) => ({ data, mode: 'math' }));
+    if (mode.startsWith('lesson:')) return window.LESSONS.practice({ id: mode.slice(7), attempts, now });
     if (mode === 'math') return maths(length);
     if (window.MATH.GAMES.some((g) => g.id === mode)) return pickWords({ attempts, skill: 'math', level: student.levels.math, count: length, now, game: mode }).map((data) => ({ data, mode: 'math' }));
-    const pick = (skill, count, exclude) => pickWords({ attempts, skill, level: student.levels[skill], count, now, exclude })
+    const pick = (skill, count, exclude) => pickWords({ attempts, skill, level: student.levels[skill], count, now, exclude, first, book })
       .map((data) => ({ data, mode: skill }));
     if (mode !== 'mixed' && mode !== 'all') return pick(mode, length);
     const n = mode === 'all' ? 3 : 2, share = (i) => Math.floor((length + n - 1 - i) / n);
@@ -82,7 +87,7 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
     return reading.flatMap((r, i) => [r, spelling[i], math[i]].filter(Boolean));
   }
 
-  function summarize({ student, attempts, skill, now }) {
+  function summarize({ student, attempts, skill, now, book = [] }) {
     const states = wordStates(attempts, skill);
     const level = student.levels[skill];
     const words = bank(skill).level(level).words;
@@ -90,22 +95,24 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
     const learned = words.filter((w) => boxOf(w) >= LEARNED_BOX).length;
     const strong = words.filter((w) => boxOf(w) >= 3).length;
     const mine = attempts.filter((a) => a.skill === skill);
-    const recent = mine.slice(-20);
+    const recent = mine.slice(-20), firstTry = recent.length ? Math.round((recent.filter(clean).length / recent.length) * 100) : null;
     return {
       level, total: words.length, learned,
       started: words.filter((w) => states[w.word]).length,
       learnedEver: Object.values(states).filter((s) => s.box >= LEARNED_BOX).length,
+      book: { total: book.length, learned: book.filter((w) => boxOf(w) >= LEARNED_BOX).length, started: book.filter((w) => states[w.word]).length },
       due: Object.values(states).filter((s) => s.dueAt <= now).length,
       attempts: mine.length,
-      firstTry: recent.length ? Math.round((recent.filter(clean).length / recent.length) * 100) : null,
+      firstTry,
       trouble: Object.entries(states).filter(([, s]) => s.trouble > 0 && s.box < 3)
         .sort(([, a], [, b]) => b.trouble - a.trouble).slice(0, 8).map(([word, s]) => ({ word, ...s })),
-      readyForNext: level < bank(skill).levels.length && strong >= Math.ceil(words.length * 0.8),
+      // Nearly all of the level, or enough of it when nearly everything lately was right first time.
+      readyForNext: level < bank(skill).levels.length && (strong >= Math.ceil(words.length * 0.8) || (strong >= ENOUGH && firstTry >= SURE)),
     };
   }
 
   async function call(path, method = 'GET', body, more) {
-    const r = await fetch(`/api/students${path}`, {
+    const r = await fetch(`api/students${path}`, {
       method,
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined,
@@ -128,6 +135,8 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
       record: (id, a) => call(`/${id}/attempts`, 'POST', a).then((d) => d.attempt),
       purchases: (id) => call(`/${id}/purchases`).then((d) => d.purchases),
       buy: (id, item) => call(`/${id}/purchases`, 'POST', { item }), // { purchase, student }
+      lessons: (id) => call(`/${id}/lessons`).then((d) => d.lessons),
+      addLesson: (id, l) => call(`/${id}/lessons`, 'POST', l).then((d) => d.lesson),
       time: (id) => call(`/${id}/time`).then((d) => d.time),
       addTime: (id, t) => call(`/${id}/time`, 'POST', t, { keepalive: true }), // still sent if the page is closing
     },

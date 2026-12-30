@@ -8,7 +8,7 @@ const all = W.levels.flatMap((l) => l.words);
 describe('leveled words', () => {
   it('has six levels with enough words for several rounds', () => {
     expect(W.levels.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6]);
-    for (const l of W.levels) expect(l.words.length).toBeGreaterThanOrEqual(12);
+    for (const l of W.levels) expect(l.words.length).toBeGreaterThanOrEqual(50);
   });
   it('never repeats a word', () => {
     expect(new Set(all.map((w) => w.word)).size).toBe(all.length);
@@ -39,7 +39,7 @@ describe('leveled words', () => {
   });
   it('every drawing belongs to a word, and the picture list is exactly the drawn words', () => {
     expect(W.list('pictures').words.map((w) => w.word)).toEqual(window.WordArt.words);
-    expect(window.WordArt.words).toHaveLength(20);
+    expect(window.WordArt.words).toHaveLength(22);
     for (const w of window.WordArt.words) { expect(W.find(w)).toBeTruthy(); expect(window.WordArt.svg(w)).toMatch(/^</); expect(window.WordArt.svg(w)).not.toContain('<text'); }
   });
 });

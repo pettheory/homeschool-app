@@ -23,6 +23,7 @@ if (!document.getElementById('ck-css')) {
     .ck-btn:disabled{opacity:.35}
     .ck-link{border:0;background:transparent;font-weight:700;text-decoration:underline;text-underline-offset:4px;padding:10px 12px;line-height:1.1}
     .ck button:focus-visible,.ck input:focus-visible,.ck select:focus-visible,.ck a:focus-visible{outline:5px solid ${CK.blue};outline-offset:3px}
+    .remote .ck button:focus{outline:9px solid ${CK.blue};outline-offset:4px}
     .ck h1,.ck h2,.ck p{margin:0}
     @keyframes ckPop{0%{transform:scale(.4)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
     @keyframes ckNod{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
@@ -31,6 +32,12 @@ if (!document.getElementById('ck-css')) {
   `;
   document.head.appendChild(s);
 }
+
+// How the pages look now (lib/themes.js). App provides the player's; grown-ups' pages stay plain.
+const Theme = React.createContext(window.THEMES.for('comic'));
+const useTheme = () => React.useContext(Theme);
+// The colours behind words, for anything that isn't a drawing's own scene.
+const useBackdrop = () => useTheme().scene || SCENES.sky;
 
 // ── Bolt. moods: happy | cheer | listen ─────────────────────────────────────
 const star = (cx, cy, R, r) => Array.from({ length: 10 }, (_, i) => {
@@ -71,19 +78,22 @@ function StarIcon({ size = 30 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: 'none', overflow: 'visible' }}><polygon points={star(12, 12.5, 11, 5.2)} fill={CK.yellow} stroke={CK.ink} strokeWidth="2.4" strokeLinejoin="round" /></svg>;
 }
 
-// ── Controls. `tool` names the PageTools tool that does the same thing. ──────
-function Btn({ children, bg = CK.paper, fg = CK.ink, h = 64, size = 22, pad = 26, tool, style, type = 'button', ...rest }) {
-  return <button type={type} className="ck-btn" data-tool={tool} {...rest} style={{ height: h, minWidth: h, padding: `0 ${pad}px`, background: bg, color: fg, fontSize: size, ...style }}>{children}</button>;
+// ── Controls. `tool` names the PageTools tool that does the same thing. `main`: the one to press
+// next, in the theme's colour. ────────────────────────────────────────────────
+function Btn({ children, main, bg = CK.paper, fg = CK.ink, h = 64, size = 22, pad = 26, tool, style, type = 'button', ...rest }) {
+  const theme = useTheme();
+  return <button type={type} className="ck-btn" data-tool={tool} {...rest} style={{ height: h, minWidth: h, padding: `0 ${pad}px`, background: main ? theme.main : bg, color: main ? '#fff' : fg, fontSize: size, ...style }}>{children}</button>;
 }
 function LinkBtn({ children, tool, size = 19, style, ...rest }) {
   return <button type="button" className="ck-link" data-tool={tool} {...rest} style={{ fontSize: size, ...style }}>{children}</button>;
 }
-function Segmented({ options, value, onChange, tool, label, size = 18, h = 52, disabled }) {
+// `fill`: right across the page, so a remote's Up finds it from anywhere below.
+function Segmented({ options, value, onChange, tool, label, size = 18, h = 52, disabled, fill }) {
   return (
-    <div role="group" aria-label={label} style={{ display: 'inline-flex', border: `5px solid ${CK.ink}` }}>
+    <div role="group" aria-label={label} style={{ display: fill ? 'flex' : 'inline-flex', border: `5px solid ${CK.ink}` }}>
       {options.map((o, i) => (
         <button type="button" key={o.value} data-tool={tool} aria-pressed={value === o.value} disabled={disabled} onClick={() => onChange(o.value)}
-          style={{ height: h, padding: '0 18px', border: 0, borderLeft: i ? `5px solid ${CK.ink}` : 0, background: value === o.value ? CK.yellow : CK.paper, fontWeight: 700, fontSize: size, whiteSpace: 'nowrap' }}>{o.label}</button>
+          style={{ flex: fill ? 1 : undefined, height: h, padding: '0 18px', border: 0, borderLeft: i ? `5px solid ${CK.ink}` : 0, background: value === o.value ? CK.yellow : CK.paper, fontWeight: 700, fontSize: size, whiteSpace: 'nowrap' }}>{o.label}</button>
       ))}
     </div>
   );
@@ -151,7 +161,8 @@ function Art({ word, size }) {
 }
 // The big picture: the drawing in its scene, filling its box.
 function Scene({ word, size = 300, children }) {
-  const kind = window.WordArt.scene(word.word), { bg, dot } = SCENES[kind];
+  const theme = useTheme(), kind = window.WordArt.scene(word.word), own = ['night', 'splash', 'sea'].includes(kind);
+  const { bg, dot } = (!own && theme.scene) || SCENES[kind];
   return (
     <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: bg }}>
       <Dots color={dot} />
@@ -261,7 +272,10 @@ function Spotlight() {
   );
 }
 
-function ComicPage({ children, style }) { return <div className="ck" style={style}>{children}<Spotlight /></div>; }
+function ComicPage({ children, style }) {
+  const { page, dot } = useTheme(), spots = `radial-gradient(${dot} 4px, transparent 4.6px)`;
+  return <div className="ck" style={{ background: dot ? `${spots} 0 0/34px 34px, ${spots} 17px 17px/34px 34px, ${page}` : page, ...style }}>{children}<Spotlight /></div>;
+}
 
 // Title row for the pages around the game.
 function PageHead({ title, sub, children }) {
@@ -275,10 +289,13 @@ function PageHead({ title, sub, children }) {
 }
 const TourBtn = () => <Btn bg={CK.yellow} h={56} size={19} pad={20} tool="start_tour" onClick={() => window.PageTools.run('start_tour')}>Show me how</Btn>;
 
+// Is the mic really open yet? It opens a moment after it is asked to.
+const useMicReady = () => React.useSyncExternalStore((fn) => { window.addEventListener('miclog', fn); return () => window.removeEventListener('miclog', fn); }, () => !!window.__micCtl?.ready);
+
 function SoundButton() {
-  const [on, setOn] = React.useState(window.__soundOn !== false);
-  return <Btn h={56} pad={0} aria-label={on ? 'Turn Bolt’s voice off' : 'Turn Bolt’s voice on'} aria-pressed={on} onClick={() => { window.__soundOn = !on; if (on) window.VoiceEngine.cancel(); setOn(!on); }}><Icon name={on ? 'hear' : 'mute'} /></Btn>;
+  const on = window.useSound();
+  return <Btn h={56} pad={0} aria-label={on ? 'Turn Bolt’s voice off' : 'Turn Bolt’s voice on'} aria-pressed={on} tool="page_voice" onClick={() => window.setSound(!on)}><Icon name={on ? 'hear' : 'mute'} /></Btn>;
 }
 
 const PANEL = { border: `7px solid ${CK.ink}`, background: CK.paper };
-Object.assign(window, { Wearing, Bolt, Pic, CK_SCENES: SCENES, Icon, StarIcon, Btn, LinkBtn, Segmented, Field, Toggle, Notice, Dots, Art, Scene, WordPanel, Stars, usePage, Part, ComicPage, PageHead, TourBtn, SoundButton, placeBubble, COMIC_PANEL: PANEL });
+Object.assign(window, { Theme, useTheme, useBackdrop, Wearing, Bolt, Pic, CK_SCENES: SCENES, Icon, StarIcon, Btn, LinkBtn, Segmented, Field, Toggle, Notice, Dots, Art, Scene, WordPanel, Stars, usePage, Part, ComicPage, PageHead, TourBtn, SoundButton, useMicReady, placeBubble, COMIC_PANEL: PANEL });

@@ -26,5 +26,7 @@ export function studentRoutes(dir) {
   router.post('/:id/purchases', handle((req) => store.buy(req.params.id, req.body)));
   router.get('/:id/time', handle((req) => ({ time: store.time(req.params.id) })));
   router.post('/:id/time', handle((req) => ({ time: store.addTime(req.params.id, req.body) })));
+  router.get('/:id/lessons', handle((req) => ({ lessons: store.lessons(req.params.id) })));
+  router.post('/:id/lessons', handle((req) => ({ lesson: store.addLesson(req.params.id, req.body) })));
   return router;
 }

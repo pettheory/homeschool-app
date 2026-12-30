@@ -11,7 +11,7 @@ const sum = (list) => list.reduce((n, x) => n + x, 0);
 
 describe('the questions', () => {
   it('there are enough for a round of each game at every level, and none twice', () => {
-    for (const l of M.levels) for (const { id } of M.GAMES) expect(l.words.filter((w) => w.game === id).length).toBeGreaterThanOrEqual(6);
+    for (const l of M.levels) for (const { id } of M.GAMES) expect(l.words.filter((w) => w.game === id).length).toBeGreaterThanOrEqual(10);
     expect(new Set(all.map((q) => q.word)).size).toBe(all.length);
   });
   it('every answer is right, worked out a second way', () => {
@@ -47,6 +47,7 @@ describe('working it out', () => {
     for (const q of all.filter((x) => x.game === 'shop')) {
       const coins = M.countUp(q);
       expect(sum(coins)).toBe(q.answer);
+      expect(coins.length).toBeLessThanOrEqual(10); // more would take too long to say or tap
       expect(coins.every((c) => M.till(q).includes(c))).toBe(true);
       expect(coins).toEqual([...coins].sort((a, b) => a - b));
     }

@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
+  base: './', // the built pages also live under a child's address in FamilyOS (server/family.js)
   server: {
     // Dual-stack bind: as a Windows service (session 0), Node prefers IPv6 and Vite
     // would otherwise listen on ::1 only — invisible to browsers resolving localhost

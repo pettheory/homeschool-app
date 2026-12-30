@@ -4,14 +4,17 @@
    what it does have. Buttons and tools call the same functions, so Bolt can never do
    something a player couldn't, and vice versa.
    Imported by the server too (for TOOLS and INSTRUCTIONS), so no `window` at load time. */
+import { THEME_IDS } from './themes.js';
+import { LESSON_TEXT } from './lesson-text.js';
 
 const none = { type: 'object', properties: {}, required: [], additionalProperties: false };
 const args = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false });
 const text = (description) => ({ type: 'string', description });
 
 export const PARTS = ['clue', 'word', 'bolt', 'hear', 'sounds', 'boxes', 'letters', 'mic', 'choices', 'done', 'progress', 'stars', 'player', 'cards', 'game', 'words', 'listening', 'start', 'results',
-  'tray', 'cuts', 'line', 'jumps', 'answer', 'numbers', 'till', 'change'];
+  'tray', 'cuts', 'line', 'jumps', 'answer', 'numbers', 'till', 'change', 'levels', 'lessons', 'examples', 'pages'];
 
+const LESSON_IDS = LESSON_TEXT.map((l) => l.id);
 export const TOOLS = [
   { name: 'read_page', description: 'See what is on the page now: the screen, the word or question, what has been put in so far, the parts you can highlight and what you can do.', parameters: none },
   { name: 'highlight', description: 'Light up one part of the page while you talk about it. It fades by itself.', parameters: args({ part: { type: 'string', enum: PARTS, description: 'Which part. Only parts listed by read_page are on the page.' } }) },
@@ -24,7 +27,7 @@ export const TOOLS = [
   { name: 'clear_letters', description: 'Empty all the boxes.', parameters: none },
   { name: 'check_answer', description: 'Have the game check the spelling or the math answer. The only way to find out if it is right.', parameters: none },
   { name: 'choose_letter', description: 'Answer "which letter did you mean?" when two letters sound alike.', parameters: args({ letter: text('The one letter the player meant.') }) },
-  { name: 'give_hint', description: 'Get a hint. For reading it also shows the word in chunks; in math it also changes the picture.', parameters: none },
+  { name: 'give_hint', description: 'Get a hint. For reading, the first is a clue about the tricky letters and the next is how each part sounds; for spelling, the first is a tip and after that the next letter; in math it also changes the picture.', parameters: none },
   { name: 'show_spelling', description: 'Show how the word is spelled. Always use this before spelling the word out loud.', parameters: none },
   { name: 'submit_reading', description: 'Reading only: hand in what the player read out loud, to be checked.', parameters: args({ heard: text('Exactly the word or words you heard, even if wrong.') }) },
   { name: 'enter_number', description: 'Math: put the player’s answer in the boxes. Exactly the number they said, even if wrong. The game may ask which of two sound-alike numbers they meant.', parameters: args({ number: { type: 'integer' } }) },
@@ -37,7 +40,13 @@ export const TOOLS = [
   { name: 'stop_jumping', description: 'Frog jumps: go straight to the answer boxes, when the player knows it already.', parameters: none },
   { name: 'give_money', description: 'Corner shop: give one coin or bill from the till.', parameters: args({ cents: { type: 'integer', description: 'Its value in cents: 25 for a quarter, 100 for a dollar.' } }) },
   { name: 'take_back_money', description: 'Corner shop: take one coin or bill back.', parameters: args({ cents: { type: 'integer', description: 'Its value in cents.' } }) },
-  { name: 'next_word', description: 'Go to the next word or question once this one is finished.', parameters: none },
+  { name: 'open_lesson', description: 'Open a short spelling lesson: from the lessons page, or in a round when the word has one and the player is stuck or asks why.', parameters: args({ lesson: { type: 'string', enum: LESSON_IDS, description: LESSON_TEXT.map((l) => `${l.id} = ${l.name}`).join(', ') } }) },
+  { name: 'turn_page', description: 'In a lesson: go to the next page, or back one. It also turns by itself after a few seconds.', parameters: args({ to: { type: 'string', enum: ['next', 'back'] } }) },
+  { name: 'close_lesson', description: 'Leave the lesson and go back to where the player was.', parameters: none },
+  { name: 'start_exercise', description: 'Start the exercise that goes with a lesson.', parameters: args({ lesson: { type: 'string', enum: LESSON_IDS } }) },
+  { name: 'show_level', description: 'On the lessons page: show the lessons for another level.', parameters: args({ level: { type: 'integer', description: '1 to 6.' } }) },
+  { name: 'choose_letters', description: 'Lesson exercise: which letters the player says go in the gap. Exactly what they said, even if wrong.', parameters: args({ letters: text('The letters of one of the choices read_page lists. Empty when they say nothing goes there.') }) },
+  { name: 'next_word', description: 'Go to the next word or question at once when this one is finished. It also comes by itself after a few seconds.', parameters: none },
   { name: 'skip_word', description: 'Leave this word or question for another day.', parameters: none },
   { name: 'end_round', description: 'Finish the round now and see the results.', parameters: none },
   { name: 'start_round', description: 'Start a new round with the current choices.', parameters: none },
@@ -47,10 +56,13 @@ export const TOOLS = [
     words: { type: 'string', enum: ['pictures', 'starter', 'short'], description: 'pictures = Picture words, starter = Tricky Everyday Words, short = Confidence Boosters.' },
     length: { type: 'integer', description: 'How many words or questions, 3 to 12.' },
     forgiveness: { type: 'string', enum: ['forgiving', 'balanced', 'strict'] },
+    theme: { type: 'string', enum: THEME_IDS, description: 'How the pages look and who celebrates a right answer. week = a new one every Monday.' },
+    letter_help: { type: 'boolean', description: 'Spelling only: suggest saying “B for ball” when two letters sound alike.' },
   }, []) },
-  { name: 'open_page', description: 'Go to another page.', parameters: args({ page: { type: 'string', enum: ['round_choices', 'word_cards'] } }) },
+  { name: 'open_page', description: 'Go to another page.', parameters: args({ page: { type: 'string', enum: ['round_choices', 'lessons', 'word_cards', 'voice_choices', 'ai_costs', 'who_is_playing'], description: 'voice_choices and ai_costs are for grown-ups. who_is_playing leaves the guest area and ends this conversation.' } }) },
   { name: 'open_card', description: 'On the word cards page: open the card for one word.', parameters: args({ word: text('The word on the card.') }) },
   { name: 'close_card', description: 'Close the open word card.', parameters: none },
+  { name: 'page_voice', description: 'Turn the page’s own voice on or off, for when nobody is talking to you. It never mutes you.', parameters: args({ on: { type: 'boolean' } }) },
   { name: 'end_conversation', description: 'Stop talking and listening, when the player says goodbye.', parameters: none },
 ];
 
@@ -69,6 +81,7 @@ Spelling:
 - When the player says letters, call add_letters with exactly those letters, even if you think they are wrong. Letter names sound alike; never fix them yourself.
 - You do not decide if a spelling is right. When the player says they are finished, call check_answer and tell them what the game said. Never hint that a letter is right or wrong before that.
 - If the game asks which letter was meant, ask the player and use choose_letter.
+- In a lesson, talk about what is on the page and let the player set the pace. In its exercise, never say which letters are right before they have answered: use choose_letters.
 - You may answer questions about spelling: rules, sounds, what a word means, rhymes. If the player is stuck on the word they are spelling, offer give_hint first. If they ask for the answer, call show_spelling and then say the letters.
 
 Reading:
@@ -85,7 +98,7 @@ Every tool result includes the page as it is now. Trust it over your memory.`;
 
 // ── The browser half ─────────────────────────────────────────────────────────
 export function createPageTools({ settle = () => new Promise((r) => setTimeout(r, 60)), later = setTimeout, cancel = clearTimeout } = {}) {
-  let page = null, app = {}, running = 0, fade = null;
+  let page = null, under = [], app = {}, running = 0, fade = null; // under: pages with another open on top of them
   let spot = { part: null, step: -1 }; // step >= 0 while touring
   const listeners = new Set();
   const setSpot = (next) => { cancel(fade); spot = next; listeners.forEach((fn) => fn(spot)); };
@@ -156,9 +169,10 @@ export function createPageTools({ settle = () => new Promise((r) => setTimeout(r
 
   return {
     TOOLS, run, describe,
-    setPage(p) { page = p; },
+    setPage(p) { if (page) under.push(page); page = p; },
     // Only the page that registered may unregister, so a late unmount can't clear its successor.
-    clearPage(p) { if (page === p) { page = null; setSpot({ part: null, step: -1 }); } },
+    // A lesson opened in the middle of a round gives the round back when it closes.
+    clearPage(p) { under = under.filter((u) => u !== p); if (page === p) { page = under.pop() || null; setSpot({ part: null, step: -1 }); } },
     setApp(a) { app = a; },
     get page() { return page; },
     get busy() { return running > 0; },

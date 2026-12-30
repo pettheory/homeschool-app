@@ -7,13 +7,31 @@ beforeEach(async () => {
   asks = [];
   vi.resetModules();
   window.__soundOn = true;
-  window.fetch = globalThis.fetch = (url, o) => (url === '/api/config'
+  window.fetch = globalThis.fetch = (url, o) => (url === 'api/config'
     ? Promise.resolve({ ok: true, json: async () => ({ voice: { provider: 'gemini' } }) })
     : new Promise((answer, refuse) => asks.push({ ...JSON.parse(o.body), answer: () => answer({ ok: true, headers: new Headers(), blob: async () => new Blob(['x']) }), refuse })));
   URL.createObjectURL = () => 'blob:x'; URL.revokeObjectURL = () => {};
   globalThis.Audio = window.Audio = class { play() { return Promise.resolve(); } pause() {} };
   await import('../src/lib/voice.js');
   await tick();
+});
+
+describe('whether Bolt is talking', () => {
+  const talking = () => window.VoiceEngine.talking();
+  let sound;
+  beforeEach(() => { sound = null; globalThis.Audio = window.Audio = class { constructor() { sound = this; } play() { return Promise.resolve(); } pause() {} }; });
+  it('counts from when a line is asked for to when it has been said', async () => {
+    expect(talking()).toBe(false);
+    window.VoiceEngine.speak('Yes!'); expect(talking()).toBe(true);
+    await tick(); asks[0].answer(); await tick(); expect(talking()).toBe(true);
+    sound.onended(); expect(talking()).toBe(false);
+  });
+  it('stops when he is told to, and when the browser won’t play it', async () => {
+    window.VoiceEngine.speak('Yes!'); window.VoiceEngine.cancel(); expect(talking()).toBe(false);
+    window.Audio.prototype.play = () => Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' }));
+    window.VoiceEngine.speak('Yes!'); await tick(); asks.at(-1).answer(); await tick();
+    expect(talking()).toBe(false);
+  });
 });
 
 describe('a line made ahead of time', () => {

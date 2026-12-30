@@ -42,10 +42,10 @@ function StarShopScreen({ student, stars, onBuy, onWear, onBack }) {
       </div>
       <div style={{ position: 'absolute', left: 38, top: 128, width: 440, height: 640, ...window.COMIC_PANEL }}><BoltScene wearing={trying} size={270} mood={cheer ? 'cheer' : 'happy'} /></div>
       <div role="group" aria-label="For sale" style={{ position: 'absolute', left: 508, top: 128, width: 734, height: 500, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gridTemplateRows: 'repeat(3, minmax(0, 1fr))', gap: 16 }}>
-        {ITEMS.map((i) => {
+        {ITEMS.map((i, n) => {
           const [box] = window.WordArt.pic(i.id), [, , bw, bh] = box.split(' ').map(Number), k = Math.min(96 / bw, 66 / bh);
           return (
-            <button type="button" key={i.id} aria-pressed={i.id === picked} onClick={() => pick(i)} aria-label={`${i.name}, ${on(i.id) ? 'in use' : mine(i.id) ? 'yours' : `${i.cost} stars`}`}
+            <button type="button" key={i.id} data-first={n === 0 ? '' : undefined} aria-pressed={i.id === picked} onClick={() => pick(i)} aria-label={`${i.name}, ${on(i.id) ? 'in use' : mine(i.id) ? 'yours' : `${i.cost} stars`}`}
               style={{ padding: '8px 4px 10px', border: `${i.id === picked ? 9 : 6}px solid ${CK.ink}`, background: i.id === picked ? CK.yellow : mine(i.id) ? '#a8e6b8' : CK.paper, display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.2 }}>
               <span style={{ flex: 1, display: 'grid', placeItems: 'center' }}><Pic name={i.id} w={bw * k} h={bh * k} /></span>
               <span style={{ fontWeight: 800, fontSize: 19 }}>{i.name}</span>
@@ -56,7 +56,7 @@ function StarShopScreen({ student, stars, onBuy, onWear, onBack }) {
       </div>
       <div style={{ position: 'absolute', left: 508, top: 654, width: 734, height: 114, display: 'flex', alignItems: 'center', gap: 22 }}>
         {error ? <Notice>{error}</Notice> : <div aria-live="polite" style={{ flex: 1, border: `6px solid ${CK.ink}`, borderRadius: 30, padding: '20px 26px', fontWeight: 700, fontSize: 24, lineHeight: 1.3 }}>{says}</div>}
-        {button && <Btn bg={CK.red} fg="#fff" h={84} size={23} disabled={busy} onClick={button[1]}>{button[0]}</Btn>}
+        {button && <Btn main h={84} size={23} disabled={busy} onClick={button[1]}>{button[0]}</Btn>}
       </div>
     </window.ComicPage>
   );

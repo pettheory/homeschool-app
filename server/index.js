@@ -4,11 +4,15 @@
    browser, only whether each one is present. */
 import express from 'express';
 import dotenv from 'dotenv';
+import fs from 'node:fs';
 import path from 'node:path';
 import { writeCapture, listCaptures } from './capture-store.js';
 import { studentRoutes } from './student-routes.js';
 import { liveRoutes } from './live-routes.js';
-import { speak, speakOrLocal, remember, voiceSettings } from './voice.js';
+import { familyDoor } from './family.js';
+import { hearing } from './hear.js';
+import { speak, speakOrLocal, remember, resting, lineKey, recordingKey, voiceSettings } from './voice.js';
+import { keptLines, makeAhead } from './voice-store.js';
 
 dotenv.config();
 
@@ -18,6 +22,9 @@ app.use(express.json({ limit: '25mb' }));
 // ── Talking with Bolt (OpenAI or Gemini) + the log of AI use and its cost ────
 const live = liveRoutes(path.join(process.cwd(), '.data', 'live'));
 app.use('/api/live', live.router);
+// ── Spelling heard by this computer instead of the TV's recognizer ───────────
+const hear = hearing({ url: process.env.HEAR_URL, compare: process.env.HEAR_COMPARE === '1', notes: path.join(process.cwd(), '.data', 'hear', 'compare.jsonl') });
+app.use('/api/hear', hear.router);
 // Logging must never break the thing it measures.
 const logCall = (call) => { try { live.store.call(call); } catch (e) { console.error('[live] could not log a call:', e.message); } };
 
@@ -28,10 +35,11 @@ const judgeModel = () => process.env.TEXT_PROCESSING_MODEL || 'gemini-3.5-flash-
 app.get('/api/health', (_req, res) => res.json({ ok: true, time: new Date().toISOString(), service: 'word-lab' }));
 
 // ── Config: which engine is active + which keys are present (never the keys) ──
-app.get('/api/config', (_req, res) => {
+app.get('/api/config', async (_req, res) => {
   const { chosen, local } = voiceSettings();
   res.json({
     textProcessingModel: judgeModel(),
+    hear: { ready: await hear.ready(), compare: hear.compare }, // can this computer listen to spelling?
     voice: chosen, // who speaks for Bolt: { provider, model, voice, ready }
     keys: {
       openai: !!process.env.OPENAI_API_KEY,
@@ -48,18 +56,48 @@ app.get('/api/config', (_req, res) => {
 // speaks. With stand_in, the voice on this computer takes over if that one fails, and
 // X-Voice-Problem says why; the Voice Lab leaves it out, so it hears what it asked for, made fresh.
 // With prepare, the line is made and kept for when it's needed, and no sound comes back.
-const sayKept = remember(speak);
+const kept = keptLines(process.env.VOICE_CACHE || path.join(process.cwd(), '.cache', 'voice'));
+const sayKept = remember(speak, 200, kept);
+// What teaches can have a voice of its own (LESSON_VOICE in .env), made once and kept for good.
+const recorded = keptLines(process.env.VOICE_RECORDINGS || path.join(process.cwd(), '.data', 'voice'), Infinity);
+const recording = (line) => (voiceSettings().lesson ? recorded.get(recordingKey(line)) : null);
+const logVoice = (said, ms) => { if (!said.again) logCall({ service: 'voice', model: said.model, ok: true, ms, ...(said.chars == null ? { usage: said.usage } : { chars: said.chars }) }); };
+const ahead = makeAhead({
+  // While the chosen voice isn't working, having the stand-in's version is enough.
+  ready: (line) => {
+    const { chosen, local, lesson } = voiceSettings();
+    if (line.teaches && lesson && (recorded.has(recordingKey(line)) || !resting(lesson.model))) return recorded.has(recordingKey(line));
+    return kept.has(lineKey(line)) || (resting(line.model_id || chosen.model) && kept.has(lineKey({ ...line, model_id: local.model, voice_id: local.voice })));
+  },
+  make: async (line) => {
+    const began = Date.now(), { lesson } = voiceSettings(), own = line.teaches && lesson;
+    const said = await speakOrLocal(own ? { ...line, model_id: lesson.model, voice_id: lesson.voice } : line, process.env, fetch, Date.now, sayKept);
+    if (own && !said.problem) recorded.set(recordingKey(line), said);
+    logVoice(said, Date.now() - began);
+    return said;
+  },
+  pause: (said) => (said.again || said.model === voiceSettings().local.model ? 0 : said.model.startsWith('gemini') ? 7000 : 1000),
+});
+// Body: { lines: [{ text, speed?, teaches?, model_id?, voice_id? }] }: what the page will want soon. They are made
+// while nobody is playing. Asking again replaces the list; lines already made are skipped.
+app.post('/api/tts/ahead', (req, res) => {
+  const lines = (Array.isArray(req.body?.lines) ? req.body.lines : []).filter((l) => typeof l?.text === 'string' && l.text && l.text.length <= 1000).slice(0, 5000)
+    .map(({ text, speed, teaches, model_id, voice_id }) => ({ text, speed, teaches: !!teaches, model_id, voice_id }));
+  ahead.ask(lines);
+  res.status(202).json({ asked: lines.length });
+});
 app.post('/api/tts', async (req, res) => {
   const began = Date.now(), text = String(req.body?.text || '').slice(0, 1000);
   if (!text) return res.status(400).json({ error: 'There was nothing to say.' });
   try {
     const ask = { ...req.body, text };
-    const said = await (req.body.stand_in ? speakOrLocal(ask, process.env, fetch, Date.now, sayKept) : speak(ask));
+    const own = req.body.stand_in && recording(ask);
+    const said = own ? { ...own, again: true } : await ahead.first(() => (req.body.stand_in ? speakOrLocal(ask, process.env, fetch, Date.now, sayKept) : speak(ask)));
     const ms = Date.now() - began;
     // What was really spoken, by which model, so that is never a guess.
     console.log(`[tts] model=${said.model} voice=${said.voice} ${ms}ms text="${said.text.slice(0, 60)}"${said.again ? ' (kept)' : req.body.prepare ? ' (ahead of time)' : ''}${said.problem ? ` (standing in: ${said.problem})` : ''}`);
     if (said.problem) res.set('X-Voice-Problem', encodeURIComponent(said.problem));
-    if (!said.again) logCall({ service: 'voice', model: said.model, ok: true, ms, ...(said.chars == null ? { usage: said.usage } : { chars: said.chars }) });
+    logVoice(said, ms);
     if (req.body.prepare) return res.status(204).end();
     res.set('Content-Type', said.type).send(said.audio);
   } catch (e) {
@@ -124,6 +162,9 @@ app.get('/api/captures', (_req, res) => {
 
 // ── Student profiles and progress ────────────────────────────────────────────
 // Children's records: gitignored, never sent to any provider (docs/specs/student-profiles.md).
+// The words in the family's own school books: private, so only kept here (src/lib/books.js).
+const BOOKS = path.join(process.cwd(), '.data', 'books', 'books.txt');
+app.get('/api/books', (_req, res) => res.type('text/plain').send(fs.existsSync(BOOKS) ? fs.readFileSync(BOOKS, 'utf8') : ''));
 app.use('/api/students', studentRoutes(path.join(process.cwd(), '.data', 'students')));
 
 // ── Reading judge: a small, cheap model ──────────────────────────────────────
@@ -183,3 +224,13 @@ app.post('/api/judge', async (req, res) => {
 const PORT = process.env.SERVER_PORT || 3001;
 // This computer only. The browser reaches it through the Vite proxy, on the same origin.
 app.listen(PORT, '127.0.0.1', () => console.log(`[server] Word Lab backend on http://localhost:${PORT}`));
+
+// ── Opened from FamilyOS, only once there is a key (server/family.js) ────────
+if (process.env.FAMILYOS_KEY) {
+  const port = process.env.FAMILYOS_PORT || 2420;
+  familyDoor({
+    key: process.env.FAMILYOS_KEY, hub: (process.env.FAMILYOS_URL || 'http://127.0.0.1:2415').replace(/\/+$/, ''), app,
+    students: path.join(process.cwd(), '.data', 'students'), pages: path.join(process.cwd(), 'dist'),
+  }).listen(port, '127.0.0.1', () => console.log(`[family] open to FamilyOS on port ${port}`))
+    .on('error', (e) => console.error('[family] not open to FamilyOS:', e.message)); // Word Lab itself still runs
+}

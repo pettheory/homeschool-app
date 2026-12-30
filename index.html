@@ -68,15 +68,29 @@
   // e.g. "B" popping up only after the child said "E". Final-only costs a short beat
   // (Chrome finalizes on a brief pause) but every letter lands once, correctly ordered.
   // Interim text still streams to the Mic Console for visibility.
+  // Spelling can also be heard by the home computer (src/lib/home-ears.js), in the same way.
   window.startRealMic = function (cb, isSpelling, capture) {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const home = !!(isSpelling && window.HomeEars && window.HomeEars.way === 'home');
+    const SR = home ? window.HomeEars.Recognizer : window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { toast('This browser can’t listen. Try Chrome, or tap your answer.'); return null; }
     if (window.__micCtl) { try { window.__micCtl.stop(); } catch (e) {} } // only one mic at a time
+    window.VoiceEngine.cancel(); // Bolt stops talking, or the mic hears him
 
     let active = true;   // false once stopped or fatally errored
     let emitted = 0;     // letters emitted from the CURRENT recognition session
+    let settled = 0;     // final results already looked at in it
     let startedAt = 0;   // when the current session started (ms)
     let quickFails = 0;  // consecutive near-instant ends → mic broken/denied
+    let quiet = 0;       // sessions in a row that ended in silence (counted on a TV only)
+    // The mic takes a moment to open. Letters said before then are lost, so nothing may say
+    // "listening" until `ready`. Where the page can keep the mic itself (src/lib/ears.js) that
+    // is only once; elsewhere it happens again each time a session restarts.
+    let ready = false, told = false;
+    function setReady(v) {
+      if (ready === v) return;
+      ready = v; micLog(v ? 'ready' : 'waiting', v ? 'the mic is open' : 'the mic is opening again');
+      if (v && !told) { told = true; toast((capture && capture.toast) || (isSpelling ? 'Listening… spell out loud (mic stays on)' : 'Listening… read the word out loud')); }
+    }
 
     // ── Optional session capture (privacy-gated) ──────────────────────────────
     // When spelling AND the Mic Console is armed (🐞 open), record the mic audio
@@ -125,7 +139,7 @@
         const reader = new FileReader();
         reader.onloadend = function () {
           const b64 = String(reader.result || '').split(',')[1] || '';
-          fetch('/api/capture', {
+          fetch('api/capture', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ meta, events, audio: b64, mime: blob.type }),
           }).then((r) => r.json()).then((j) => micLog('capture', 'saved .captures/' + (j.folder || '?')))
@@ -136,11 +150,19 @@
     }
 
     const rec = new SR();
-    rec.lang = 'en-US'; rec.interimResults = isSpelling; rec.continuous = isSpelling; rec.maxAlternatives = 1;
+    rec.lang = 'en-US'; rec.interimResults = isSpelling; rec.continuous = isSpelling; rec.maxAlternatives = isSpelling ? 5 : 1;
+    // On a TV each slow letter is a guess of its own: say that letters are coming. (Chrome refuses
+    // hints in its usual recognizer, so only the TV app is told.)
+    if (isSpelling && window.FamilyOSEars && !home) rec.phrases = Array.from('abcdefghijklmnopqrstuvwxyz', (phrase) => ({ phrase, boost: 5 }));
+    let ours = !!(window.Ears && window.Ears.fits(rec)), heardAt = 0;
+    const opened = () => { if (active) setReady(true); };
+    // Chrome says `start` before the mic is open. The TV app has only `start`, sent once it is.
+    if ('onaudiostart' in rec) rec.onaudiostart = opened; else rec.onstart = opened;
+    const begin = () => rec.start(...(ours ? [window.Ears.feed()] : []));
 
     function safeStart() {
-      try { startedAt = Date.now(); rec.start(); }
-      catch (e) { setTimeout(() => { if (active) { try { startedAt = Date.now(); rec.start(); } catch (e2) {} } }, 250); }
+      try { startedAt = Date.now(); begin(); }
+      catch (e) { setTimeout(() => { if (active) { try { startedAt = Date.now(); begin(); } catch (e2) {} } }, 250); }
     }
 
     rec.onresult = function (e) {
@@ -150,16 +172,25 @@
         cb(r.transcript, r.confidence || 0.9);
         return;
       }
-      quickFails = 0; // we're hearing audio
+      quickFails = quiet = 0; heardAt = Date.now(); // we're hearing audio
       let finalText = '', interimText = '';
+      const letters = [];
       for (let i = 0; i < e.results.length; i++) {
-        if (e.results[i].isFinal) finalText += e.results[i][0].transcript + ' ';
-        else interimText += e.results[i][0].transcript + ' ';
+        if (e.results[i].isFinal) {
+          const guesses = Array.from(e.results[i], (g) => g.transcript), got = window.PHON.lettersFrom(guesses);
+          finalText += guesses[0] + ' '; letters.push(...got);
+          if (!got.length && i >= settled && capture && capture.onUnclear) capture.onUnclear(guesses[0].trim());
+          settled = Math.max(settled, i + 1);
+        } else interimText += e.results[i][0].transcript + ' ';
       }
       if (interimText.trim()) micLog('interim', interimText.trim());
-      const letters = window.PHON.parseLetters(finalText);
       if (finalText.trim()) micLog('final', `"${finalText.trim()}" → letters [${letters.join(' ')}]`);
       while (emitted < letters.length) { micLog('emit', letters[emitted]); cb(letters[emitted]); emitted++; }
+    };
+    // It heard something and can't say what. (Silence is a `no-speech` error, and needs no answer.)
+    if (isSpelling) rec.onnomatch = function () {
+      quickFails = quiet = 0; micLog('missed', 'heard something, no idea what');
+      if (active && capture && capture.onUnclear) capture.onUnclear('');
     };
     rec.onerror = function (ev) {
       micLog('error', ev.error);
@@ -170,23 +201,45 @@
     };
     rec.onend = function () {
       // Reading is one-shot; spelling keeps the mic hot.
-      if (!isSpelling || !active) { active = false; if (window.__micCtl === ctl) window.__micCtl = null; micLog('stop', 'mic off'); return; }
+      ended();
+      // The home computer stopped answering: this device listens instead, from now on.
+      if (home && active && window.HomeEars.way !== 'home') { active = false; micLog('stop', 'the home computer isn’t answering'); window.__micCtl = null; window.startRealMic(cb, isSpelling, capture); return; }
+      if (!isSpelling || !active) { const mine = window.__micCtl === ctl; if (active && ours) window.Ears.rest(); active = false; if (mine) window.__micCtl = null; micLog('stop', 'mic off'); return; }
       // Bail out if the recognizer keeps dying instantly (broken/denied mic) instead of looping forever.
       if (Date.now() - startedAt < 500) {
-        if (++quickFails >= 5) { active = false; toast('The mic keeps dropping. Try again, or tap your answer.'); if (window.__micCtl === ctl) window.__micCtl = null; micLog('stop', 'gave up (mic keeps dropping)'); return; }
+        if (++quickFails >= 5) { active = false; if (ours) window.Ears.rest(); toast('The mic keeps dropping. Try again, or tap your answer.'); if (window.__micCtl === ctl) window.__micCtl = null; micLog('stop', 'gave up (mic keeps dropping)'); return; }
       } else { quickFails = 0; }
-      emitted = 0; // fresh session: results index resets, letters keep appending
+      // A TV's recognizer gives up after a few seconds of silence, with a sound, and opens again
+      // with another. Going round and round is no help, so it opens again once, and not at all
+      // when the answer is all in.
+      if (window.FamilyOSEars && (++quiet > 1 || (capture && capture.isFull && capture.isFull()))) {
+        active = false; stopCapture(); if (window.__micCtl === ctl) window.__micCtl = null;
+        micLog('stop', 'nobody was talking'); if (capture && capture.onQuiet) capture.onQuiet();
+        return;
+      }
+      emitted = settled = 0; // fresh session: results index resets, letters keep appending
+      if (ours) window.Ears.between(Date.now() - heardAt > 2500); else setReady(false); // ours keeps listening meanwhile
       micLog('restart', 'recognizer session ended — restarting (mic stays hot)');
       safeStart();
     };
 
+    let ended = () => {};
     const ctl = {
-      stop() { active = false; try { rec.stop(); } catch (e) {} stopCapture(); if (window.__micCtl === ctl) window.__micCtl = null; },
+      done: new Promise((r) => { ended = r; }),
+      stop() { if (active && ours) window.Ears.rest(); active = false; if (startedAt) try { rec.stop(); } catch (e) {} else ended(); stopCapture(); if (window.__micCtl === ctl) window.__micCtl = null; },
       get active() { return active; },
+      get ready() { return active && ready; },
     };
 
-    toast((capture && capture.toast) || (isSpelling ? 'Listening… spell out loud (mic stays on)' : 'Listening… read the word out loud'));
-    safeStart();
+    const last = window.__micLast; window.__micLast = ctl;
+    if (ours) {
+      window.Ears.open().then(opened, (e) => {
+        if (!active) return;
+        micLog('error', 'own mic: ' + ((e && (e.name + ' ' + e.message)) || e));
+        if (e && e.name === 'NotAllowedError') { rec.onerror({ error: 'not-allowed' }); rec.onend(); } else ours = false;
+      }).then(() => (last && ours ? Promise.race([last.done, new Promise((r) => setTimeout(r, 1000))]) : 0)) // one recognizer at a time; what is said meanwhile is held
+        .then(() => { if (active) safeStart(); });
+    } else safeStart();
     startCapture(); // no-op unless spelling + armed
     window.__micCtl = ctl;
     return ctl;

@@ -3,6 +3,7 @@
      <dir>/<id>/attempts.jsonl   one line per answered word, append-only
      <dir>/<id>/time.jsonl       one line per stretch of practice, append-only
      <dir>/<id>/purchases.jsonl  one line per thing bought in the Star shop, append-only
+     <dir>/<id>/lessons.jsonl    one line per lesson taken and per word sorted in its exercise, append-only
    Removing a student moves the folder to <dir>/_archived. The directory is gitignored:
    this repo is public and these are children's records. */
 import fs from 'node:fs';
@@ -10,8 +11,9 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { score, spent } from '../src/lib/stars.js';
 import { ITEMS, findItem, putOn } from '../src/lib/shop-items.js';
+import { THEME_IDS, WEEKLY } from '../src/lib/themes.js';
 
-const ID = /^[a-f0-9]{12}$/;
+const ID = /^[a-f0-9]{12}$/, FAMILY_ID = /^[A-Z][1-9]\d?$/;
 const MAX_LEVEL = 6;
 export const MAX_STUDENTS = 4;
 const ONE_OF = {
@@ -19,13 +21,17 @@ const ONE_OF = {
   sensitivity: ['forgiving', 'balanced', 'strict'],
   skill: ['reading', 'spelling', 'math'],
   outcome: ['correct', 'close', 'incorrect'],
+  part: ['lesson', 'sort'],
+  theme: THEME_IDS,
 };
-const DEFAULT_SETTINGS = { mode: 'all', length: 6, sensitivity: 'forgiving', phoneticCoach: true };
+const DEFAULT_SETTINGS = { mode: 'all', length: 6, sensitivity: 'forgiving', phoneticCoach: true, theme: WEEKLY, book: '' };
 
 const QUESTION = {
   word: /^[a-z][a-z'-]{0,29}$/i,
   math: /^(\d{1,2}x\d{1,2}|\d{1,3}[+-]\d{1,3}|\d{1,2}\.\d\d-\d{1,2}\.\d\d)$/, // 6x15, 47+28, 5.00-3.35 (src/lib/math.js)
 };
+const BOOK = /^([a-z][a-z0-9]{0,7}:\d{1,2})?$/; // src/lib/books.js: which one and which part, or none
+const LESSON = /^[a-z][a-z-]{0,19}$/; // src/lib/lessons.js
 // Where math starts for a student made before there was math: the same guess as a new student gets.
 export const startMath = (age) => (age ? Math.max(1, Math.min(MAX_LEVEL - 1, age - 5)) : 2);
 
@@ -48,13 +54,15 @@ export function cleanProfile(input, base = {}) {
   const s = { ...DEFAULT_SETTINGS, ...base.settings, ...src.settings };
   check(ONE_OF.mode.includes(s.mode), 'Unknown mode.');
   check(ONE_OF.sensitivity.includes(s.sensitivity), 'Unknown forgiveness setting.');
+  check(ONE_OF.theme.includes(s.theme), 'Unknown theme.');
+  check(BOOK.test(String(s.book)), 'Unknown school book.');
   check(isInt(s.length, 3, 12), 'Rounds are 3 to 12 questions long.');
   const wearing = src.wearing ?? base.wearing ?? [];
   check(Array.isArray(wearing) && wearing.length <= ITEMS.length && wearing.every(findItem), 'That isn’t in the shop.');
   return {
     name, age, avatar,
     levels: { reading: levels.reading, spelling: levels.spelling, math: levels.math },
-    settings: { mode: s.mode, length: s.length, sensitivity: s.sensitivity, phoneticCoach: !!s.phoneticCoach },
+    settings: { mode: s.mode, length: s.length, sensitivity: s.sensitivity, phoneticCoach: !!s.phoneticCoach, theme: s.theme, book: s.book },
     wearing: wearing.reduce(putOn, []),
   };
 }
@@ -66,7 +74,19 @@ export function cleanAttempt(input) {
   check(ONE_OF.outcome.includes(a.outcome), 'Unknown outcome.');
   const misses = a.misses ?? 0;
   check(isInt(misses, 0, 99), 'Misses should be a small whole number.');
-  return { word: a.word.toLowerCase(), skill: a.skill, outcome: a.outcome, misses, hinted: !!a.hinted };
+  check(a.slip == null || LESSON.test(a.slip), 'Unknown lesson.');
+  return { word: a.word.toLowerCase(), skill: a.skill, outcome: a.outcome, misses, hinted: !!a.hinted, ...(a.slip && { slip: a.slip }) }; // slip: the lesson it was a mistake for
+}
+
+// { lesson, part: 'lesson' } once it has been taken to the end; { lesson, part: 'sort', word, misses } for each word sorted.
+export function cleanLesson(input) {
+  const { lesson, part, word, misses = 0 } = input || {};
+  check(LESSON.test(String(lesson || '')), 'Unknown lesson.');
+  check(ONE_OF.part.includes(part), 'Unknown part of a lesson.');
+  if (part === 'lesson') return { lesson, part };
+  check(QUESTION.word.test(String(word || '')), 'Unknown word.');
+  check(isInt(misses, 0, 99), 'Misses should be a small whole number.');
+  return { lesson, part, word: word.toLowerCase(), misses };
 }
 
 export function cleanTime(input) {
@@ -109,12 +129,23 @@ export function studentStore(dir, now = Date.now) {
     .map(read).sort((a, b) => a.createdAt - b.createdAt));
 
   const purchases = (id) => lines(id, 'purchases.jsonl');
+  // Whose page in FamilyOS opens this student (server/family.js). One each way.
+  const ofFamily = (kid) => list().find((s) => s.familyId === kid) || null;
+  const free = (kid) => { check(FAMILY_ID.test(String(kid)), 'Unknown child.'); check(!ofFamily(kid), 'That page already opens a player.'); };
 
   return {
     list,
-    create(input) {
+    ofFamily,
+    link(id, kid) {
+      free(kid);
+      const s = read(id);
+      check(!s.familyId, 'That player already opens from another page.');
+      return write({ ...s, familyId: kid });
+    },
+    create(input, kid) {
+      if (kid) free(kid);
       check(list().length < MAX_STUDENTS, `Word Lab has room for ${MAX_STUDENTS} students. Remove one to add another; their progress is kept.`);
-      const profile = { id: randomUUID().replace(/-/g, '').slice(0, 12), ...cleanProfile({ ...input, wearing: [] }), createdAt: now() };
+      const profile = { id: randomUUID().replace(/-/g, '').slice(0, 12), ...cleanProfile({ ...input, wearing: [] }), createdAt: now(), ...(kid && { familyId: kid }) };
       fs.mkdirSync(path.join(dir, profile.id), { recursive: true });
       return write(profile);
     },
@@ -124,7 +155,8 @@ export function studentStore(dir, now = Date.now) {
         const mine = purchases(id).map((p) => p.item);
         check(Array.isArray(input.wearing) && input.wearing.every((w) => mine.includes(w)), 'That isn’t yours yet.');
       }
-      return write({ id: current.id, ...cleanProfile(input, current), createdAt: current.createdAt });
+      const linked = current.familyId && input?.familyId !== null; // null: a grown-up disconnected them
+      return write({ id: current.id, ...cleanProfile(input, current), createdAt: current.createdAt, ...(linked && { familyId: current.familyId }) });
     },
     archive(id) {
       const from = folder(id);
@@ -150,5 +182,7 @@ export function studentStore(dir, now = Date.now) {
     },
     time: (id) => lines(id, 'time.jsonl'),
     addTime: (id, input) => append(id, 'time.jsonl', { at: now(), ...cleanTime(input) }),
+    lessons: (id) => lines(id, 'lessons.jsonl'),
+    addLesson: (id, input) => append(id, 'lessons.jsonl', { at: now(), ...cleanLesson(input) }),
   };
 }

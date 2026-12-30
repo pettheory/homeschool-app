@@ -23,7 +23,7 @@ function Profile({ player, stars, onSwitch }) {
           <p style={{ display: 'flex', alignItems: 'center', gap: 20, fontSize: 21, fontWeight: 700, margin: '14px 0 20px' }}><Stars n={stars} size={24} />{player.words} {player.words === 1 ? 'word' : 'words'} collected</p>
           <div style={{ display: 'flex', gap: 16 }}>
             <Btn bg={CK.yellow} h={56} size={19} pad={18} autoFocus onClick={() => setOpen(false)}>Keep playing</Btn>
-            <Btn h={56} size={19} pad={18} onClick={onSwitch}>Switch player</Btn>
+            <Btn h={56} size={19} pad={18} onClick={onSwitch}>{window.Family ? 'Back to my page' : 'Switch player'}</Btn>
           </div>
         </div>
       )}

@@ -73,7 +73,7 @@ function FrogScreen({ word: q, config, hud, onResult }) {
       { id: 'line', about: `The frog starts at ${q.a}. The lily pads are the ${pads === 10 ? 'tens' : 'big numbers'}.` },
       ...(m.won ? [] : answering ? [{ id: 'numbers', about: 'Tap the number where the frog landed, or say it.' }] : [{ id: 'jumps', about: `Jump ${q.b} in any jumps you like. Too far? Jump the other way.` }]),
       { id: 'answer', about: 'The number where the frog lands goes in these boxes.' },
-      ...(answering ? [{ id: 'done', about: m.won ? 'Tap Next for another one.' : 'Tap Done when it looks right to you. There’s no timer.' }] : []),
+      ...(answering ? [{ id: 'done', about: m.won ? 'The next one comes by itself. Tap Next to go now.' : 'Tap Done when it looks right to you. There’s no timer.' }] : []),
       { id: 'hear', about: 'Tap here to hear the question again.', tour: false },
       ...window.headerParts(hud, false), ...(m.phase === 'ask' ? [{ id: 'choices' }] : []), ...(m.phase === 'play' && !m.live ? [{ id: 'mic' }] : []),
     ],
