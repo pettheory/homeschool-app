@@ -5,7 +5,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import express from 'express';
-import { reached, milestoneSender } from '../server/milestones.js';
+import { reached, milestonesOf, milestoneSender } from '../server/milestones.js';
 import { studentStore, NotFound } from '../server/student-store.js';
 import { studentRoutes } from '../server/student-routes.js';
 import { familyDoor } from '../server/family.js';
@@ -143,6 +143,12 @@ describe('telling FamilyOS', () => {
     await sender().send();
     expect(asked.map((a) => JSON.parse(a.text).milestoneId)).toContain('P2:word-lab:math-2');
     expect(asked.map((a) => JSON.parse(a.text).milestoneId)).not.toContain(LEVEL);
+  });
+  it('keeps what was sent on the list when the level gets new words later, and doesn’t send it again', async () => {
+    const s = student('P2', true); save(s.id, 'milestones.jsonl', [{ at: SUNDAY + DAY, id: 'P2:word-lab:math-6', kind: 'skill-mastered', title: 'Math level 6 learned: Big numbers', reached: SUNDAY }]);
+    await sender().send();
+    expect(asked.map((a) => JSON.parse(a.text).milestoneId)).toEqual([LEVEL, WEEK]);
+    expect(milestonesOf(store, s).map((m) => [m.id, m.at, !!m.sent])).toEqual([['P2:word-lab:math-6', SUNDAY, true], [LEVEL, SUNDAY + 10 * DAY, true], [WEEK, SUNDAY + 20 * DAY, true]]);
   });
   it('waits while FamilyOS is off, says so once, and sends when it’s back', async () => {
     const s = student(), url = new URL(hubUrl); await close(hub);

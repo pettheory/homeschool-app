@@ -46,11 +46,11 @@ export function reached({ attempts, lessons = [] }) {
 // and starting again can't earn anything twice.
 export function milestonesOf(store, student) {
   if (!student.familyId) return [];
-  const sent = new Map(store.milestones(student.id).map((m) => [m.id, m.at]));
-  return reached({ attempts: store.attempts(student.id), lessons: store.lessons(student.id) }).map(({ key, ...m }) => {
-    const id = `${student.familyId}:word-lab:${key}`;
-    return { id, ...m, sent: sent.get(id) || null };
-  });
+  const mine = `${student.familyId}:word-lab:`, sent = new Map(store.milestones(student.id).filter((m) => m.id.startsWith(mine)).map((m) => [m.id, m]));
+  const now = reached({ attempts: store.attempts(student.id), lessons: store.lessons(student.id) }).map(({ key, ...m }) => ({ id: mine + key, ...m, sent: sent.get(mine + key)?.at || null }));
+  // A level can get new words after it was learned. What was sent stays on the list.
+  const before = [...sent.values()].filter((m) => !now.some((x) => x.id === m.id)).map((m) => ({ id: m.id, kind: m.kind, title: m.title, at: m.reached, sent: m.at }));
+  return [...before, ...now].sort((x, y) => x.at - y.at);
 }
 
 // `hub` is FamilyOS's address and `key` the one it made for Word Lab.

@@ -21,11 +21,10 @@ was sent.
 ## What counts (owner's decision, 2026-12-29)
 - **A level learned:** at least 80% of a reading, spelling or math level is learned at the same moment. That is
   the green bar on Progress at 80%. "Learned" is `LEARNED_BOX` in `stars.js`: right first time at each review,
-  over ten days or more. Not 100%: words slip and come back, so many students would never get there. In
-  simulated school-day practice 80% took about 5 to 11 weeks a subject.
-- **Any level counts, not only the one they are on.** Moving up is offered before a level is learned, and the
-  old level's words keep coming back for review. While a student is on a school book its new words come first,
-  so their levels take longer.
+  over ten days or more. Not 100%: words slip and come back, so many students would never get there.
+- **Any level counts, not only the one they are on.** After moving up, the old level's words keep coming back
+  for review, but the ones never seen stop coming as new (see the open question). While a student is on a school
+  book its new words come first, so their levels take longer.
 - **A full week of practice:** 4 days in one week, Sunday to Saturday like "This week" in Time and records. A
   day counts once 6 questions have been answered (a usual round), right or wrong, any subject, the words sorted
   in a lesson's exercise included. It counts as soon as the fourth day does.
@@ -80,6 +79,11 @@ was sent.
 - [x] `npm run build` passes. In the browser, with a made-up student and a fake FamilyOS: switch on, see it sent.
 
 ## Notes / open questions
-- FamilyOS records milestones already, but a parent can't approve or pay one yet (its plan item H11). Until then
-  they wait there.
+- **Open, for the owner: does 80% of a level still fit?** It was agreed when a level had about 16 words, and took
+  about 5 to 11 weeks in simulated school-day practice. Levels now have 50 to 72 words or questions. Simulated
+  again on level 3, 5 days a week, 85% right first time: with 12 questions a day it takes about 3 to 10 months a
+  subject, and with 6 a day more than a year. A student who moves up as soon as it's offered (from 20 words known
+  well) almost never got there in a year, however good, because the rest of the old level stops coming. The full
+  week doesn't depend on any of this.
+- FamilyOS records milestones already, but a parent can't approve or pay one there yet. Until then they wait.
 - Later, if wanted: a part of a school book as a milestone.
