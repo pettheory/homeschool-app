@@ -287,6 +287,16 @@ function PageHead({ title, sub, children }) {
     </div>
   );
 }
+// The steps of a level (lib/level-steps.js), one box each, filling up as words get stronger. Green: learned.
+function StepBar({ steps, label, h = 24, line = 5 }) {
+  const done = steps.filter((s) => s.done).length;
+  return (
+    <div role="img" aria-label={`${label ? `${label}: ` : ''}${done} of ${steps.length} steps learned`} style={{ display: 'flex', gap: 6 }}>
+      {steps.map((s) => <div key={s.step} style={{ flex: 1, height: h, border: `${line}px solid ${CK.ink}`, background: CK.paper }}><div style={{ width: `${s.full * 100}%`, height: '100%', background: s.done ? CK.green : CK.yellow }} /></div>)}
+    </div>
+  );
+}
+
 const TourBtn = () => <Btn bg={CK.yellow} h={56} size={19} pad={20} tool="start_tour" onClick={() => window.PageTools.run('start_tour')}>Show me how</Btn>;
 
 // Is the mic really open yet? It opens a moment after it is asked to.
@@ -298,4 +308,4 @@ function SoundButton() {
 }
 
 const PANEL = { border: `7px solid ${CK.ink}`, background: CK.paper };
-Object.assign(window, { Theme, useTheme, useBackdrop, Wearing, Bolt, Pic, CK_SCENES: SCENES, Icon, StarIcon, Btn, LinkBtn, Segmented, Field, Toggle, Notice, Dots, Art, Scene, WordPanel, Stars, usePage, Part, ComicPage, PageHead, TourBtn, SoundButton, useMicReady, placeBubble, COMIC_PANEL: PANEL });
+Object.assign(window, { Theme, useTheme, useBackdrop, Wearing, Bolt, Pic, CK_SCENES: SCENES, Icon, StarIcon, Btn, LinkBtn, Segmented, Field, Toggle, Notice, Dots, Art, Scene, WordPanel, Stars, usePage, Part, ComicPage, PageHead, StepBar, TourBtn, SoundButton, useMicReady, placeBubble, COMIC_PANEL: PANEL });

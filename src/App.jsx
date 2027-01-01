@@ -25,7 +25,7 @@ export default function App() {
   const [round, setRound] = useState(0);
   const [index, setIndex] = useState(0);
   const [history, setHistory] = useState([]); // every answer that earns stars, this round's included
-  const [before, setBefore] = useState(0); // stars when the round started
+  const [before, setBefore] = useState({ stars: 0, answers: 0 }); // what they had when the round started
   const [results, setResults] = useState([]);
   const [unsaved, setUnsaved] = useState([]); // [{ id, attempt }] or [{ id, lesson }] the server didn't take
   const saving = useRef([]);
@@ -97,7 +97,7 @@ export default function App() {
   // Bolt's first line.
   const unlockAudio = () => window.VoiceEngine.unlock();
   function begin(q, attempts) {
-    setQueue(q); setRound((r) => r + 1); setIndex(0); setResults([]); setHistory(attempts); setBefore(S.score(attempts).stars); setScreen('play');
+    setQueue(q); setRound((r) => r + 1); setIndex(0); setResults([]); setHistory(attempts); setBefore({ stars: S.score(attempts).stars, answers: attempts.length }); setScreen('play');
   }
 
   // A student's own page. Runs inside a click, so Bolt may speak from here on.
@@ -170,6 +170,7 @@ export default function App() {
   const goSetup = () => { setStudent(null); setTesting(true); setScreen('setup'); };
   const show = (name) => (s) => { setSubject(s || null); setScreen(name); };
   const earnedEver = S.score(history).stars, total = earnedEver - (student?.spent || 0); // total: what they have left to spend
+  const newSteps = () => { const had = new Set(S.stepsLearned(history.slice(0, before.answers)).map((x) => x.key)); return S.stepsLearned(history).filter((x) => !had.has(x.key)); };
   // Back to the student's page, or on to the shop, with this round's stars counted. The shop
   // checks the balance on the server, so the answers have to be there first.
   const leaveRound = (to, id = null) => { setLesson({ id, page: 0 }); const score = S.score(history); setStudent((s) => ({ ...s, score, attempts: history })); setError(''); finishSaving().then(() => setScreen(to)); };
@@ -213,7 +214,7 @@ export default function App() {
     if (screen === 'voicelab') return <window.VoiceLabScreen onBack={goSetup} />;
     if (screen === 'costs') return <window.CostsScreen onBack={goSetup} />;
     if (screen === 'summary') {
-      return <window.SummaryScreen results={results} student={student} total={total} earned={earnedEver - before} unsaved={unsaved.length} onRetrySave={finishSaving}
+      return <window.SummaryScreen results={results} student={student} total={total} earned={earnedEver - before.stars} steps={student ? newSteps() : []} unsaved={unsaved.length} onRetrySave={finishSaving}
         onReplay={student ? () => playAs(student, mode) : drill ? () => exercise(drill) : playGuest} onLesson={(id) => (student ? leaveRound('lesson', id) : openLesson(id))} onShop={() => leaveRound('shop')} onExit={student ? () => leaveRound('games') : goSetup} />;
     }
     const cur = queue[index];

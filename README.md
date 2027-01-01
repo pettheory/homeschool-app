@@ -129,7 +129,7 @@ FamilyOS is a family hub, a separate project. Word Lab runs fine without it. Wit
 
 - **Backups:** its home server copies the students' records and checks that the copy restores.
 - **One voice server:** both can speak through the same local Kokoro.
-- **Milestones:** FamilyOS hears once when a student learns most of a level or practises for a full week, so a parent
+- **Milestones:** FamilyOS hears once when a student learns a step of a level or practises for a full week, so a parent
   can decide there what it earns. Off until a grown-up turns it on for a student (Edit), and no name or answer is
   sent ([docs/specs/milestones.md](docs/specs/milestones.md)).
 

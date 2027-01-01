@@ -4,6 +4,8 @@
    (paid, then price). The answer is always worked out here, never by an AI. Number words that
    sound alike (15 and 50) are asked about, never marked wrong. See docs/specs/math-game.md.
    `level(n).words` and `find` match window.WORDS, so students.js treats both the same way. */
+import { inSteps } from './level-steps.js';
+
 export const MATH = (function () {
   // Smaller number first: 6 × 15 and 15 × 6 are one fact. Ages are rough guides. Easier first, because
   // new questions come in this order. Any question can move or go: its key still reads back.
@@ -64,10 +66,10 @@ export const MATH = (function () {
     return { word: key, game: 'shop', paid, price, answer, label: `${money(price)} from ${money(paid)}`, done: `${money(answer)} change`, customer: CUSTOMERS[price % CUSTOMERS.length], art: GOODS[n % GOODS.length] };
   }
 
-  const LEVELS = LEVEL_TEXT.map(({ name, ages, ...games }, i) => ({
-    level: i + 1, name, ages,
-    words: GAMES.flatMap(({ id }) => games[id].split(' ').map((key) => ({ ...find(key), level: i + 1 }))),
-  }));
+  const LEVELS = LEVEL_TEXT.map(({ name, ages, ...games }, i) => {
+    const words = GAMES.flatMap(({ id }) => games[id].split(' ').map((key) => ({ ...find(key), level: i + 1 })));
+    return { level: i + 1, name, ages, words, steps: inSteps(words, (q) => q.game) }; // some of every game in each step
+  });
 
   // How Bolt opens a question, and the same words as they should be spoken.
   const opening = (q) => ({

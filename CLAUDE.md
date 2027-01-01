@@ -40,6 +40,7 @@ Browser voice tutor that helps a 9–10 yo practise **reading**, **spelling** an
   `useBack`). See `docs/specs/tv-remote.md`.
 - `src/lib/math.js` — the math questions, their answers and how spoken numbers are heard (`window.MATH`).
   The games are `src/screens/math-*.jsx`. See `docs/specs/math-game.md`.
+- `src/lib/level-steps.js` — each level in steps of about 16, shared with the server. See `docs/specs/level-steps.md`.
 - `src/lib/students.js` — levels and building rounds. `stars.js` (review schedule, stars) and `shop-items.js`
   (prices) are shared with the server. See `docs/specs/star-shop.md`. `word-art.js` — the drawings.
 - `src/screens/comic-kit.jsx` — the look. See `docs/specs/comic-look.md`.

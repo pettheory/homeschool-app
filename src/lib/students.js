@@ -2,6 +2,7 @@
    building and progress maths as pure functions, plus a small client for
    /api/students. The rules are described in docs/specs/student-profiles.md. */
 import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent } from './stars.js';
+import { needed, stepsLearned } from './level-steps.js';
 
 (function () {
   const ENOUGH = 20, SURE = 90; // words or questions known well, and % right first time lately, that show a level is easy
@@ -49,10 +50,13 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
     const weakest = (a, b) => states[a.word].box - states[b.word].box || states[a.word].dueAt - states[b.word].dueAt;
     const seen = Object.keys(states).map(find).filter((w) => w && fits(w));
     const due = seen.filter((w) => states[w.word].dueAt <= now).sort(weakest);
+    // Moving up leaves a step half done? Its last words still come first.
+    const leftover = (level > 1 ? bank(skill).level(level - 1).steps : []).filter((words) => words.filter((w) => states[w.word]).length * 2 >= words.length).flat().filter((w) => fits(w) && !states[w.word]);
     const fromBook = book.filter((w) => !states[w.word]), fresh = at(level).filter((w) => !states[w.word]).sort((a, b) => first.includes(b.word) - first.includes(a.word));
 
     take(due, Math.ceil(count * 0.6));
     take(fromBook, count);
+    take(leftover, count);
     take(fresh, count);
     take(due, count);
     take(seen.filter((w) => states[w.word].dueAt > now).sort(weakest), count);
@@ -87,6 +91,18 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
     return reading.flatMap((r, i) => [r, spelling[i], math[i]].filter(Boolean));
   }
 
+  // How far along each step of a level is. `full`: 0 to 1, growing with every word that is getting stronger,
+  // and 1 only once the step is learned. Then it stays so, even if words slip.
+  function stepProgress({ attempts, skill, level, done = stepsLearned(attempts, bank) }) {
+    const states = wordStates(attempts, skill);
+    return bank(skill).level(level).steps.map((words, i) => {
+      const boxes = words.map((w) => (states[w.word] ? states[w.word].box : 0)), learned = boxes.filter((b) => b >= LEARNED_BOX).length;
+      const isDone = done.some((d) => d.skill === skill && d.level === level && d.step === i + 1);
+      const so = boxes.reduce((n, b) => n + Math.min(b, LEARNED_BOX), 0) / (needed(words) * LEARNED_BOX);
+      return { step: i + 1, total: words.length, learned, done: isDone, full: isDone ? 1 : Math.min(so, .95) };
+    });
+  }
+
   function summarize({ student, attempts, skill, now, book = [] }) {
     const states = wordStates(attempts, skill);
     const level = student.levels[skill];
@@ -95,9 +111,9 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
     const learned = words.filter((w) => boxOf(w) >= LEARNED_BOX).length;
     const strong = words.filter((w) => boxOf(w) >= 3).length;
     const mine = attempts.filter((a) => a.skill === skill);
-    const recent = mine.slice(-20), firstTry = recent.length ? Math.round((recent.filter(clean).length / recent.length) * 100) : null;
+    const steps = stepProgress({ attempts, skill, level }), recent = mine.slice(-20), firstTry = recent.length ? Math.round((recent.filter(clean).length / recent.length) * 100) : null;
     return {
-      level, total: words.length, learned,
+      level, total: words.length, learned, steps,
       started: words.filter((w) => states[w.word]).length,
       learnedEver: Object.values(states).filter((s) => s.box >= LEARNED_BOX).length,
       book: { total: book.length, learned: book.filter((w) => boxOf(w) >= LEARNED_BOX).length, started: book.filter((w) => states[w.word]).length },
@@ -125,7 +141,8 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
 
   window.Students = {
     AVATARS, SKILLS, LEARNED_BOX, INTERVAL_DAYS, STARS, MAX_STUDENTS: 4,
-    bank, label, clampLevel, suggestLevels, clean, wordStates, score, spent, pickWords, buildRound, summarize,
+    bank, label, clampLevel, suggestLevels, clean, wordStates, score, spent, pickWords, buildRound, summarize, stepProgress,
+    stepsLearned: (attempts) => stepsLearned(attempts, bank),
     api: {
       list: () => call('').then((d) => d.students),
       create: (s) => call('', 'POST', s).then((d) => d.student),

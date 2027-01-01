@@ -9,7 +9,7 @@ export const ALWAYS = [
   'What shall we play?', 'Can you read this word for me?',
   'Yes! You read it.', 'That counts! Nicely done.', 'I didn’t quite catch that. Try once more?', 'Not yet. Want a clue?', 'Not yet. Try it once more.',
   'Not yet. Have another look at the red boxes.', 'Some of those letters sound the same. Which one did you mean?',
-  'Great round! Look what you made.', 'Good practice today. Want another go?', 'Tap something to try it on me!',
+  'You learned a whole step! High five!', 'Great round! Look what you made.', 'Good practice today. Want another go?', 'Tap something to try it on me!',
   'Those two sound alike. Which did you mean?', 'I didn’t catch a number. Try again, or tap it.', 'Got it. Tap Done when you’re ready.',
   'Not yet. Count one piece, then the other.', 'Not yet. Try cutting the tray.', 'Not yet. Let’s jump it.', 'Not yet. Look which lily pad is closest.',
   'Keep jumping. Then tell me where the frog lands.', 'That’s too much. Tap one to take it back.', 'That’s it! Tap Done.', 'Give some change first.',

@@ -69,7 +69,7 @@ function MilestoneSwitch({ student, value, onChange }) {
     sent.length > 0 && `Sent: ${sent.slice(0, 2).map((m) => `${m.title} (${day(m.at)})`).join(', ')}${sent.length > 2 ? `, and ${sent.length - 2} more` : ''}.`,
     waiting > 0 && (value ? `${waiting} waiting to be sent.` : `Turning this on also sends ${waiting} from before.`),
   ].filter(Boolean).join(' ');
-  return <window.Toggle label={`Tell FamilyOS about ${student.familyId}’s milestones`} value={value} onChange={onChange} hint={sent.length ? said : `Most of a level learned, or practice on 4 days in a week. No name or answers. ${said}`} />; // two lines at most: there’s no room for a third
+  return <window.Toggle label={`Tell FamilyOS about ${student.familyId}’s milestones`} value={value} onChange={onChange} hint={sent.length ? said : `A step of a level learned, or practice on 4 days in a week. No name or answers. ${said}`} />; // two lines at most: there’s no room for a third
 }
 
 function StudentForm({ student, onSaved, onArchived, onCancel }) {
@@ -163,8 +163,8 @@ function SkillProgress({ skill, sum, busy, lesson, book, onLevelUp }) {
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}><h2 style={{ fontWeight: 800, fontSize: 25 }}>{SKILL_LABEL[skill]}</h2><span style={{ fontSize: 17 }}>Level {sum.level}, {level.name}</span></div>
       {sum.attempts === 0 ? <p style={{ fontSize: 18, lineHeight: 1.4 }}>Nothing yet. Play a round and it will show up here.</p> : (<>
         <div>
-          <div role="img" aria-label={`${sum.learned} of ${sum.total} ${many} learned`} style={{ height: 24, border: `5px solid ${CK.ink}` }}><div style={{ width: `${(sum.learned / sum.total) * 100}%`, height: '100%', background: CK.green }} /></div>
-          <p style={{ fontSize: 17, marginTop: 7 }}><b>{sum.learned} of {sum.total}</b> {many} learned at this level, {sum.started} started</p>
+          <window.StepBar steps={sum.steps} />
+          <p style={{ fontSize: 17, marginTop: 7 }}><b>{sum.steps.filter((s) => s.done).length} of {sum.steps.length}</b> steps done, <b>{sum.learned} of {sum.total}</b> {many} learned, {sum.started} started</p>
         </div>
         {book && <p style={{ fontSize: 17, lineHeight: 1.4 }}>School book: <b>{sum.book.learned} of {sum.book.total}</b> learned</p>}
         <p style={{ fontSize: 17, lineHeight: 1.4 }}>{sum.firstTry == null ? '' : <><b>{sum.firstTry}%</b> right first time lately. </>}{sum.due ? <><b>{sum.due}</b> {sum.due === 1 ? `${one} is` : `${many} are`} ready to review.</> : 'Nothing to review right now.'}</p>
