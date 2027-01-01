@@ -26,6 +26,16 @@ function BoltScene({ wearing, size = 230, mood }) {
 
 const Letters = ({ list }) => <span style={{ display: 'flex', gap: 5 }}>{list.map((l, i) => <span key={i} style={{ width: 46, height: 52, display: 'grid', placeItems: 'center', border: '5px solid #111', background: '#fff', font: `700 32px/1 ${window.CK.letters}` }}>{l}</span>)}</span>;
 
+// How far along they are in each subject: a finish line every few weeks.
+function Steps({ student }) {
+  const S = window.Students, done = S.stepsLearned(student.attempts || []);
+  return (
+    <div style={{ padding: '14px 22px 12px', borderBottom: `7px solid ${window.CK.ink}`, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '9px 16px', alignItems: 'center' }}>
+      {S.SKILLS.map((skill) => <React.Fragment key={skill}><span aria-hidden="true" style={{ fontWeight: 700, fontSize: 18 }}>{{ reading: 'Reading', spelling: 'Spelling', math: 'Math' }[skill]}</span><window.StepBar label={skill} h={20} line={4} steps={S.stepProgress({ attempts: student.attempts || [], skill, level: student.levels[skill], done })} /></React.Fragment>)}
+    </div>
+  );
+}
+
 // `lesson`: one worth suggesting, from how their spelling has been going.
 function PlayScreen({ student, stars, busy, error, lesson, onTheme, onPlay, onShop, onLessons, onSwitch }) {
   const { CK, Btn, Notice, Pic, Stars, Dots } = window, { settings, levels } = student, book = window.BOOKS.find(settings.book), theme = window.useTheme(), sky = window.useBackdrop().bg;
@@ -54,6 +64,7 @@ function PlayScreen({ student, stars, busy, error, lesson, onTheme, onPlay, onSh
       <div style={{ display: 'grid', gridTemplateColumns: '400px 1fr', gap: 28, marginTop: 16, height: 626 }}>
         <div style={{ ...window.COMIC_PANEL, display: 'flex', flexDirection: 'column' }}>
           <div style={{ position: 'relative', flex: 1, borderBottom: `7px solid ${CK.ink}` }}><BoltScene wearing={student.wearing} /></div>
+          <Steps student={student} />
           <div style={{ padding: '18px 22px 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}><Stars n={stars} size={34} /><Btn bg={CK.yellow} h={62} size={21} pad={20} disabled={busy} onClick={onShop}>Star shop</Btn></div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>

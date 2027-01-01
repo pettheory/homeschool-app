@@ -3,6 +3,8 @@
    screen shows the picture and the sentence with the word blanked: never print the
    word itself there, it's the answer. Guest lists also carry reading near-misses for
    the test bar. Level ages are rough guides, not a published scale. */
+import { inSteps } from './level-steps.js';
+
 export const WORDS = (function () {
   // word | picture | syllables | tip | sentence. A trailing "say" makes Bolt read the
   // sentence in the spelling prompt, for words that sound like another word. In teaching order: new words
@@ -414,7 +416,7 @@ accommodate | 🏨 | ac-com-mo-date | It has room for two C’s and two M’s. |
     const [word, emoji, syl, tip, sentence, say] = line.split('|').map((s) => s.trim());
     return byWord[word] = { word, emoji, syllables: syl.split('-'), tip, sentence, level, saySentence: say === 'say' };
   });
-  const LEVELS = LEVEL_INFO.map((info) => ({ ...info, words: read(LEVEL_TEXT[info.level], info.level) }));
+  const LEVELS = LEVEL_INFO.map((info) => { const words = read(LEVEL_TEXT[info.level], info.level); return { ...info, words, steps: inSteps(words) }; });
 
   byWord.jump = { word: 'jump', emoji: '🤸', syllables: ['jump'], tip: 'Short “u” near the front.', sentence: 'How high can you jump?', level: 3 };
 

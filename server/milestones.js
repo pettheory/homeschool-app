@@ -2,16 +2,13 @@
    there whether it earns anything. Word Lab never knows an amount. Sent: the child's FamilyOS id,
    what was reached and when. Never a name, an answer or a score. See docs/specs/milestones.md. */
 import { studentStore } from './student-store.js';
-import { LEARNED_BOX, newWord, step } from '../src/lib/stars.js';
+import { stepsLearned } from '../src/lib/level-steps.js';
 import { WORDS } from '../src/lib/words.js';
 import { MATH } from '../src/lib/math.js';
 
-export const MOST = 0.8; // of a level, learned at the same moment
 export const DAYS = 4, ANSWERS = 6; // a full week: this many days with at least this many questions
 
 const SUBJECT = { reading: ['Reading', WORDS], spelling: ['Spelling', WORDS], math: ['Math', MATH] };
-// "spelling fish" → its level. Words from lessons and school books are in no level.
-const LEVEL_OF = new Map(Object.entries(SUBJECT).flatMap(([skill, [, bank]]) => bank.levels.flatMap((l) => l.words.map((w) => [`${skill} ${w.word}`, l]))));
 
 const two = (n) => String(n).padStart(2, '0');
 const dayOf = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
@@ -20,18 +17,10 @@ const sunday = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.ge
 // Everything reached so far, oldest first: [{ key, kind, title, at }]. Worked out from the saved
 // answers like the stars are, never stored, so it can't drift from what the student did.
 export function reached({ attempts, lessons = [] }) {
-  const found = new Map(), words = {}, learned = {}, answers = {}, days = {};
+  const found = new Map(), answers = {}, days = {};
   const add = (key, kind, title, at) => { if (!found.has(key)) found.set(key, { key, kind, title, at }); };
 
-  for (const a of attempts) {
-    const word = `${a.skill} ${a.word}`, level = LEVEL_OF.get(word);
-    if (!level) continue;
-    const s = words[word] || (words[word] = newWord()), before = s.box >= LEARNED_BOX;
-    step(s, a);
-    const key = `${a.skill}-${level.level}`;
-    learned[key] = (learned[key] || 0) + (s.box >= LEARNED_BOX) - before; // a word that slips counts again once it's back
-    if (learned[key] >= Math.ceil(level.words.length * MOST)) add(key, 'skill-mastered', `${SUBJECT[a.skill][0]} level ${level.level} learned: ${level.name}`, a.at);
-  }
+  for (const s of stepsLearned(attempts, (skill) => SUBJECT[skill]?.[1])) add(s.key, 'skill-mastered', `${SUBJECT[s.skill][0]} level ${s.level}, step ${s.step} of ${s.of} learned: ${s.name}`, s.at);
 
   for (const { at } of [...attempts, ...lessons.filter((l) => l.part === 'sort')].sort((x, y) => x.at - y.at)) {
     const d = new Date(at), day = dayOf(d), week = dayOf(sunday(d));

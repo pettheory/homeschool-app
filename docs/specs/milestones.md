@@ -9,8 +9,8 @@ School is a kid's job, and hard work can pay (owner's decision, 2026-12-24). Fam
 pays only for milestones a parent approves. Word Lab knows when one is reached, but doesn't say so.
 
 ## Outcome
-A student learns most of a level, or practises for a full week. FamilyOS hears about it once, and a parent
-decides there whether it earns anything. The student sees nothing new in Word Lab. A grown-up can see what
+A student learns a step of a level, or practises for a full week. FamilyOS hears about it once, and a parent
+decides there whether it earns anything. The student sees their steps, and nothing about rewards. A grown-up can see what
 was sent.
 
 ## Scope
@@ -19,18 +19,18 @@ was sent.
   milestones for lessons, school books or stars; telling the student.
 
 ## What counts (owner's decision, 2026-12-29)
-- **A level learned:** at least 80% of a reading, spelling or math level is learned at the same moment. That is
-  the green bar on Progress at 80%. "Learned" is `LEARNED_BOX` in `stars.js`: right first time at each review,
-  over ten days or more. Not 100%: words slip and come back, so many students would never get there.
-- **Any level counts, not only the one they are on.** After moving up, the old level's words keep coming back
-  for review, but the ones never seen stop coming as new (see the open question). While a student is on a school
-  book its new words come first, so their levels take longer.
+- **A step of a level learned:** at least 80% of a step ([level-steps.md](level-steps.md)) of a reading, spelling or math
+  level, learned at the same moment. "Learned" is `LEARNED_BOX` in `stars.js`: right first time at each review,
+  over ten days or more. Not 100%: words slip and come back, so many students would never get there. It was a whole
+  level at first; levels then grew to four times the size, and a step is about what a level was (2026-12-31).
+- **Any level counts, not only the one they are on.** While a student is on a school book its new words come first,
+  so their steps take longer.
 - **A full week of practice:** 4 days in one week, Sunday to Saturday like "This week" in Time and records. A
   day counts once 6 questions have been answered (a usual round), right or wrong, any subject, the words sorted
   in a lesson's exercise included. It counts as soon as the fourth day does.
 
 ## Rules
-- **Once each.** One milestone per child for each level of a subject and for each week, for good. Forgetting
+- **Once each.** One milestone per child for each step of a level in a subject and for each week, for good. Forgetting
   words later takes nothing back.
 - **Worked out from the saved answers,** on the server, never by the browser and never by an AI.
 - **Off until a grown-up turns it on** for that student, on the Edit page. Turning it on also sends what was
@@ -38,7 +38,7 @@ was sent.
 - **Who it's about** is the child's FamilyOS id (`familyId`, such as `P2`), from the link made on the first
   visit ([familyos.md](familyos.md)). A child may have made that link, so the switch shows the id for a grown-up
   to check. No link, nothing sent.
-- **What is sent:** that id, what was reached (the subject with the level's number and name, or that it was a
+- **What is sent:** that id, what was reached (the subject, the level's number and name and which step, or that it was a
   week), and when. Never a name, an answer, a score or an amount. It goes to FamilyOS at home and nowhere else.
 - **Never money.** Word Lab doesn't show, suggest or know an amount. Every milestone is sent as
   `approvedBy: "app"`, which FamilyOS holds for a parent. Word Lab never sends `"parent"`.
@@ -53,13 +53,13 @@ was sent.
 - `words.js` and `math.js` export what they attach to `window`, so the server can read the levels.
 - `POST {FAMILYOS_URL}/api/learning/:kid/milestones` with `Authorization: Bearer {FAMILYOS_KEY}`:
   ```json
-  { "milestoneId": "P2:word-lab:spelling-3", "kind": "skill-mastered", "title": "Spelling level 3 learned: Vowel teams",
+  { "milestoneId": "P2:word-lab:spelling-3-1", "kind": "skill-mastered", "title": "Spelling level 3, step 1 of 4 learned: Vowel teams",
     "approvedBy": "app", "at": "2027-02-11T16:20:00.000Z" }
   { "milestoneId": "P2:word-lab:week-2027-02-07", "kind": "week-complete", "title": "A full week of practice",
     "approvedBy": "app", "at": "2027-02-11T16:20:00.000Z" }
   ```
   `milestoneId` is the same however often it is sent, and FamilyOS counts it once. It uses the child's id, not
-  the player's, so removing a player and starting again can't earn a level twice.
+  the player's, so removing a player and starting again can't earn a step twice.
 - `server/student-store.js`: `milestones.jsonl` beside the answers, append-only, one line per milestone FamilyOS
   took. `settings.milestones` is the switch: false by default, and only kept while linked.
 - `GET /api/students/:id/milestones` → what was reached, and when each was sent. Not reachable from a child's
@@ -69,7 +69,7 @@ was sent.
   needs `learning:write`.
 
 ## Acceptance criteria (verifiable)
-- [x] `npm test`: 80% and just under; an earlier level finished after moving up; words that slip; when it was
+- [x] `npm test`: 80% and just under; a step of an earlier level finished after moving up; words that slip; when it was
       reached; each subject apart; 3 and 4 days, short days, and a week that ends on Saturday.
 - [x] `npm test`, against a fake FamilyOS the test starts: the exact request; sent once, also after a restart and
       when the answer got lost; waiting while it is off, refuses or answers nonsense; off by default; nothing
@@ -79,11 +79,5 @@ was sent.
 - [x] `npm run build` passes. In the browser, with a made-up student and a fake FamilyOS: switch on, see it sent.
 
 ## Notes / open questions
-- **Open, for the owner: does 80% of a level still fit?** It was agreed when a level had about 16 words, and took
-  about 5 to 11 weeks in simulated school-day practice. Levels now have 50 to 72 words or questions. Simulated
-  again on level 3, 5 days a week, 85% right first time: with 12 questions a day it takes about 3 to 10 months a
-  subject, and with 6 a day more than a year. A student who moves up as soon as it's offered (from 20 words known
-  well) almost never got there in a year, however good, because the rest of the old level stops coming. The full
-  week doesn't depend on any of this.
 - FamilyOS records milestones already, but a parent can't approve or pay one there yet. Until then they wait.
 - Later, if wanted: a part of a school book as a milestone.

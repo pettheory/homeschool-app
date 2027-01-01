@@ -17,41 +17,41 @@ const right = (skill, word, at) => ({ at, skill, word, outcome: 'correct', misse
 const wrong = (skill, word, at) => ({ ...right(skill, word, at), outcome: 'incorrect', misses: 1 });
 // Right on days 0, 3 and 10, when each review is due: learned.
 const learn = (skill, words, from = SUNDAY) => [0, 3, 10].flatMap((d) => words.map((w) => right(skill, w, from + d * DAY)));
-const wordsOf = (bank, level) => bank.level(level).words.map((w) => w.word);
-const levels = (attempts) => reached({ attempts }).filter((m) => m.kind === 'skill-mastered');
+const wordsOf = (bank, level, step) => (step ? bank.level(level).steps[step - 1] : bank.level(level).words).map((w) => w.word);
+const steps = (attempts) => reached({ attempts }).filter((m) => m.kind === 'skill-mastered');
 const weeks = (attempts, lessons) => reached({ attempts, lessons }).filter((m) => m.kind === 'week-complete');
 
-describe('a level learned', () => {
-  const all = wordsOf(WORDS, 3), most = Math.ceil(all.length * 0.8);
+describe('a step of a level learned', () => {
+  const all = wordsOf(WORDS, 3, 1), most = Math.ceil(all.length * 0.8);
   it('is 80% of it, and one word fewer isn’t', () => {
-    expect(levels(learn('spelling', all.slice(0, most - 1)))).toEqual([]);
-    expect(levels(learn('spelling', all.slice(0, most)))).toEqual([{ key: 'spelling-3', kind: 'skill-mastered', title: 'Spelling level 3 learned: Vowel teams', at: SUNDAY + 10 * DAY }]);
+    expect(steps(learn('spelling', all.slice(0, most - 1)))).toEqual([]);
+    expect(steps(learn('spelling', all.slice(0, most)))).toEqual([{ key: 'spelling-3-1', kind: 'skill-mastered', title: 'Spelling level 3, step 1 of 4 learned: Vowel teams', at: SUNDAY + 10 * DAY }]);
   });
   it('is one subject at a time, math too', () => {
     const half = Math.floor(most / 2);
-    expect(levels([...learn('spelling', all.slice(0, half)), ...learn('reading', all.slice(half))])).toEqual([]);
-    expect(levels(learn('math', wordsOf(MATH, 4))).map((m) => [m.key, m.title])).toEqual([['math-4', 'Math level 4 learned: Tricky facts']]);
+    expect(steps([...learn('spelling', all.slice(0, half)), ...learn('reading', all.slice(half))])).toEqual([]);
+    expect(steps(learn('math', wordsOf(MATH, 4, 2))).map((m) => [m.key, m.title])).toEqual([['math-4-2', 'Math level 4, step 2 of 4 learned: Tricky facts']]);
   });
   it('needs each word learned, not just seen: replaying a round the same day gets nowhere', () => {
-    expect(levels([1, 2, 3, 4, 5].flatMap((n) => all.map((w) => right('spelling', w, SUNDAY + n * 60000))))).toEqual([]);
+    expect(steps([1, 2, 3, 4, 5].flatMap((n) => all.map((w) => right('spelling', w, SUNDAY + n * 60000))))).toEqual([]);
   });
   it('needs them learned at the same moment', () => {
     const some = all.slice(0, most), slipped = [...learn('spelling', some.slice(0, -1)), wrong('spelling', some[0], SUNDAY + 11 * DAY)];
-    expect(levels([...slipped, ...learn('spelling', some.slice(-1), SUNDAY + 12 * DAY)])).toEqual([]);
+    expect(steps([...slipped, ...learn('spelling', some.slice(-1), SUNDAY + 12 * DAY)])).toEqual([]);
     const back = learn('spelling', [some[0]], SUNDAY + 40 * DAY); // from box 0 it takes one more review
-    const done = levels([...slipped, ...learn('spelling', some.slice(-1), SUNDAY + 12 * DAY), ...back, right('spelling', some[0], SUNDAY + 60 * DAY)]);
+    const done = steps([...slipped, ...learn('spelling', some.slice(-1), SUNDAY + 12 * DAY), ...back, right('spelling', some[0], SUNDAY + 60 * DAY)]);
     expect(done.map((m) => m.at)).toEqual([SUNDAY + 60 * DAY]);
   });
   it('stays reached, at the time it was, when words are forgotten and learned again', () => {
     const first = learn('spelling', all), later = [...all.map((w) => wrong('spelling', w, SUNDAY + 20 * DAY)), ...[30, 40, 60, 90].flatMap((d) => all.map((w) => right('spelling', w, SUNDAY + d * DAY)))];
-    expect(levels([...first, ...later])).toEqual(levels(first));
+    expect(steps([...first, ...later])).toEqual(steps(first));
   });
   it('counts a level they have moved up from', () => {
     const attempts = learn('reading', all).map((a, i) => ({ ...a, level: i < all.length ? 3 : 4 }));
-    expect(levels(attempts).map((m) => m.key)).toEqual(['reading-3']);
+    expect(steps(attempts).map((m) => m.key)).toEqual(['reading-3-1']);
   });
   it('leaves out words that are in no level, like a school book’s', () => {
-    expect(levels(learn('spelling', ['zebras', 'jump', ...all.slice(0, most - 1)]))).toEqual([]);
+    expect(steps(learn('spelling', ['zebras', 'jump', ...all.slice(0, most - 1)]))).toEqual([]);
   });
 });
 
@@ -105,19 +105,19 @@ const log = { log: vi.fn(), error: vi.fn() };
 beforeEach(() => { log.log.mockClear(); log.error.mockClear(); });
 const sender = (o) => milestoneSender({ key: KEY, hub: hubUrl, students: dir, log, ...o }); // a new one each time, like after a restart
 const save = (id, name, lines) => fs.appendFileSync(path.join(dir, id, name), lines.map((l) => `${JSON.stringify(l)}\n`).join(''));
-// A linked student who has learned level 3 spelling and practised a full week.
+// A linked student who has learned a step of level 3 spelling and practised a full week.
 function student(kid = 'P2', on = true, name = 'Ada') {
-  const s = store.create({ name }, kid); save(s.id, 'attempts.jsonl', [...learn('spelling', wordsOf(WORDS, 3)), ...[15, 16, 18].flatMap((d) => wordsOf(WORDS, 1).map((w) => wrong('reading', w, SUNDAY + d * DAY))), ...wordsOf(WORDS, 1).map((w) => wrong('reading', w, SUNDAY + 20 * DAY))]);
+  const s = store.create({ name }, kid); save(s.id, 'attempts.jsonl', [...learn('spelling', wordsOf(WORDS, 3, 1)), ...[15, 16, 18].flatMap((d) => wordsOf(WORDS, 1).map((w) => wrong('reading', w, SUNDAY + d * DAY))), ...wordsOf(WORDS, 1).map((w) => wrong('reading', w, SUNDAY + 20 * DAY))]);
   return on ? store.update(s.id, { settings: { milestones: true } }) : s;
 }
-const LEVEL = 'P2:word-lab:spelling-3', WEEK = 'P2:word-lab:week-2027-01-17';
+const STEP = 'P2:word-lab:spelling-3-1', WEEK = 'P2:word-lab:week-2027-01-17';
 
 describe('telling FamilyOS', () => {
   it('sends what the contract asks for, and nothing else', async () => {
     student(); await sender().send();
     expect(asked.map((a) => [a.method, a.url, a.auth])).toEqual(Array(2).fill(['POST', '/api/learning/P2/milestones', `Bearer ${KEY}`]));
     expect(asked.map((a) => JSON.parse(a.text))).toEqual([
-      { milestoneId: LEVEL, kind: 'skill-mastered', title: 'Spelling level 3 learned: Vowel teams', approvedBy: 'app', at: new Date(SUNDAY + 10 * DAY).toISOString() },
+      { milestoneId: STEP, kind: 'skill-mastered', title: 'Spelling level 3, step 1 of 4 learned: Vowel teams', approvedBy: 'app', at: new Date(SUNDAY + 10 * DAY).toISOString() },
       { milestoneId: WEEK, kind: 'week-complete', title: 'A full week of practice', approvedBy: 'app', at: new Date(SUNDAY + 20 * DAY).toISOString() },
     ]);
   });
@@ -133,22 +133,22 @@ describe('telling FamilyOS', () => {
     await one.send(); await one.send(); await sender().send();
     expect(asked).toHaveLength(2);
     expect(store.milestones(s.id)).toEqual([
-      { at: expect.any(Number), id: LEVEL, kind: 'skill-mastered', title: 'Spelling level 3 learned: Vowel teams', reached: SUNDAY + 10 * DAY },
+      { at: expect.any(Number), id: STEP, kind: 'skill-mastered', title: 'Spelling level 3, step 1 of 4 learned: Vowel teams', reached: SUNDAY + 10 * DAY },
       { at: expect.any(Number), id: WEEK, kind: 'week-complete', title: 'A full week of practice', reached: SUNDAY + 20 * DAY },
     ]);
   });
   it('sends only what is new later on', async () => {
     const s = student(); await sender().send(); asked.length = 0;
-    save(s.id, 'attempts.jsonl', learn('math', wordsOf(MATH, 2), SUNDAY + 30 * DAY));
+    save(s.id, 'attempts.jsonl', learn('math', wordsOf(MATH, 2, 1), SUNDAY + 30 * DAY));
     await sender().send();
-    expect(asked.map((a) => JSON.parse(a.text).milestoneId)).toContain('P2:word-lab:math-2');
-    expect(asked.map((a) => JSON.parse(a.text).milestoneId)).not.toContain(LEVEL);
+    expect(asked.map((a) => JSON.parse(a.text).milestoneId)).toContain('P2:word-lab:math-2-1');
+    expect(asked.map((a) => JSON.parse(a.text).milestoneId)).not.toContain(STEP);
   });
-  it('keeps what was sent on the list when the level gets new words later, and doesn’t send it again', async () => {
-    const s = student('P2', true); save(s.id, 'milestones.jsonl', [{ at: SUNDAY + DAY, id: 'P2:word-lab:math-6', kind: 'skill-mastered', title: 'Math level 6 learned: Big numbers', reached: SUNDAY }]);
+  it('keeps what was sent on the list when its words change later, and doesn’t send it again', async () => {
+    const s = student('P2', true); save(s.id, 'milestones.jsonl', [{ at: SUNDAY + DAY, id: 'P2:word-lab:math-6-1', kind: 'skill-mastered', title: 'Math level 6, step 1 of 4 learned: Big numbers', reached: SUNDAY }]);
     await sender().send();
-    expect(asked.map((a) => JSON.parse(a.text).milestoneId)).toEqual([LEVEL, WEEK]);
-    expect(milestonesOf(store, s).map((m) => [m.id, m.at, !!m.sent])).toEqual([['P2:word-lab:math-6', SUNDAY, true], [LEVEL, SUNDAY + 10 * DAY, true], [WEEK, SUNDAY + 20 * DAY, true]]);
+    expect(asked.map((a) => JSON.parse(a.text).milestoneId)).toEqual([STEP, WEEK]);
+    expect(milestonesOf(store, s).map((m) => [m.id, m.at, !!m.sent])).toEqual([['P2:word-lab:math-6-1', SUNDAY, true], [STEP, SUNDAY + 10 * DAY, true], [WEEK, SUNDAY + 20 * DAY, true]]);
   });
   it('waits while FamilyOS is off, says so once, and sends when it’s back', async () => {
     const s = student(), url = new URL(hubUrl); await close(hub);
@@ -213,7 +213,7 @@ describe('the switch', () => {
     const s = student('P1'); await sender().send(); asked.length = 0;
     store.update(s.id, { familyId: null }); store.link(s.id, 'P2'); store.update(s.id, { settings: { milestones: true } });
     await sender().send();
-    expect(asked.map((a) => JSON.parse(a.text).milestoneId)).toEqual([LEVEL, WEEK]);
+    expect(asked.map((a) => JSON.parse(a.text).milestoneId)).toEqual([STEP, WEEK]);
   });
   it('is on Word Lab’s own address only, and so is the record', async () => {
     const s = student('P2', false), app = express().use(express.json()).use('/api/students', studentRoutes(dir));
@@ -224,7 +224,7 @@ describe('the switch', () => {
       expect((await (await fetch(at, { method: 'PUT', headers, body })).json()).student.settings.milestones).toBe(false);
       for (const method of ['GET', 'POST']) expect((await fetch(`${at}/milestones`, { method, headers })).status).toBe(404);
       const list = async () => (await (await fetch(`${ownUrl}/api/students/${s.id}/milestones`)).json()).milestones;
-      expect((await list()).map((m) => [m.id, m.sent])).toEqual([[LEVEL, null], [WEEK, null]]);
+      expect((await list()).map((m) => [m.id, m.sent])).toEqual([[STEP, null], [WEEK, null]]);
       expect((await (await fetch(`${ownUrl}/api/students/${s.id}`, { method: 'PUT', headers, body })).json()).student.settings.milestones).toBe(true);
       await sender().send();
       expect((await list()).map((m) => typeof m.sent)).toEqual(['number', 'number']);
