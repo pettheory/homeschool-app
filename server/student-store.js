@@ -4,6 +4,7 @@
      <dir>/<id>/time.jsonl       one line per stretch of practice, append-only
      <dir>/<id>/purchases.jsonl  one line per thing bought in the Star shop, append-only
      <dir>/<id>/lessons.jsonl    one line per lesson taken and per word sorted in its exercise, append-only
+     <dir>/<id>/milestones.jsonl one line per milestone FamilyOS was told about, append-only
    Removing a student moves the folder to <dir>/_archived. The directory is gitignored:
    this repo is public and these are children's records. */
 import fs from 'node:fs';
@@ -24,7 +25,7 @@ const ONE_OF = {
   part: ['lesson', 'sort'],
   theme: THEME_IDS,
 };
-const DEFAULT_SETTINGS = { mode: 'all', length: 6, sensitivity: 'forgiving', phoneticCoach: true, theme: WEEKLY, book: '' };
+const DEFAULT_SETTINGS = { mode: 'all', length: 6, sensitivity: 'forgiving', phoneticCoach: true, theme: WEEKLY, book: '', milestones: false };
 
 const QUESTION = {
   word: /^[a-z][a-z'-]{0,29}$/i,
@@ -62,7 +63,7 @@ export function cleanProfile(input, base = {}) {
   return {
     name, age, avatar,
     levels: { reading: levels.reading, spelling: levels.spelling, math: levels.math },
-    settings: { mode: s.mode, length: s.length, sensitivity: s.sensitivity, phoneticCoach: !!s.phoneticCoach, theme: s.theme, book: s.book },
+    settings: { mode: s.mode, length: s.length, sensitivity: s.sensitivity, phoneticCoach: !!s.phoneticCoach, theme: s.theme, book: s.book, milestones: !!s.milestones },
     wearing: wearing.reduce(putOn, []),
   };
 }
@@ -133,9 +134,13 @@ export function studentStore(dir, now = Date.now) {
   const ofFamily = (kid) => list().find((s) => s.familyId === kid) || null;
   const free = (kid) => { check(FAMILY_ID.test(String(kid)), 'Unknown child.'); check(!ofFamily(kid), 'That page already opens a player.'); };
 
+  // Telling FamilyOS about milestones is a grown-up's choice, made once a student is linked, for that link only.
+  const quietUnless = (linked, p) => (linked ? p : { ...p, settings: { ...p.settings, milestones: false } });
+
   return {
     list,
     ofFamily,
+    get: read,
     link(id, kid) {
       free(kid);
       const s = read(id);
@@ -145,7 +150,7 @@ export function studentStore(dir, now = Date.now) {
     create(input, kid) {
       if (kid) free(kid);
       check(list().length < MAX_STUDENTS, `Word Lab has room for ${MAX_STUDENTS} students. Remove one to add another; their progress is kept.`);
-      const profile = { id: randomUUID().replace(/-/g, '').slice(0, 12), ...cleanProfile({ ...input, wearing: [] }), createdAt: now(), ...(kid && { familyId: kid }) };
+      const profile = { id: randomUUID().replace(/-/g, '').slice(0, 12), ...quietUnless(false, cleanProfile({ ...input, wearing: [] })), createdAt: now(), ...(kid && { familyId: kid }) };
       fs.mkdirSync(path.join(dir, profile.id), { recursive: true });
       return write(profile);
     },
@@ -156,7 +161,7 @@ export function studentStore(dir, now = Date.now) {
         check(Array.isArray(input.wearing) && input.wearing.every((w) => mine.includes(w)), 'That isn’t yours yet.');
       }
       const linked = current.familyId && input?.familyId !== null; // null: a grown-up disconnected them
-      return write({ id: current.id, ...cleanProfile(input, current), createdAt: current.createdAt, ...(linked && { familyId: current.familyId }) });
+      return write({ id: current.id, ...quietUnless(linked, cleanProfile(input, current)), createdAt: current.createdAt, ...(linked && { familyId: current.familyId }) });
     },
     archive(id) {
       const from = folder(id);
@@ -184,5 +189,7 @@ export function studentStore(dir, now = Date.now) {
     addTime: (id, input) => append(id, 'time.jsonl', { at: now(), ...cleanTime(input) }),
     lessons: (id) => lines(id, 'lessons.jsonl'),
     addLesson: (id, input) => append(id, 'lessons.jsonl', { at: now(), ...cleanLesson(input) }),
+    milestones: (id) => lines(id, 'milestones.jsonl'),
+    tookMilestone: (id, m) => append(id, 'milestones.jsonl', { at: now(), ...m }), // only server/milestones.js writes these
   };
 }

@@ -87,8 +87,8 @@ describe('student store', () => {
     fs.writeFileSync(path.join(dir, id, 'profile.json'), JSON.stringify(old));
     const s = studentStore(dir), math = { ...old, levels: { ...old.levels, math: 4 }, wearing: [] };
     expect(s.list()).toEqual([math]);
-    expect(s.update(id, { settings: { length: 8 } })).toEqual({ ...math, settings: { ...old.settings, length: 8, theme: 'week', book: '' } });
-    expect(s.update(id, { settings: { theme: 'space' } }).settings).toEqual({ ...old.settings, length: 8, theme: 'space', book: '' }); // picking a theme changes nothing else
+    expect(s.update(id, { settings: { length: 8 } })).toEqual({ ...math, settings: { ...old.settings, length: 8, theme: 'week', book: '', milestones: false } });
+    expect(s.update(id, { settings: { theme: 'space' } }).settings).toEqual({ ...old.settings, length: 8, theme: 'space', book: '', milestones: false }); // picking a theme changes nothing else
   });
   it('has room for four, and removing one makes room again', () => {
     const s = studentStore(dir);

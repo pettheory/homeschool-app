@@ -10,6 +10,7 @@ import { writeCapture, listCaptures } from './capture-store.js';
 import { studentRoutes } from './student-routes.js';
 import { liveRoutes } from './live-routes.js';
 import { familyDoor } from './family.js';
+import { milestoneSender } from './milestones.js';
 import { hearing } from './hear.js';
 import { speak, speakOrLocal, remember, resting, lineKey, recordingKey, voiceSettings } from './voice.js';
 import { keptLines, makeAhead } from './voice-store.js';
@@ -228,9 +229,8 @@ app.listen(PORT, '127.0.0.1', () => console.log(`[server] Word Lab backend on ht
 // ── Opened from FamilyOS, only once there is a key (server/family.js) ────────
 if (process.env.FAMILYOS_KEY) {
   const port = process.env.FAMILYOS_PORT || 2420;
-  familyDoor({
-    key: process.env.FAMILYOS_KEY, hub: (process.env.FAMILYOS_URL || 'http://127.0.0.1:2415').replace(/\/+$/, ''), app,
-    students: path.join(process.cwd(), '.data', 'students'), pages: path.join(process.cwd(), 'dist'),
-  }).listen(port, '127.0.0.1', () => console.log(`[family] open to FamilyOS on port ${port}`))
+  const family = { key: process.env.FAMILYOS_KEY, hub: (process.env.FAMILYOS_URL || 'http://127.0.0.1:2415').replace(/\/+$/, ''), students: path.join(process.cwd(), '.data', 'students') };
+  milestoneSender(family).start(); // only for students a grown-up switched on
+  familyDoor({ ...family, app, pages: path.join(process.cwd(), 'dist') }).listen(port, '127.0.0.1', () => console.log(`[family] open to FamilyOS on port ${port}`))
     .on('error', (e) => console.error('[family] not open to FamilyOS:', e.message)); // Word Lab itself still runs
 }

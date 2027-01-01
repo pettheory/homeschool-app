@@ -137,6 +137,7 @@ import { INTERVAL_DAYS, LEARNED_BOX, STARS, clean, newWord, step, score, spent }
       buy: (id, item) => call(`/${id}/purchases`, 'POST', { item }), // { purchase, student }
       lessons: (id) => call(`/${id}/lessons`).then((d) => d.lessons),
       addLesson: (id, l) => call(`/${id}/lessons`, 'POST', l).then((d) => d.lesson),
+      milestones: (id) => call(`/${id}/milestones`).then((d) => d.milestones), // reached, and when FamilyOS was told
       time: (id) => call(`/${id}/time`).then((d) => d.time),
       addTime: (id, t) => call(`/${id}/time`, 'POST', t, { keepalive: true }), // still sent if the page is closing
     },

@@ -3,7 +3,7 @@
    screen shows the picture and the sentence with the word blanked: never print the
    word itself there, it's the answer. Guest lists also carry reading near-misses for
    the test bar. Level ages are rough guides, not a published scale. */
-(function () {
+export const WORDS = (function () {
   // word | picture | syllables | tip | sentence. A trailing "say" makes Bolt read the
   // sentence in the spelling prompt, for words that sound like another word. In teaching order: new words
   // come in the order they are here.
@@ -456,7 +456,7 @@ accommodate | 🏨 | ac-com-mo-date | It has room for two C’s and two M’s. |
     return w.sentence.replace(new RegExp(`\\b${w.word}\\b`, 'i'), '_____');
   }
 
-  window.WORDS = {
+  return {
     lists: LISTS,
     list: (id) => LISTS[id] || LISTS.pictures,
     all: () => Object.values(LISTS),
@@ -467,3 +467,4 @@ accommodate | 🏨 | ac-com-mo-date | It has room for two C’s and two M’s. |
     blanked,
   };
 })();
+if (typeof window !== 'undefined') window.WORDS = WORDS; // the server reads the levels too (server/milestones.js)

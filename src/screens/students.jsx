@@ -59,6 +59,19 @@ function LevelPicker({ skill, value, onChange }) {
   );
 }
 
+// Whether FamilyOS is told when this student reaches something, and what it has been told so far.
+function MilestoneSwitch({ student, value, onChange }) {
+  const [reached, setReached] = React.useState([]);
+  React.useEffect(() => { window.Students.api.milestones(student.id).then(setReached, () => {}); }, [student.id]); // the switch works without it
+  const day = (ms) => new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const sent = reached.filter((m) => m.sent).reverse(), waiting = reached.length - sent.length;
+  const said = [
+    sent.length > 0 && `Sent: ${sent.slice(0, 2).map((m) => `${m.title} (${day(m.at)})`).join(', ')}${sent.length > 2 ? `, and ${sent.length - 2} more` : ''}.`,
+    waiting > 0 && (value ? `${waiting} waiting to be sent.` : `Turning this on also sends ${waiting} from before.`),
+  ].filter(Boolean).join(' ');
+  return <window.Toggle label={`Tell FamilyOS about ${student.familyId}’s milestones`} value={value} onChange={onChange} hint={sent.length ? said : `Most of a level learned, or practice on 4 days in a week. No name or answers. ${said}`} />; // two lines at most: there’s no room for a third
+}
+
 function StudentForm({ student, onSaved, onArchived, onCancel }) {
   const S = window.Students, { CK, Btn, LinkBtn, Field, Segmented, Notice, PageHead } = window;
   const [form, setForm] = React.useState(() => student
@@ -125,7 +138,10 @@ function StudentForm({ student, onSaved, onArchived, onCancel }) {
         </div>
         <div style={{ marginTop: 22, display: 'flex', alignItems: 'center', gap: 16 }}>
           <Btn type="submit" bg={CK.red} fg="#fff" h={74} size={25} pad={34} disabled={busy || !form.name.trim()}>{student ? 'Save changes' : 'Add student'}</Btn>
-          {student?.familyId && !confirming && <p style={{ fontSize: 18 }}>Opens from FamilyOS. <LinkBtn size={18} disabled={busy} onClick={() => attempt(async () => onSaved(await S.api.update(student.id, { familyId: null })))}>Disconnect</LinkBtn></p>}
+          {student?.familyId && !confirming && <div style={{ flex: 1, minWidth: 0 }}>
+            <MilestoneSwitch student={student} value={!!form.settings.milestones} onChange={(v) => setting('milestones', v)} />
+            <p style={{ fontSize: 16, margin: '4px 0 0 74px' }}>Opens from {student.familyId}’s page in FamilyOS. <LinkBtn size={16} disabled={busy} onClick={() => attempt(async () => onSaved(await S.api.update(student.id, { familyId: null })))}>Disconnect</LinkBtn></p>
+          </div>}
           {student && (confirming ? (
             <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 14 }}>
               <p style={{ width: 400, fontSize: 17, lineHeight: 1.4 }}>Remove {student.name}? Their progress is kept in a folder on this computer.</p>

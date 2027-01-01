@@ -116,8 +116,8 @@ reading, spelling and math levels and round settings. Every answer is saved so w
 **Progress → Time and records** shows what a student did each day and how long it took, and saves it as
 a spreadsheet ([docs/specs/learning-records.md](docs/specs/learning-records.md)).
 
-Records live in `.data/students/` on this computer: `profile.json`, `attempts.jsonl`, `time.jsonl` and
-`purchases.jsonl` per child. The folder is gitignored. FamilyOS can back it up (below); until that is
+Records live in `.data/students/` on this computer: `profile.json`, `attempts.jsonl`, `time.jsonl`,
+`purchases.jsonl`, `lessons.jsonl` and `milestones.jsonl` per child. The folder is gitignored. FamilyOS can back it up (below); until that is
 running, **back it up yourself**. Removing a student moves their folder to
 `.data/students/_archived/`. Names and history are never sent to a voice or AI provider. The API
 listens on this computer only, but Vite serves the app (and passes `/api` through) on every network
@@ -129,6 +129,9 @@ FamilyOS is a family hub, a separate project. Word Lab runs fine without it. Wit
 
 - **Backups:** its home server copies the students' records and checks that the copy restores.
 - **One voice server:** both can speak through the same local Kokoro.
+- **Milestones:** FamilyOS hears once when a student learns most of a level or practises for a full week, so a parent
+  can decide there what it earns. Off until a grown-up turns it on for a student (Edit), and no name or answer is
+  sent ([docs/specs/milestones.md](docs/specs/milestones.md)).
 
 `service.json` tells the home server what to copy, how to start Word Lab and how to check it is up
 (`/api/health`). To connect them, add Word Lab to `services` in the home server's `homeserver.json`.

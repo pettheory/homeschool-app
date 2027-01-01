@@ -4,7 +4,7 @@
    (paid, then price). The answer is always worked out here, never by an AI. Number words that
    sound alike (15 and 50) are asked about, never marked wrong. See docs/specs/math-game.md.
    `level(n).words` and `find` match window.WORDS, so students.js treats both the same way. */
-(function () {
+export const MATH = (function () {
   // Smaller number first: 6 × 15 and 15 × 6 are one fact. Ages are rough guides. Easier first, because
   // new questions come in this order. Any question can move or go: its key still reads back.
   const LEVEL_TEXT = [
@@ -171,9 +171,10 @@
     return out;
   }
 
-  window.MATH = {
+  return {
     levels: LEVELS, GAMES, COIN,
     level: (n) => LEVELS[Math.max(1, Math.min(LEVELS.length, Math.round(n) || 1)) - 1],
     find, money, opening, aloud, bestCut, till, countUp, coinWords, jumps, numbers, twin, hear, hearJumps, hearCoins,
   };
 })();
+if (typeof window !== 'undefined') window.MATH = MATH; // the server reads the levels too (server/milestones.js)
